@@ -9,7 +9,7 @@ import { AiAssistant } from "./AiAssistant";
 import { Status } from "@/components/dash/ui";
 import { ActionForm, SubmitButton } from "@/components/dash/ActionForm";
 import { getCourseForEditing } from "@/lib/data/teach";
-import { formatDuration } from "@/lib/format";
+import { formatDuration, formatPrice } from "@/lib/format";
 import { addLesson, addModule, deleteCourse, deleteModule, setCourseStatus, updateCourse } from "../../actions";
 import { Select } from "@/components/dash/Select";
 import { featureOn } from "@/lib/data/features";
@@ -195,7 +195,16 @@ export default async function CourseEditor({ params }: { params: Promise<{ id: s
                   </div>
                   <div className="et-field">
                     <label htmlFor="price">Price (₦)</label>
-                    <input id="price" name="price" inputMode="decimal" defaultValue={course.price_minor ? course.price_minor / 100 : ""} placeholder="0" />
+                    {course.published_at ? (
+                      <>
+                        <input id="price" value={formatPrice(course.price_minor, course.currency)} readOnly disabled />
+                        <small>
+                          Etivio sets the price of live courses. <Link href={`/teach/courses/${course.id}/edit`}>Request a change</Link> on the pricing step.
+                        </small>
+                      </>
+                    ) : (
+                      <input id="price" name="price" inputMode="decimal" defaultValue={course.price_minor ? course.price_minor / 100 : ""} placeholder="0" />
+                    )}
                   </div>
                 </div>
                 <div className="et-form-foot">

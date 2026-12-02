@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { Banknote, Clock, HandCoins, Wallet } from "lucide-react";
+import { Banknote, Clock, HandCoins, Link2, Wallet } from "lucide-react";
 import { PageHead, Stat, Status } from "@/components/dash/ui";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -24,12 +24,12 @@ export default async function Earnings() {
   const [{ data: sales }, { data: payouts }, { data: settings }, { data: available }, { data: account }] = await Promise.all([
     createAdminClient()
       .from("payments")
-      .select("id, amount_minor, instructor_share_minor, currency, status, paid_at, created_at, coach_booking_id, course:courses(title), product:products(title, kind)")
+      .select("id, amount_minor, instructor_share_minor, currency, status, paid_at, created_at, coach_booking_id, sale_source, course:courses(title), product:products(title, kind)")
       .eq("instructor_id", user.id)
       .order("created_at", { ascending: false })
       .limit(100),
     supabase.from("payouts").select("id, amount_minor, status, reference, paid_at, created_at").eq("instructor_id", user.id).order("created_at", { ascending: false }),
-    supabase.from("platform_settings").select("commission_percent").single(),
+    supabase.from("platform_settings").select("commission_percent, author_link_commission_percent").single(),
     db.rpc("payout_available", { p_user: user.id }),
     db.from("payout_accounts").select("bank_name, account_number, verified_at").eq("user_id", user.id).maybeSingle(),
   ]);
@@ -40,16 +40,19 @@ export default async function Earnings() {
   const earned = ok.reduce((n, s) => n + s.instructor_share_minor, 0);
   const paid = (payouts ?? []).filter((p) => p.status === "paid").reduce((n, p) => n + p.amount_minor, 0);
   const scheduled = (payouts ?? []).filter((p) => p.status === "pending").reduce((n, p) => n + p.amount_minor, 0);
-  const share = 100 - Number(settings?.commission_percent ?? 20);
+  const share = 100 - Number(settings?.commission_percent ?? 50);
+  const linkShare = 100 - Number(settings?.author_link_commission_percent ?? 20);
+  const viaLink = ok.filter((s) => s.sale_source === "author_link");
 
   return (
     <div className="et-page">
-      <PageHead title="Earnings" sub={`You keep ${share}% of every sale. Etivio pays out what you're owed.`} />
+      <PageHead title="Earnings" sub={`You keep ${linkShare}% of sales through your own share link and ${share}% of sales Etivio brings in. Copy your link from any course in Courses.`} />
       <div className="et-stats">
         <Stat label="Available to withdraw" value={compactMoney(availableMinor)} icon={HandCoins} hint="Group buys still filling and sessions not yet held aren't counted yet" />
         <Stat label="Total earned" value={compactMoney(earned)} icon={Wallet} />
         <Stat label="Waiting to be paid" value={compactMoney(scheduled)} icon={Clock} />
         <Stat label="Paid to you" value={compactMoney(paid)} icon={Banknote} />
+        <Stat label="Sales from your link" value={String(viaLink.length)} icon={Link2} hint={`Earned ${compactMoney(viaLink.reduce((n, s) => n + s.instructor_share_minor, 0))} at ${linkShare}%`} />
       </div>
       {canWithdraw && (
       <section className="et-card et-card-pad et-wd-card">
@@ -82,6 +85,7 @@ export default async function Earnings() {
                       <small>
                         {s.product ? `${ITEM_TYPES[s.product.kind].label} · ` : s.coach_booking_id ? "1-on-1 · " : "Course · "}
                         {formatDate(s.paid_at ?? s.created_at)} · sold for {formatMoney(s.amount_minor, s.currency)}
+                        {s.sale_source === "author_link" ? ` · Your link, ${linkShare}%` : s.sale_source === "etivio" ? ` · Etivio, ${share}%` : ""}
                       </small>
                     </td>
                     <td className="et-td-right et-money">{formatMoney(s.instructor_share_minor, s.currency)}</td>

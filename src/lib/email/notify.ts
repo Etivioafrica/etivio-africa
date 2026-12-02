@@ -7,7 +7,7 @@ import { formatPrice } from "@/lib/format";
 import { everyone, recipient } from "./recipients";
 import { sendBatch, sendEmail, sentRecently, siteUrl, type Mail } from "./send";
 import { compose, fillStored, storedTemplate } from "./stored";
-import { announcementEmail, applicationEmail, courseApprovedEmail, courseChangesEmail, courseSubmittedEmail, productApprovedEmail, productChangesEmail, productSubmittedEmail, receiptEmail, guestAccessEmail, checkoutReminderEmail, certificateEmail, enrolledEmail, reviewReplyEmail, supportReplyEmail,
+import { announcementEmail, applicationEmail, courseApprovedEmail, courseChangesEmail, courseSubmittedEmail, productApprovedEmail, productChangesEmail, productSubmittedEmail, receiptEmail, guestAccessEmail, authorAccessEmail, priceDecisionEmail, checkoutReminderEmail, certificateEmail, enrolledEmail, reviewReplyEmail, supportReplyEmail,
   supportResolvedEmail, testEmail, welcomeEmail } from "./templates";
 
 // Every email Etivio sends from the app. Callers run these inside after() so a slow mail API never delays a page.
@@ -183,6 +183,33 @@ export async function emailGuestAccess(orderId: string, password: string) {
   const vars = { name: r.name, item, email: r.email, password, access_url: accessUrl, login_url: `${siteUrl()}/login` };
   const email = await compose("guest_access", vars, () => guestAccessEmail({ name: r.name, item, email: r.email, password, accessUrl, loginUrl: vars.login_url }));
   await sendEmail({ to: r.email, userId: r.userId, kind: "guest_access", ref: s.order.reference, ...email });
+}
+
+// Sign-in details for an author whose account staff just created. Same one-hour sign-in link as guest access.
+export async function emailAuthorAccess(userId: string, password: string) {
+  const r = await recipient(userId);
+  if (!r) return;
+  const { data: link } = await createAdminClient().auth.admin.generateLink({ type: "magiclink", email: r.email });
+  const token = link?.properties?.hashed_token;
+  const accessUrl = token ? `${siteUrl()}/auth/confirm?token_hash=${token}&type=magiclink&next=${encodeURIComponent("/teach")}` : `${siteUrl()}/login?next=/teach`;
+  const vars = { name: r.name, email: r.email, password, access_url: accessUrl, login_url: `${siteUrl()}/login` };
+  const email = await compose("author_access", vars, () => authorAccessEmail({ name: r.name, email: r.email, password, accessUrl, loginUrl: vars.login_url }));
+  await sendEmail({ to: r.email, userId: r.userId, kind: "author_access", ref: userId, ...email });
+}
+
+// Tells the author whether their price change was approved.
+export async function emailPriceDecision(requestId: string) {
+  const db = createAdminClient();
+  const { data: req } = await db.from("course_price_requests").select("requested_by, requested_minor, status, decision_note, course:courses(id, title, currency)").eq("id", requestId).maybeSingle();
+  if (!req?.course || req.status === "pending") return;
+  const r = await recipient(req.requested_by);
+  if (!r) return;
+  const approved = req.status === "approved";
+  const price = formatPrice(req.requested_minor, req.course.currency);
+  const url = `${siteUrl()}/teach/courses/${req.course.id}`;
+  const vars = { name: r.name, course: req.course.title, price, note: req.decision_note ?? "", course_url: url };
+  const email = await compose(approved ? "price_approved" : "price_declined", vars, () => priceDecisionEmail({ name: r.name, course: req.course!.title, approved, price, note: req.decision_note ?? "", url }));
+  await sendEmail({ to: r.email, userId: r.userId, kind: approved ? "price_approved" : "price_declined", ref: requestId, ...email });
 }
 
 // Abandoned-checkout reminder number `attempt` (1 to 4). Sent to the address on the order, account or not.

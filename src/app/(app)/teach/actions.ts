@@ -113,7 +113,8 @@ export async function updateCourse(_prev: FormState, fd: FormData): Promise<Form
       skills: parseSkills(str(fd, "skills")),
       category: (TOPICS as readonly string[]).includes(str(fd, "category")) ? str(fd, "category") : null,
       level: LEVELS.includes(level) ? level : "beginner",
-      price_minor: priceToMinor(str(fd, "price")),
+      // Live courses keep Etivio's price (the form leaves the field out); authors ask for changes instead.
+      ...(fd.has("price") ? { price_minor: priceToMinor(str(fd, "price")) } : {}),
     })
     .eq("id", id)
     .eq("instructor_id", userId);

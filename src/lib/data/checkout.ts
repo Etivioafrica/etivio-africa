@@ -3,6 +3,8 @@ import { activeAccess } from "@/lib/access";
 import { renewAccess } from "@/lib/data/access";
 import { randomUUID } from "node:crypto";
 import { after } from "next/server";
+import { cookies } from "next/headers";
+import { BY_COOKIE, parseAuthorLinks } from "@/lib/author-link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isStaff } from "@/lib/roles";
 import { grantProduct } from "./grants";
@@ -74,21 +76,38 @@ export async function priceItems(refs: CartRef[], ownerId: string | null): Promi
   });
 }
 
-// Tutors earn the price minus Etivio's commission. Items made by Etivio staff are all Etivio's.
-async function splits(items: PricedItem[]) {
+// Tutors earn the price minus Etivio's commission. Items made by Etivio staff are all Etivio's. The commission depends
+// on where the buyer came from: through the author's own share link (?by=<their code>, remembered 30 days) it's the
+// author-link rate, otherwise the Etivio rate. Authors buying their own items never count as author sales.
+async function splits(items: PricedItem[], buyerId: string | null) {
   const db = createAdminClient();
   const sellers = [...new Set(items.map((i) => i.sellerId).filter(Boolean))];
-  const [{ data: roles }, { data: settings }] = await Promise.all([
+  const linkCodes = await authorLinkCodes();
+  const [{ data: roles }, { data: settings }, { data: codes }] = await Promise.all([
     sellers.length ? db.from("user_roles").select("user_id, role").in("user_id", sellers) : Promise.resolve({ data: [] }),
-    db.from("platform_settings").select("commission_percent").maybeSingle(),
+    db.from("platform_settings").select("commission_percent, author_link_commission_percent").maybeSingle(),
+    sellers.length && linkCodes.length ? db.from("profiles").select("id, referral_code").in("id", sellers).in("referral_code", linkCodes) : Promise.resolve({ data: [] }),
   ]);
-  const commission = Number(settings?.commission_percent ?? 20);
+  const etivioRate = Number(settings?.commission_percent ?? 50);
+  const authorRate = Number(settings?.author_link_commission_percent ?? 20);
+  const linked = new Set((codes ?? []).map((c) => c.id));
   return items.map((item) => {
     const theirRoles = (roles ?? []).filter((r) => r.user_id === item.sellerId).map((r) => r.role);
-    if (isStaff(theirRoles)) return { instructorId: null, share: 0, fee: item.priceMinor };
+    if (isStaff(theirRoles)) return { instructorId: null, share: 0, fee: item.priceMinor, source: "etivio" as const };
+    const viaAuthor = linked.has(item.sellerId) && item.sellerId !== buyerId;
+    const commission = viaAuthor ? authorRate : etivioRate;
     const share = Math.floor((item.priceMinor * (100 - commission)) / 100);
-    return { instructorId: item.sellerId, share, fee: item.priceMinor - share };
+    return { instructorId: item.sellerId, share, fee: item.priceMinor - share, source: viaAuthor ? ("author_link" as const) : ("etivio" as const) };
   });
+}
+
+// Author links this browser came through in the last 30 days. Empty outside a request (no cookies to read).
+async function authorLinkCodes() {
+  try {
+    return parseAuthorLinks((await cookies()).get(BY_COOKIE)?.value).map((s) => s.code);
+  } catch {
+    return [];
+  }
 }
 
 export type Billing = { firstName: string; lastName: string; email: string; phone: string; country: string; state: string };
@@ -130,7 +149,7 @@ export async function createOrder(
     .select("id, reference, total_minor, currency")
     .single();
   if (error || !order) return null;
-  const parts = await splits(paid);
+  const parts = await splits(paid, userId);
   const { error: itemsError } = await db.from("payments").insert(
     paid.map((item, i) => ({
       order_id: order.id,
@@ -143,6 +162,7 @@ export async function createOrder(
       instructor_id: parts[i].instructorId,
       instructor_share_minor: parts[i].share,
       platform_fee_minor: parts[i].fee,
+      sale_source: parts[i].source,
       provider: "paystack",
       reference: `${reference}-${i + 1}`,
       status: "pending" as const,
