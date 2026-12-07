@@ -228,15 +228,15 @@ export default function TeachOnEtivio() {
   );
 }
 
-// "Keep N% of every sale", read from the platform commission so it is always accurate.
+// "Up to N% of every sale", read from the author link commission (the better of the two rates) so it is always accurate.
 async function Share() {
-  const { data } = await createAdminClient().from("platform_settings").select("commission_percent").maybeSingle();
-  const pct = Number(data?.commission_percent ?? 20);
+  const { data } = await createAdminClient().from("platform_settings").select("author_link_commission_percent").maybeSingle();
+  const pct = Number(data?.author_link_commission_percent ?? 20);
   if (!Number.isFinite(pct) || pct <= 0 || pct >= 100) return null;
   return (
     <div className="et-tc-share">
       <div>
-        <b>{100 - pct}%</b>
+        <b>Up to {100 - pct}%</b>
         <span>of every sale is yours</span>
       </div>
       <div>
