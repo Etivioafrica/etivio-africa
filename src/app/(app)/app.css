@@ -3686,3 +3686,6 @@ button.et-pl-box:hover{border-color:var(--accent)}
 .et-price-req-main p{margin:0;font-size:13px}
 .et-price-req-prices{font-size:14px!important;color:var(--a-fg)}
 .et-price-req-form{display:flex;flex-direction:column;gap:8px;min-width:260px;flex:0 1 340px}
+/* Public pages inside the homepage header + footer (src/app/(home2)/SiteChrome.tsx) */
+.et-app.et-public.et-site-body{min-height:0;padding-top:24px}
+.et-site-body .et-public-main{padding-left:var(--h2-pad);padding-right:var(--h2-pad)}
