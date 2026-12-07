@@ -14,6 +14,8 @@ import { LessonCard, hasText, type LessonPatch, type WizLesson } from "./LessonC
 import { Select } from "@/components/dash/Select";
 import { confirmDialog } from "@/components/dash/dialogs";
 import { ACCESS_PRESETS, accessLabel, accessPeriod } from "@/lib/access";
+import { NewAuthor } from "./NewAuthor";
+import { PriceRequest } from "./PriceRequest";
 
 type Level = "beginner" | "intermediate" | "advanced";
 type Mod = { key: number; id?: string; title: string; lessons: WizLesson[] };
@@ -45,12 +47,13 @@ const newLesson = (): WizLesson => ({ key: nextKey(), title: "", videoUrl: "", c
 
 // Four steps: basics, curriculum outline, pricing, then review. Used to create a course and, with `edit`, to change one.
 export function CourseWizard({
-  instructors,
+  instructors: instructorOptions,
   categories,
   defaultInstructor,
   initial,
   edit,
   tutor,
+  priceLock,
   ai = true,
 }: {
   instructors: { id: string; label: string }[];
@@ -61,6 +64,8 @@ export function CourseWizard({
   // Set for tutors (/teach): they're always the instructor, and publishing means submitting for review unless
   // `canPublish` (trusted tutor, or the course was approved before).
   tutor?: { canPublish: boolean };
+  // Tutors on a course that has gone live: the price is Etivio's, so they see it read-only and can ask for a change.
+  priceLock?: { courseId: string; priceMinor: number; currency: string; pendingMinor: number | null };
   // AI course tools (Settings → Features).
   ai?: boolean;
 }) {
@@ -74,6 +79,7 @@ export function CourseWizard({
   const [summary, setSummary] = useState(initial?.summary ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
   const [skills, setSkills] = useState(initial?.skills ?? "");
+  const [instructors, setInstructors] = useState(instructorOptions);
   const [instructorId, setInstructorId] = useState(initial?.instructorId ?? (instructors.some((i) => i.id === defaultInstructor) ? defaultInstructor : (instructors[0]?.id ?? "")));
   const [categoryId, setCategoryId] = useState(initial?.categoryId ?? "");
   const [level, setLevel] = useState<Level>(initial?.level ?? "beginner");
@@ -365,7 +371,7 @@ export function CourseWizard({
               <div className="et-form-grid">
                 {!tutor && (
                 <div className="et-field">
-                  <label htmlFor="w-instructor">Instructor</label>
+                  <label htmlFor="w-instructor">Author</label>
                   <Select id="w-instructor" value={instructorId} onChange={(e) => setInstructorId(e.target.value)}>
                     {instructors.map((i) => (
                       <option key={i.id} value={i.id}>
@@ -373,6 +379,14 @@ export function CourseWizard({
                       </option>
                     ))}
                   </Select>
+                  <small>The course, its students, reviews and earnings belong to the author.</small>
+                  <NewAuthor
+                    onAdded={(a, created) => {
+                      setInstructors((list) => (list.some((i) => i.id === a.id) ? list : [...list, a].sort((x, y) => x.label.localeCompare(y.label))));
+                      setInstructorId(a.id);
+                      show({ ok: created ? `${a.label} added. We've emailed them how to sign in.` : `${a.label} is now an author.` });
+                    }}
+                  />
                 </div>
                 )}
                 <div className="et-field">
@@ -528,6 +542,10 @@ export function CourseWizard({
 
         {step === 2 && (
           <div className="et-wiz-price">
+            {priceLock ? (
+              <PriceRequest {...priceLock} />
+            ) : (
+            <>
             <div className="et-wiz-choice">
               <button type="button" className={!paid ? "is-on" : ""} onClick={() => setPaid(false)}>
                 <b>Free</b>
@@ -542,8 +560,10 @@ export function CourseWizard({
               <div className="et-field" style={{ maxWidth: 320 }}>
                 <label htmlFor="w-price">Price (₦)</label>
                 <input id="w-price" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="e.g. 15000" autoFocus />
-                <small>{tutor ? "Minimum ₦500. Your earnings are the price minus Etivio's commission." : "Minimum ₦500. The tutor's share is set in Settings › Platform."}</small>
+                <small>{tutor ? "Minimum ₦500. Once the course is live, Etivio sets the price and you can request changes." : "Minimum ₦500. The author's share is set in Settings › Platform."}</small>
               </div>
+            )}
+            </>
             )}
             {paid && (
               <div className="et-wiz-group">

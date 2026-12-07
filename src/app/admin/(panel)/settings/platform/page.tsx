@@ -23,8 +23,10 @@ export default async function PlatformSettings() {
           <h2>Platform</h2>
         </div>
         <dl className="et-kv et-card-pad">
-          <dt>Commission</dt>
-          <dd>{Number(s?.commission_percent ?? 20)}%</dd>
+          <dt>Commission, Etivio sales</dt>
+          <dd>{Number(s?.commission_percent ?? 50)}%</dd>
+          <dt>Commission, author link sales</dt>
+          <dd>{Number(s?.author_link_commission_percent ?? 20)}%</dd>
           <dt>Support email</dt>
           <dd>{s?.support_email || "Not set"}</dd>
           <dt>WhatsApp</dt>
@@ -40,11 +42,19 @@ export default async function PlatformSettings() {
           <h2>Money</h2>
         </div>
         <div className="et-card-pad et-form">
-          <div className="et-field" style={{ maxWidth: 320 }}>
-            <label htmlFor="commission_percent">Platform commission (%)</label>
-            <input id="commission_percent" name="commission_percent" type="number" min={0} max={100} step="0.5" defaultValue={Number(s?.commission_percent ?? 20)} />
-            <small>Etivio&apos;s share of each course sale. The rest goes to the tutor. Changes apply to future sales only.</small>
+          <div className="et-form-grid">
+            <div className="et-field">
+              <label htmlFor="commission_percent">Commission on Etivio sales (%)</label>
+              <input id="commission_percent" name="commission_percent" type="number" min={0} max={100} step="0.5" defaultValue={Number(s?.commission_percent ?? 50)} />
+              <small>Etivio&apos;s share when the buyer found the course on Etivio. The rest goes to the author.</small>
+            </div>
+            <div className="et-field">
+              <label htmlFor="author_link_commission_percent">Commission on author link sales (%)</label>
+              <input id="author_link_commission_percent" name="author_link_commission_percent" type="number" min={0} max={100} step="0.5" defaultValue={Number(s?.author_link_commission_percent ?? 20)} />
+              <small>Etivio&apos;s share when the buyer came through the author&apos;s own share link (within 30 days).</small>
+            </div>
           </div>
+          <small className="et-muted">Changes apply to future sales only.</small>
         </div>
       </section>
 
