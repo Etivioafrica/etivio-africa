@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowDown, ArrowRight, ArrowUp, Award, BookOpen, ChevronRight, CircleHelp, Clock, Medal, MessagesSquare, Star } from "lucide-react";
 import { Avatar } from "./Avatar";
+import { FitWindow } from "./FitWindow";
 import { QuizWithAi, TasksCard, type Task } from "./LearnBoardClient";
 import { formatDuration, formatPrice } from "@/lib/format";
 import type { CourseCard, MyCourse } from "@/lib/data/learn";
@@ -43,6 +44,7 @@ export function LearnBoard(p: Props) {
 
   return (
     <div className="et-lb">
+      <FitWindow />
       {/* Row 1: summaries */}
       <section className="et-card et-lb-card et-lb-activity">
         <div className="et-lb-head is-plain">

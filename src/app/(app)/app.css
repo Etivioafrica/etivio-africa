@@ -1045,7 +1045,7 @@ a.et-course:hover{border-color:var(--accent)}
 /* On big enough screens the dashboard fills the window and the page doesn't scroll; long lists scroll inside
    their own card instead. */
 @media(min-width:1301px) and (min-height:760px){
-  .et-main:has(.et-lb){display:flex;flex-direction:column;overflow:hidden;padding-top:20px;padding-bottom:20px}
+  .et-main.is-fit{display:flex;flex-direction:column;overflow:hidden;padding-top:20px;padding-bottom:20px}
   .et-page.et-home:has(.et-lb){flex:1;min-height:0;gap:16px}
   .et-lb{flex:1;min-height:0;gap:16px;grid-template-rows:auto minmax(0,.92fr) minmax(0,1.08fr);align-items:stretch}
   .et-lb-card{padding:16px}
