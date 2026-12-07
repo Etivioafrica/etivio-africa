@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { CartButton } from "@/components/market/CartButton";
 import {
   ArrowRight,
   BadgeCheck,
@@ -179,6 +180,7 @@ export function Home2Nav() {
           ))}
         </nav>
         <div className="et-h2-nav-cta">
+          <CartButton />
           <Link href="/login" className="et-h2-btn is-ghost">
             Log in
           </Link>
