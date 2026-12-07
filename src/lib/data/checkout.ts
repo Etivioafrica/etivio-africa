@@ -79,10 +79,10 @@ export async function priceItems(refs: CartRef[], ownerId: string | null): Promi
 // Tutors earn the price minus Etivio's commission. Items made by Etivio staff are all Etivio's. The commission depends
 // on where the buyer came from: through the author's own share link (?by=<their code>, remembered 30 days) it's the
 // author-link rate, otherwise the Etivio rate. Authors buying their own items never count as author sales.
-async function splits(items: PricedItem[], buyerId: string | null) {
+async function splits(items: PricedItem[], buyerId: string | null, useLinks = true) {
   const db = createAdminClient();
   const sellers = [...new Set(items.map((i) => i.sellerId).filter(Boolean))];
-  const linkCodes = await authorLinkCodes();
+  const linkCodes = useLinks ? await authorLinkCodes() : [];
   const [{ data: roles }, { data: settings }, { data: codes }] = await Promise.all([
     sellers.length ? db.from("user_roles").select("user_id, role").in("user_id", sellers) : Promise.resolve({ data: [] }),
     db.from("platform_settings").select("commission_percent, author_link_commission_percent").maybeSingle(),
@@ -115,12 +115,17 @@ export type Billing = { firstName: string; lastName: string; email: string; phon
 // Records a pending order and one pending payment row per item. Items must already be checked (no `problem`).
 // `coupon` takes its per-item discounts off first (each item is recorded at what the buyer pays for it, and the
 // tutor split is on that). `walletMinor` is paid from the buyer's wallet (taken when the order completes); Paystack
-// charges the rest.
+// charges the rest. `authorLinks: false` ignores the browser's author links (orders placed by Etivio staff for someone).
 export async function createOrder(
   userId: string | null,
   billing: Billing,
   items: PricedItem[],
-  { groupBuyId = null, walletMinor = 0, coupon = null }: { groupBuyId?: string | null; walletMinor?: number; coupon?: { id: string; discounts: number[] } | null } = {},
+  {
+    groupBuyId = null,
+    walletMinor = 0,
+    coupon = null,
+    authorLinks = true,
+  }: { groupBuyId?: string | null; walletMinor?: number; coupon?: { id: string; discounts: number[] } | null; authorLinks?: boolean } = {},
 ) {
   const db = createAdminClient();
   const reference = `ET${randomUUID().replace(/-/g, "").slice(0, 20).toUpperCase()}`;
@@ -149,7 +154,7 @@ export async function createOrder(
     .select("id, reference, total_minor, currency")
     .single();
   if (error || !order) return null;
-  const parts = await splits(paid, userId);
+  const parts = await splits(paid, userId, authorLinks);
   const { error: itemsError } = await db.from("payments").insert(
     paid.map((item, i) => ({
       order_id: order.id,

@@ -4,6 +4,9 @@ import { renewAccess } from "@/lib/data/access";
 import { refresh } from "next/cache";
 import { after } from "next/server";
 import { emailApplicationDecision } from "@/lib/email/notify";
+import { completeFreeOrder, createOrder, priceItems } from "@/lib/data/checkout";
+import { walletBalance } from "@/lib/data/wallet";
+import { formatMoney } from "@/lib/format";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isOwnerEmail, isOwnerId, OWNER_ONLY, OWNER_PROTECTED } from "@/lib/owner";
 import { audit, requireAdmin } from "@/lib/admin";
@@ -160,6 +163,39 @@ export async function grantCourseAccess(_prev: FormState, fd: FormData): Promise
   await audit(admin.id, "user.grant_course", { type: "user", id: userId }, { course_id: courseId });
   refresh();
   return { ok: "Course access granted." };
+}
+
+// Enrols someone in a paid course and pays for it from their wallet. It goes through checkout like any purchase, so the
+// author is credited at the Etivio rate, the student gets a receipt, and it shows in revenue.
+export async function enrolWithWallet(_prev: FormState, fd: FormData): Promise<FormState> {
+  const { admin, db } = await requireAdmin("users");
+  const userId = str(fd, "id");
+  const courseId = str(fd, "course_id");
+  if (!courseId) return { error: "Pick a course." };
+  const [{ data: profile }, { data: auth }] = await Promise.all([
+    db.from("profiles").select("full_name, deleted_at").eq("id", userId).maybeSingle(),
+    db.auth.admin.getUserById(userId),
+  ]);
+  if (!profile || profile.deleted_at || !auth.user?.email) return { error: "This account can't be charged." };
+
+  const [item] = await priceItems([{ type: "course", id: courseId }], userId);
+  if (!item || item.problem === "unavailable") return { error: "That course isn't on sale." };
+  if (item.problem === "owned") return { error: "They already have this course." };
+  if (item.problem === "free" || item.priceMinor <= 0) return { error: "That course is free. Use Grant access instead." };
+  const balance = await walletBalance(userId);
+  if (balance < item.priceMinor) return { error: `Their wallet has ${formatMoney(balance)}. The course costs ${formatMoney(item.priceMinor)}.` };
+
+  const [firstName, ...rest] = (profile.full_name || auth.user.email.split("@")[0]).trim().split(/\s+/);
+  const billing = { firstName, lastName: rest.join(" "), email: auth.user.email, phone: "", country: "", state: "" };
+  const order = await createOrder(userId, billing, [item], { walletMinor: item.priceMinor, authorLinks: false });
+  if (!order) return { error: "Could not start the order." };
+  await db.from("orders").update({ note: `Enrolled by ${admin.name || "an admin"} from Admin, paid from wallet` }).eq("id", order.id);
+  const done = await completeFreeOrder(order.id);
+  if (!done.ok) return { error: "Their wallet couldn't cover it just now. Nothing was charged." };
+
+  await audit(admin.id, "user.enrol_wallet", { type: "user", id: userId }, { course_id: courseId, amount: item.priceMinor, order: order.reference });
+  refresh();
+  return { ok: `Enrolled in ${item.title}. ${formatMoney(item.priceMinor)} taken from their wallet.` };
 }
 
 export async function revokeCourseAccess(fd: FormData) {

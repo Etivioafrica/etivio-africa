@@ -8,9 +8,10 @@ import { Activity, Ban, BookCheck, CheckCircle2, GraduationCap, RotateCcw, Trash
 import { Progress, StatStrip, Status } from "@/components/dash/ui";
 import { ActionForm, SubmitButton } from "@/components/dash/ActionForm";
 import { requireAdmin } from "@/lib/admin";
-import { compactMoney, formatDate, formatDateTime, formatMoney, percent } from "@/lib/format";
+import { compactMoney, formatDate, formatDateTime, formatMoney, formatPrice, percent } from "@/lib/format";
+import { walletBalance } from "@/lib/data/wallet";
 import { CREATOR_ROLES, LIVE_CREATOR_ROLES, ROLE_BLURBS, ROLE_LABELS, STAFF_ROLES } from "@/lib/roles";
-import { deleteUser, grantCourseAccess, purgeUser, restoreUser, revokeCourseAccess, sendPasswordReset, setUserRoles, setUserStatus } from "../actions";
+import { deleteUser, enrolWithWallet, grantCourseAccess, purgeUser, restoreUser, revokeCourseAccess, sendPasswordReset, setUserRoles, setUserStatus } from "../actions";
 import { Avatar } from "@/components/dash/Avatar";
 import { Select } from "@/components/dash/Select";
 import { ClearStrikes } from "@/app/admin/(panel)/moderation/FlagActions";
@@ -49,7 +50,7 @@ export default async function UserDetail({ params, searchParams }: { params: Pro
   const user = authUser.user;
   const roles = (roleRows ?? []).map((r) => r.role);
 
-  const [enrollments, progress, taught, payments, sales, payouts, threads, courses, events, applications] = await Promise.all([
+  const [enrollments, progress, taught, payments, sales, payouts, threads, courses, events, applications, balance] = await Promise.all([
     db.from("enrollments").select("course_id, enrolled_at, completed_at, course:courses(title)").eq("user_id", id).order("enrolled_at", { ascending: false }),
     db.from("lesson_progress").select("lesson:lessons(course_id)").eq("user_id", id),
     db.from("courses").select("id, title, status, created_at").eq("instructor_id", id).order("created_at", { ascending: false }),
@@ -62,7 +63,7 @@ export default async function UserDetail({ params, searchParams }: { params: Pro
     db.from("payments").select("instructor_share_minor").eq("instructor_id", id).eq("status", "success"),
     db.from("payouts").select("amount_minor, status").eq("instructor_id", id),
     db.from("support_threads").select("id, subject, status, last_message_at").eq("user_id", id).order("last_message_at", { ascending: false }),
-    db.from("courses").select("id, title").order("title"),
+    db.from("courses").select("id, title, status, price_minor, currency").order("title"),
     db
       .from("activity_events")
       .select("id, type, path, created_at, course:courses!activity_events_course_id_fkey(title)")
@@ -71,6 +72,7 @@ export default async function UserDetail({ params, searchParams }: { params: Pro
       .gte("created_at", daysAgo(30))
       .limit(300),
     db.from("role_applications").select("id, role, status, message, created_at, review_note").eq("user_id", id).order("created_at", { ascending: false }),
+    walletBalance(id),
   ]);
 
   const enrolled = enrollments.data ?? [];
@@ -293,6 +295,30 @@ export default async function UserDetail({ params, searchParams }: { params: Pro
                 </Select>
                 <SubmitButton className="et-btn et-btn-ghost et-btn-sm" pendingLabel="Granting…">
                   Grant access
+                </SubmitButton>
+              </ActionForm>
+            </div>
+            <div style={{ borderTop: "1px solid var(--a-border)", padding: "14px 20px", display: "grid", gap: 8 }}>
+              <small className="et-muted">
+                Wallet balance <b>{formatMoney(balance)}</b>. Enrol and pay from the wallet: it counts as a sale, the author earns their share and they get a receipt.
+              </small>
+              <ActionForm action={enrolWithWallet} className="et-inline">
+                <input type="hidden" name="id" value={id} />
+                <Select name="course_id" className="et-input" aria-label="Paid course" defaultValue="" style={{ flex: 1 }}>
+                  <option value="" disabled>
+                    Enrol in a paid course…
+                  </option>
+                  {(courses.data ?? [])
+                    .filter((c) => !enrolledIds.has(c.id) && c.status === "published" && c.price_minor > 0)
+                    .map((c) => (
+                      <option key={c.id} value={c.id} disabled={c.price_minor > balance}>
+                        {c.title} · {formatPrice(c.price_minor, c.currency)}
+                        {c.price_minor > balance ? " (not enough in wallet)" : ""}
+                      </option>
+                    ))}
+                </Select>
+                <SubmitButton className="et-btn et-btn-primary et-btn-sm" pendingLabel="Charging…">
+                  Enrol and charge wallet
                 </SubmitButton>
               </ActionForm>
             </div>
