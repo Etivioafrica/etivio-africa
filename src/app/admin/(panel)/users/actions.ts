@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { renewAccess } from "@/lib/data/access";
 import { refresh } from "next/cache";
 import { after } from "next/server";
-import { emailApplicationDecision } from "@/lib/email/notify";
+import { emailApplicationDecision, emailEnrolled } from "@/lib/email/notify";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isOwnerEmail, isOwnerId, OWNER_ONLY, OWNER_PROTECTED } from "@/lib/owner";
 import { audit, requireAdmin } from "@/lib/admin";
@@ -158,8 +158,11 @@ export async function grantCourseAccess(_prev: FormState, fd: FormData): Promise
     await renewAccess(userId, [courseId]);
   } else if (error) return { error: "Could not enroll the user." };
   await audit(admin.id, "user.grant_course", { type: "user", id: userId }, { course_id: courseId });
+  // Tell the student, unless the admin unticked the box.
+  const notify = fd.get("notify") === "on";
+  if (notify) after(() => emailEnrolled(userId, courseId));
   refresh();
-  return { ok: "Course access granted." };
+  return { ok: notify ? "Course access granted. They've been emailed." : "Course access granted." };
 }
 
 export async function revokeCourseAccess(fd: FormData) {
