@@ -5,7 +5,8 @@ import { requireAdmin } from "@/lib/admin";
 import { emailConfigured, emailFrom } from "@/lib/email/send";
 import { formatDateTime } from "@/lib/format";
 import { PageHead } from "@/components/dash/ui";
-import { sendTestEmail } from "./actions";
+import { sendTestEmail, type UserHit } from "./actions";
+import { ComposeEmail } from "./ComposeEmail";
 
 export const metadata = { title: "Emails" };
 
@@ -26,11 +27,13 @@ const KINDS: Record<string, string> = {
   course_rejected: "Course needs changes",
   course_submitted: "Course to review",
   test: "Test",
+  admin_message: "Direct message",
+  coach_welcome: "Coach welcome",
 };
 
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
 
-export default function EmailsPage() {
+export default function EmailsPage({ searchParams }: { searchParams: Promise<{ to?: string }> }) {
   return (
     <div className="et-page">
       <PageHead title="Emails" sub="What Etivio sends to learners, and whether it got there.">
@@ -39,14 +42,21 @@ export default function EmailsPage() {
         </Link>
       </PageHead>
       <Suspense fallback={<div className="et-skel" style={{ height: 420 }} />}>
-        <Emails />
+        <Emails searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function Emails() {
+async function Emails({ searchParams }: { searchParams: Promise<{ to?: string }> }) {
   const { admin, db } = await requireAdmin("emails");
+  const { to } = await searchParams;
+  // Opened from a person's page: start with them as the recipient.
+  let initial: UserHit | null = null;
+  if (to && /^[0-9a-f-]{36}$/i.test(to)) {
+    const [{ data: auth }, { data: p }] = await Promise.all([db.auth.admin.getUserById(to), db.from("profiles").select("full_name, avatar_url").eq("id", to).maybeSingle()]);
+    if (auth.user?.email && p) initial = { id: to, name: p.full_name || "", email: auth.user.email, avatar: p.avatar_url || null };
+  }
   const since = daysAgo(30);
   const [{ data: rows }, { count: sent }, { count: failed }] = await Promise.all([
     db.from("email_log").select("id, to_email, kind, subject, status, error, created_at").order("created_at", { ascending: false }).limit(60),
@@ -57,6 +67,16 @@ async function Emails() {
 
   return (
     <>
+      <section className="et-card">
+        <div className="et-card-head">
+          <h2>Write an email</h2>
+          <span className="et-muted" style={{ fontSize: 12.5 }}>
+            To one student, tutor or coach
+          </span>
+        </div>
+        <ComposeEmail initial={initial} />
+      </section>
+
       <section className="et-card">
         <div className="et-card-head">
           <h2>Sending</h2>

@@ -291,6 +291,9 @@ export default async function UserDetail({ params, searchParams }: { params: Pro
                       </option>
                     ))}
                 </Select>
+                <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, whiteSpace: "nowrap" }}>
+                  <input type="checkbox" name="notify" defaultChecked /> Email them
+                </label>
                 <SubmitButton className="et-btn et-btn-ghost et-btn-sm" pendingLabel="Granting…">
                   Grant access
                 </SubmitButton>
@@ -483,6 +486,23 @@ export default async function UserDetail({ params, searchParams }: { params: Pro
                 </ActionForm>
               </div>
             </section>
+            {admin.isSuper && (
+              <section className="et-card">
+                <div className="et-card-head">
+                  <h2>Email</h2>
+                </div>
+                <div className="et-card-pad">
+                  <p className="et-muted" style={{ fontSize: 13 }}>
+                    Write a private email to this person.
+                  </p>
+                  <div className="et-form-foot">
+                    <Link href={`/admin/emails?to=${id}`} className="et-btn et-btn-ghost">
+                      Write an email
+                    </Link>
+                  </div>
+                </div>
+              </section>
+            )}
             {!!applications.data?.length && (
               <section className="et-card">
                 <div className="et-card-head">
