@@ -38,6 +38,20 @@ export function adminMessageEmail({ name, subject, body, sender }: { name: strin
   });
 }
 
+// Sent to a tutor when an admin sets them as the author of a course.
+export function courseAssignedEmail({ name, course, courseId }: { name: string; course: string; courseId: string }) {
+  return build(`A course was added for you: ${course}`, {
+    preheader: `${course} is now in your Teach area.`,
+    banner: "application_approved",
+    heading: "A course was added for you",
+    greeting: name,
+    blocks: [{ p: "The Etivio team has added a course under your name. It's in your Teach area as a draft, so you can open it, review it and make changes before it goes live." }],
+    info: { title: course, rows: [["Status", "Draft"], ["Next step", "Review and publish"]] },
+    cta: { label: "Open the course", url: `${siteUrl()}/teach/courses/${courseId}` },
+    reason: "You're getting this because an Etivio admin made you the author of a course.",
+  });
+}
+
 // `access` is "Lifetime" or the period with its end date, e.g. "6 months (until 27 Apr 2027)".
 export function enrolledEmail({ name, course, instructor, courseId, access }: { name: string; course: string; instructor: string | null; courseId: string; access: string }) {
   return build(`You're enrolled: ${course}`, {
@@ -382,6 +396,7 @@ export function sampleEmails(): { key: string; label: string; group: "App" | "Si
       when: "Admin replies to a course review",
       email: reviewReplyEmail({ name: "Ada", course: "Introduction To Web-Design", courseId, reply: "Thank you, Ada! We're adding a module on responsive layouts next month based on feedback like yours." }),
     },
+    { key: "course_assigned", label: "Course assigned to author", group: "App", when: "An admin makes someone the author of a course", email: courseAssignedEmail({ name: "Ada", course: "Introduction To Web-Design", courseId: "00000000-0000-0000-0000-000000000000" }) },
     { key: "application_approved", label: "Tutor approved", group: "App", when: "Admin approves a tutor application", email: applicationEmail({ name: "Ada", role: "tutor", approved: true, note: "Loved your portfolio. Welcome aboard!" }) },
     { key: "application_rejected", label: "Tutor declined", group: "App", when: "Admin declines a tutor application", email: applicationEmail({ name: "Ada", role: "tutor", approved: false, note: "We'd love to see a short sample lesson when you reapply." }) },
     {

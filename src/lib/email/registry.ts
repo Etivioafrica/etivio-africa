@@ -42,6 +42,24 @@ export const TEMPLATES: TemplateDef[] = [
     },
   },
   {
+    key: "course_assigned",
+    label: "Course assigned to author",
+    group: "app",
+    when: "An admin makes someone the author of a course",
+    subject: "A course was added for you: {{course}}",
+    placeholders: [name, course, P("course_url", "Course link", `${SITE()}/teach/courses/…`)],
+    starter: {
+      banner: "application_approved",
+      parts: [
+        { type: "heading", text: "A course was added for you" },
+        { type: "text", html: "<p><strong>Hi {{name}},</strong></p><p>The Etivio team has added a course under your name. It's in your Teach area as a draft, so you can open it, review it and make changes before it goes live.</p>" },
+        { type: "box", html: "<p style=\"font-size:16px\"><strong>{{course}}</strong></p><p>Status: <strong>Draft</strong></p>" },
+        { type: "button", label: "Open the course", href: "{{course_url}}" },
+      ],
+      footer: "You're getting this because an Etivio admin made you the author of a course.",
+    },
+  },
+  {
     key: "enrolled",
     label: "Enrolled",
     group: "app",

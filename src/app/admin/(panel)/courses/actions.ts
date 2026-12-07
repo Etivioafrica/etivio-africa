@@ -4,7 +4,7 @@ import { parseSkills } from "@/lib/skills";
 import { COURSE_TITLE_MAX } from "@/lib/field-limits";
 import { refresh } from "next/cache";
 import { after } from "next/server";
-import { emailCourseSubmitted, emailReviewReply } from "@/lib/email/notify";
+import { emailCourseSubmitted, emailReviewReply, notifyCourseAssigned } from "@/lib/email/notify";
 import { audit, requireAdmin } from "@/lib/admin";
 import { getCurrentUser } from "@/lib/auth";
 import { canAccess, canTeach } from "@/lib/roles";
@@ -75,6 +75,10 @@ export async function adminCreateCourse(_prev: FormState, fd: FormData): Promise
   if (!id) return { error: "Could not create a unique link for this course. Try a different title." };
   await db.from("course_modules").insert({ course_id: id, title: "Getting started", position: 0 });
   await audit(admin.id, "course.create", { type: "course", id }, { title });
+  if (instructorId !== admin.id) {
+    const courseId = id;
+    after(() => notifyCourseAssigned(instructorId, courseId));
+  }
   redirect(`/admin/courses/${id}`);
 }
 
@@ -91,7 +95,7 @@ export async function adminUpdateCourse(_prev: FormState, fd: FormData): Promise
   const cover = safeUrl(coverInput);
   if (coverInput && !cover) return { error: "Cover image must be a full http(s) URL." };
 
-  const { data: before } = await db.from("courses").select("cover_url").eq("id", id).single();
+  const { data: before } = await db.from("courses").select("cover_url, instructor_id").eq("id", id).single();
   const { error } = await db
     .from("courses")
     .update({
@@ -111,6 +115,8 @@ export async function adminUpdateCourse(_prev: FormState, fd: FormData): Promise
   if (error) return { error: error.code === "23505" ? "That URL slug is taken." : "Could not save changes." };
   if (before?.cover_url && before.cover_url !== cover) await deleteObject(keyFromUrl(before.cover_url));
   await audit(admin.id, "course.update", { type: "course", id });
+  const newAuthor = str(fd, "instructor_id");
+  if (newAuthor && newAuthor !== before?.instructor_id && newAuthor !== admin.id) after(() => notifyCourseAssigned(newAuthor, id));
   refresh();
   return { ok: "Changes saved." };
 }
@@ -440,6 +446,10 @@ export async function createCourseFull(input: NewCourseInput): Promise<Result> {
   const synced = await syncCurriculum(db, admin.id, id, modules.length ? modules : [{ title: "Getting started", lessons: [] }]);
   if ("error" in synced) return { error: synced.error, id };
   if (editor.staff) await audit(admin.id, "course.create", { type: "course", id }, { title });
+  if (editor.staff && input.instructorId !== admin.id) {
+    const [courseId, author] = [id, input.instructorId];
+    after(() => notifyCourseAssigned(author, courseId));
+  }
   if (submit) {
     const courseId = id;
     after(() => emailCourseSubmitted(courseId));
@@ -648,7 +658,7 @@ export async function updateCourseFull(courseId: string, input: EditCourseInput)
   if (title.length < 3) return { error: "Give the course a title of at least 3 characters." };
   if (title.length > COURSE_TITLE_MAX) return { error: `The course title is ${title.length - COURSE_TITLE_MAX} characters over the ${COURSE_TITLE_MAX}-character limit. Please shorten it.` };
   if (!input.instructorId) return { error: "Pick an instructor." };
-  const { data: before } = await db.from("courses").select("cover_url, status, published_at").eq("id", courseId).maybeSingle();
+  const { data: before } = await db.from("courses").select("cover_url, status, published_at, instructor_id").eq("id", courseId).maybeSingle();
   if (!before) return { error: "That course no longer exists." };
   // Tutors: publishing a course that was never approved means submitting it for review instead.
   if (!editor.staff) {
@@ -690,6 +700,10 @@ export async function updateCourseFull(courseId: string, input: EditCourseInput)
     })
     .eq("id", courseId);
   if (error) return { error: "Could not save the course." };
+  if (editor.staff && input.instructorId !== before.instructor_id && input.instructorId !== admin.id) {
+    const author = input.instructorId;
+    after(() => notifyCourseAssigned(author, courseId));
+  }
   if (nextStatus === "pending" && before.status !== "pending") after(() => emailCourseSubmitted(courseId));
   if (!editor.staff && nextStatus !== before.status && (nextStatus === "pending" || nextStatus === "published")) after(() => reviewCourseText(courseId, editor.actorId));
 

@@ -29,6 +29,7 @@ const KINDS: Record<string, string> = {
   test: "Test",
   admin_message: "Direct message",
   coach_welcome: "Coach welcome",
+  course_assigned: "Course assigned",
 };
 
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();

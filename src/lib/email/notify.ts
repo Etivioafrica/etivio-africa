@@ -8,7 +8,7 @@ import { everyone, recipient } from "./recipients";
 import { sendBatch, sendEmail, sentRecently, siteUrl, type Mail } from "./send";
 import { compose, fillStored, storedTemplate } from "./stored";
 import { announcementEmail, applicationEmail, courseApprovedEmail, courseChangesEmail, courseSubmittedEmail, productApprovedEmail, productChangesEmail, productSubmittedEmail, receiptEmail, guestAccessEmail, checkoutReminderEmail, certificateEmail, enrolledEmail, reviewReplyEmail, supportReplyEmail,
-  supportResolvedEmail, testEmail, welcomeEmail, adminMessageEmail } from "./templates";
+  supportResolvedEmail, testEmail, welcomeEmail, adminMessageEmail, courseAssignedEmail } from "./templates";
 
 // Every email Etivio sends from the app. Callers run these inside after() so a slow mail API never delays a page.
 // Account emails (welcome, enrolment, certificates, application decisions) always send; the rest follow the
@@ -28,6 +28,22 @@ export async function emailAdminMessage(userId: string, { subject, body, sender 
   if (!r) return { ok: false, error: "This person has no active account or email address." };
   const email = adminMessageEmail({ name: r.name, subject, body, sender });
   return sendEmail({ to: r.email, userId, kind: "admin_message", ref: userId, ...email });
+}
+
+// Tells a tutor an admin made them the author of a course: an email (editable in Admin → Emails → Templates) and a bell
+// notification. Errors are swallowed so a mail problem never affects saving the course.
+export async function notifyCourseAssigned(userId: string, courseId: string) {
+  try {
+    const db = createAdminClient();
+    const [r, { data: c }] = await Promise.all([recipient(userId), db.from("courses").select("title").eq("id", courseId).maybeSingle()]);
+    if (!r || !c) return;
+    const url = `${siteUrl()}/teach/courses/${courseId}`;
+    const email = await compose("course_assigned", { name: r.name, course: c.title, course_url: url }, () => courseAssignedEmail({ name: r.name, course: c.title, courseId }));
+    await sendEmail({ to: r.email, userId, kind: "course_assigned", ref: courseId, ...email });
+    await db.from("notifications").insert({ user_id: userId, kind: "course", title: "A course was added for you", body: c.title, href: `/teach/courses/${courseId}` });
+  } catch (e) {
+    console.error("notifyCourseAssigned failed", e);
+  }
 }
 
 export async function emailEnrolled(userId: string, courseId: string) {
