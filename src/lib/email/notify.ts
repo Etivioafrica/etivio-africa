@@ -8,7 +8,7 @@ import { everyone, recipient } from "./recipients";
 import { sendBatch, sendEmail, sentRecently, siteUrl, type Mail } from "./send";
 import { compose, fillStored, storedTemplate } from "./stored";
 import { announcementEmail, applicationEmail, courseApprovedEmail, courseChangesEmail, courseSubmittedEmail, productApprovedEmail, productChangesEmail, productSubmittedEmail, receiptEmail, guestAccessEmail, checkoutReminderEmail, certificateEmail, enrolledEmail, reviewReplyEmail, supportReplyEmail,
-  supportResolvedEmail, testEmail, welcomeEmail } from "./templates";
+  supportResolvedEmail, testEmail, welcomeEmail, coachWelcomeEmail, CEO_NAME } from "./templates";
 
 // Every email Etivio sends from the app. Callers run these inside after() so a slow mail API never delays a page.
 // Account emails (welcome, enrolment, certificates, application decisions) always send; the rest follow the
@@ -19,6 +19,27 @@ export async function emailWelcome(userId: string) {
   if (!r) return;
   const email = await compose("welcome", { name: r.name, browse_url: `${siteUrl()}/learn/browse` }, () => welcomeEmail({ name: r.name }));
   await sendEmail({ to: r.email, userId, kind: "welcome", ref: userId, ...email });
+}
+
+// Sent once, when someone first creates their coach profile: the CEO's welcome email (editable in Admin → Emails → Templates)
+// and a matching in-app notification. Errors are swallowed so a mail problem never affects saving the profile.
+export async function welcomeNewCoach(userId: string) {
+  try {
+    const r = await recipient(userId);
+    if (!r) return;
+    const url = `${siteUrl()}/teach/coaching`;
+    const email = await compose("coach_welcome", { name: r.name, coaching_url: url }, () => coachWelcomeEmail({ name: r.name }));
+    await sendEmail({ to: r.email, userId, kind: "coach_welcome", ref: userId, ...email });
+    await createAdminClient().from("notifications").insert({
+      user_id: userId,
+      kind: "welcome",
+      title: `A note from ${CEO_NAME}`,
+      body: "Welcome to coaching on Etivio. Add your hours and publish your page to start taking bookings.",
+      href: "/teach/coaching",
+    });
+  } catch (e) {
+    console.error("welcomeNewCoach failed", e);
+  }
 }
 
 export async function emailEnrolled(userId: string, courseId: string) {

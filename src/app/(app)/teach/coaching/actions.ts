@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { featureOn } from "@/lib/data/features";
 import { LEARNER_CANCEL_HOURS } from "@/lib/data/coaching";
 import { emailSessionCancelled } from "@/lib/email/coaching";
+import { welcomeNewCoach } from "@/lib/email/notify";
 import { isCoach, isStaff } from "@/lib/roles";
 import { slugify } from "@/lib/format";
 import { validTimezone } from "@/lib/coach-time";
@@ -66,6 +67,8 @@ export async function saveCoachProfile(_prev: FormState, fd: FormData): Promise<
       else if (e.code !== "23505") return { error: "Could not save your profile." };
     }
     if (!saved) return { error: "Could not save your profile." };
+    // First time only: the CEO's welcome (email and in-app).
+    after(() => welcomeNewCoach(user.id));
   }
   refresh();
   return { ok: existing ? "Profile saved." : "Profile created. Add your hours next, then publish." };
