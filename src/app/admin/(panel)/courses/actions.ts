@@ -60,6 +60,7 @@ export async function adminCreateCourse(_prev: FormState, fd: FormData): Promise
       .from("courses")
       .insert({
         instructor_id: instructorId,
+        created_by: admin.id,
         title,
         slug,
         summary: str(fd, "summary") || null,
@@ -422,6 +423,7 @@ export async function createCourseFull(input: NewCourseInput): Promise<Result> {
       .from("courses")
       .insert({
         instructor_id: input.instructorId,
+        created_by: editor.actorId,
         title,
         slug,
         summary: input.summary.trim().slice(0, 300) || null,
@@ -658,8 +660,10 @@ export async function updateCourseFull(courseId: string, input: EditCourseInput)
   if (title.length < 3) return { error: "Give the course a title of at least 3 characters." };
   if (title.length > COURSE_TITLE_MAX) return { error: `The course title is ${title.length - COURSE_TITLE_MAX} characters over the ${COURSE_TITLE_MAX}-character limit. Please shorten it.` };
   if (!input.instructorId) return { error: "Pick an instructor." };
-  const { data: before } = await db.from("courses").select("cover_url, status, published_at, instructor_id").eq("id", courseId).maybeSingle();
+  const { data: before } = await db.from("courses").select("cover_url, status, published_at, price_minor, instructor_id").eq("id", courseId).maybeSingle();
   if (!before) return { error: "That course no longer exists." };
+  // Once a course has gone live its price is Etivio's: authors keep the current one and ask for changes instead.
+  if (!editor.staff && before.published_at) input = { ...input, priceNaira: String(before.price_minor / 100) };
   // Tutors: publishing a course that was never approved means submitting it for review instead.
   if (!editor.staff) {
     if (input.status === "published" && !before.published_at && !editor.trusted) input = { ...input, status: "pending" };

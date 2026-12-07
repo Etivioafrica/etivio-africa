@@ -197,6 +197,38 @@ export function guestAccessEmail({ name, item, email, password, accessUrl, login
   });
 }
 
+// A new author whose account Etivio staff created, usually to hand them a course we built for them.
+export function authorAccessEmail({ name, email, password, accessUrl, loginUrl }: { name: string; email: string; password: string; accessUrl: string; loginUrl: string }) {
+  return build("Your Etivio author account is ready", {
+    preheader: "Etivio set up your author account. Here's how to sign in.",
+    banner: "welcome",
+    heading: "Welcome to Etivio",
+    greeting: name,
+    blocks: [
+      { p: "The Etivio team has set up an author account for you. Courses we publish under your name show up in your Teach dashboard, with your students, reviews and earnings." },
+      { p: "Tap the button to go straight in (it works for the next hour). After that, sign in with the details below. The first time you sign in, you'll choose your own password." },
+      { p: "Share your own course links from Teach, Courses: you keep the bigger share of every sale they bring in." },
+    ],
+    info: { title: "Your sign-in", rows: [["Sign-in email", email], ["Temporary password", password], ["Sign in at", loginUrl.replace(/^https?:\/\//, "")]] },
+    cta: { label: "Go to my Teach dashboard", url: accessUrl },
+    reason: "You're getting this because the Etivio team created an author account for you. Not expecting it? Reply to this email.",
+  });
+}
+
+// Tells an author what happened to their price change request.
+export function priceDecisionEmail({ name, course, approved, price, note, url }: { name: string; course: string; approved: boolean; price: string; note: string; url: string }) {
+  return build(approved ? `New price approved: ${course}` : `Price change not approved: ${course}`, {
+    preheader: approved ? `${course} now sells for ${price}.` : `Your price request for ${course} wasn't approved.`,
+    banner: approved ? "application_approved" : "welcome",
+    heading: approved ? "Your new price is live" : "Price change not approved",
+    greeting: name,
+    blocks: [{ p: approved ? `The Etivio team approved your request. ${course} now sells for ${price}.` : `The Etivio team looked at your request to change the price of ${course} to ${price} and kept the current price for now.` }, ...(note ? [{ p: note }] : [])],
+    info: { title: course, rows: [["Price", approved ? price : `${price} requested`]] },
+    cta: { label: "Open your course", url },
+    reason: "You're getting this because you asked to change a course price on Etivio.",
+  });
+}
+
 // Abandoned checkout, sent up to 4 times over 2 days. The wording moves from a nudge to a final reminder.
 const REMINDER_COPY = [
   { subject: "You left something in your cart", heading: "Your order is waiting", p: "Looks like your payment didn't go through. Your items are saved, so you can pick up right where you left off." },

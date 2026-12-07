@@ -1750,6 +1750,63 @@ export type Database = {
           },
         ]
       }
+      course_price_requests: {
+        Row: {
+          course_id: string
+          created_at: string
+          current_minor: number
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          id: string
+          reason: string | null
+          requested_by: string
+          requested_minor: number
+          status: string
+        }
+        Insert: {
+          course_id: string
+          created_at?: string
+          current_minor: number
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          id?: string
+          reason?: string | null
+          requested_by: string
+          requested_minor: number
+          status?: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          current_minor?: number
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          id?: string
+          reason?: string | null
+          requested_by?: string
+          requested_minor?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_price_requests_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "course_price_requests_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       course_quizzes: {
         Row: {
           course_id: string
@@ -1876,6 +1933,7 @@ export type Database = {
           summary: string | null
           title: string
           updated_at: string
+          created_by: string | null
         }
         Insert: {
           access_days?: number | null
@@ -1906,6 +1964,7 @@ export type Database = {
           summary?: string | null
           title: string
           updated_at?: string
+          created_by?: string | null
         }
         Update: {
           access_days?: number | null
@@ -1936,6 +1995,7 @@ export type Database = {
           summary?: string | null
           title?: string
           updated_at?: string
+          created_by?: string | null
         }
         Relationships: [
           {
@@ -2727,6 +2787,7 @@ export type Database = {
           reference: string
           status: Database["public"]["Enums"]["payment_status"]
           user_id: string | null
+          sale_source: string | null
         }
         Insert: {
           amount_minor: number
@@ -2747,6 +2808,7 @@ export type Database = {
           reference: string
           status?: Database["public"]["Enums"]["payment_status"]
           user_id?: string | null
+          sale_source?: string | null
         }
         Update: {
           amount_minor?: number
@@ -2767,6 +2829,7 @@ export type Database = {
           reference?: string
           status?: Database["public"]["Enums"]["payment_status"]
           user_id?: string | null
+          sale_source?: string | null
         }
         Relationships: [
           {
@@ -2936,6 +2999,7 @@ export type Database = {
           tutor_applications_open: boolean
           updated_at: string
           updated_by: string | null
+          author_link_commission_percent: number
         }
         Insert: {
           announcement_active?: boolean
@@ -2961,6 +3025,7 @@ export type Database = {
           tutor_applications_open?: boolean
           updated_at?: string
           updated_by?: string | null
+          author_link_commission_percent?: number
         }
         Update: {
           announcement_active?: boolean
@@ -2986,6 +3051,7 @@ export type Database = {
           tutor_applications_open?: boolean
           updated_at?: string
           updated_by?: string | null
+          author_link_commission_percent?: number
         }
         Relationships: [
           {
