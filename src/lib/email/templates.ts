@@ -75,6 +75,46 @@ export function broadcastEmail({ name, subject, body, ctaLabel, ctaUrl }: { name
   });
 }
 
+// A personal note from the CEO, sent once when someone creates their coach profile.
+export const CEO_NAME = "Nnamdi Obi";
+// A personal note from the CEO, sent once to everyone who finishes (or skips) the welcome guide, after the standard welcome.
+export function memberWelcomeEmail({ name }: { name: string }) {
+  return build(`A note from ${CEO_NAME.split(" ")[0]}, welcome to Etivio`, {
+    preheader: "A personal thank you for joining Etivio.",
+    banner: "welcome",
+    heading: "Welcome to Etivio",
+    greeting: name,
+    blocks: [
+      { p: `I'm ${CEO_NAME.split(" ")[0]}, and I started Etivio so that practical skills are easier to learn and easier to earn from across Africa. Thank you for joining us.` },
+      { p: "Start small: pick one course or resource that matches what you want to do next, and finish its first lesson today. Momentum matters more than a perfect plan." },
+      { p: "If something is confusing, broken, or missing, tell us. Use the chat box on the site or reply to this email. I read what comes in." },
+      { p: "Warm regards," },
+      { p: `${CEO_NAME}, Etivio` },
+    ],
+    cta: { label: "Find something to learn", url: `${siteUrl()}/learn/browse` },
+    reason: "You're getting this because you created an Etivio account.",
+  });
+}
+
+export function coachWelcomeEmail({ name }: { name: string }) {
+  return build("A note from Nnamdi, welcome to coaching on Etivio", {
+    preheader: "Thank you for joining Etivio as a coach. Here is what to do next.",
+    banner: "welcome",
+    heading: "Welcome, coach",
+    greeting: name,
+    blocks: [
+      { p: `I'm ${CEO_NAME.split(" ")[0]}, and I'm glad you're here. You've just set up your coaching profile, which tells me you have real experience worth sharing with learners across Africa.` },
+      { p: "To start taking bookings:" },
+      { list: ["Add your weekly hours so learners can see when you're free", "Check your headline and bio. They are the first thing learners read", "Publish your page when you're ready"] },
+      { p: "If anything is unclear, reply to this email or open Support in the app. We want your first session to go well." },
+      { p: "Warm regards," },
+      { p: `${CEO_NAME}, Etivio` },
+    ],
+    cta: { label: "Finish setting up", url: `${siteUrl()}/teach/coaching` },
+    reason: "You're getting this because you created a coach profile on Etivio.",
+  });
+}
+
 // `access` is "Lifetime" or the period with its end date, e.g. "6 months (until 27 Apr 2027)".
 export function enrolledEmail({ name, course, instructor, courseId, access }: { name: string; course: string; instructor: string | null; courseId: string; access: string }) {
   return build(`You're enrolled: ${course}`, {
@@ -487,6 +527,8 @@ export function sampleEmails(): { key: string; label: string; group: "App" | "Si
   const auth = (kind: AuthEmail) => authEmail(kind, { url: `${siteUrl()}/auth/callback`, email: "ada@example.com", newEmail: "ada.okafor@example.com" });
   return [
     { key: "welcome", label: "Welcome", group: "App", when: "First time someone finishes or skips the welcome guide", email: welcomeEmail({ name: "Ada" }) },
+    { key: "member_welcome", label: "Message from the CEO (new member)", group: "App", when: "Someone finishes or skips the welcome guide", email: memberWelcomeEmail({ name: "Ada" }) },
+    { key: "coach_welcome", label: "Message from the CEO (new coach)", group: "App", when: "Someone creates their coach profile", email: coachWelcomeEmail({ name: "Ada" }) },
     { key: "enrolled", label: "Enrolled", group: "App", when: "Enrolling in a course", email: enrolledEmail({ name: "Ada", course: "Introduction To Web-Design", instructor: "Nnamdi Obi", courseId, access: "Lifetime" }) },
     { key: "certificate", label: "Certificate earned", group: "App", when: "Finishing every lesson and quiz in a course", email: certificateEmail({ name: "Ada", course: "Introduction To Web-Design", code: "K7M2QX9P" }) },
     {

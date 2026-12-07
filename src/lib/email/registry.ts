@@ -42,6 +42,40 @@ export const TEMPLATES: TemplateDef[] = [
     },
   },
   {
+    key: "member_welcome",
+    label: "Message from the CEO (new member)",
+    group: "app",
+    when: "First time someone finishes or skips the welcome guide (sent right after the Welcome email)",
+    subject: "A note from Nnamdi, welcome to Etivio",
+    placeholders: [name, P("browse_url", "Browse courses link", `${SITE()}/learn/browse`)],
+    starter: {
+      banner: "welcome",
+      parts: [
+        { type: "heading", text: "Welcome to Etivio" },
+        { type: "text", html: "<p><strong>Hi {{name}},</strong></p><p>I'm Nnamdi, and I started Etivio so that practical skills are easier to learn and easier to earn from across Africa. Thank you for joining us.</p><p>Start small: pick one course or resource that matches what you want to do next, and finish its first lesson today. Momentum matters more than a perfect plan.</p><p>If something is confusing, broken, or missing, tell us. Use the chat box on the site or reply to this email. I read what comes in.</p><p>Warm regards,<br>Nnamdi Obi, Etivio</p>" },
+        { type: "button", label: "Find something to learn", href: "{{browse_url}}" },
+      ],
+      footer: "You're getting this because you created an Etivio account.",
+    },
+  },
+  {
+    key: "coach_welcome",
+    label: "Message from the CEO (new coach)",
+    group: "app",
+    when: "Someone creates their coach profile",
+    subject: "A note from Nnamdi, welcome to coaching on Etivio",
+    placeholders: [name, P("coaching_url", "Coaching dashboard link", `${SITE()}/teach/coaching`)],
+    starter: {
+      banner: "welcome",
+      parts: [
+        { type: "heading", text: "Welcome, coach" },
+        { type: "text", html: "<p><strong>Hi {{name}},</strong></p><p>I'm Nnamdi, and I'm glad you're here. You've just set up your coaching profile, which tells me you have real experience worth sharing with learners across Africa.</p><p>To start taking bookings:</p><ul><li>Add your weekly hours so learners can see when you're free</li><li>Check your headline and bio. They are the first thing learners read</li><li>Publish your page when you're ready</li></ul><p>If anything is unclear, reply to this email or open Support in the app. We want your first session to go well.</p><p>Warm regards,<br>Nnamdi Obi, Etivio</p>" },
+        { type: "button", label: "Finish setting up", href: "{{coaching_url}}" },
+      ],
+      footer: "You're getting this because you created a coach profile on Etivio.",
+    },
+  },
+  {
     key: "enrolled",
     label: "Enrolled",
     group: "app",

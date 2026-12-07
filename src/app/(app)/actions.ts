@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { HOURS_LABELS, LEVEL_LABELS, TOPICS, parseGoals, type SkillLevel, type WeeklyHours } from "@/lib/learner-prefs";
 import { getMyPrivateProfile } from "@/lib/my-profile";
 import { after } from "next/server";
-import { emailWelcome } from "@/lib/email/notify";
+import { emailWelcome, welcomeNewMember } from "@/lib/email/notify";
 import { createClient } from "@/lib/supabase/server";
 import type { BadgeId } from "@/lib/badges";
 import type { Database } from "@/lib/database.types";
@@ -72,7 +72,10 @@ export async function saveOnboarding(answers: OnboardingAnswers | null, update =
   if (!user) return;
   // The welcome email goes out the first time someone finishes (or skips) the welcome guide.
   const { data: before } = await supabase.from("profiles").select("onboarded_at").eq("id", user.id).maybeSingle();
-  if (!update && before && !before.onboarded_at) after(() => emailWelcome(user.id));
+  if (!update && before && !before.onboarded_at) after(async () => {
+      await emailWelcome(user.id);
+      await welcomeNewMember(user.id);
+    });
   const patch: Database["public"]["Tables"]["profiles"]["Update"] = update ? {} : { onboarded_at: new Date().toISOString() };
   if (answers) {
     const goals = parseGoals(answers.goals?.join(","));
