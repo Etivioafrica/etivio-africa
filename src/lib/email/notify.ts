@@ -8,7 +8,7 @@ import { everyone, recipient } from "./recipients";
 import { sendBatch, sendEmail, sentRecently, siteUrl, type Mail } from "./send";
 import { compose, fillStored, storedTemplate } from "./stored";
 import { announcementEmail, applicationEmail, courseApprovedEmail, courseChangesEmail, courseSubmittedEmail, productApprovedEmail, productChangesEmail, productSubmittedEmail, receiptEmail, guestAccessEmail, authorAccessEmail, priceDecisionEmail, checkoutReminderEmail, certificateEmail, enrolledEmail, reviewReplyEmail, supportReplyEmail,
-  supportResolvedEmail, testEmail, welcomeEmail } from "./templates";
+  supportResolvedEmail, testEmail, welcomeEmail, adminMessageEmail } from "./templates";
 
 // Every email Etivio sends from the app. Callers run these inside after() so a slow mail API never delays a page.
 // Account emails (welcome, enrolment, certificates, application decisions) always send; the rest follow the
@@ -19,6 +19,15 @@ export async function emailWelcome(userId: string) {
   if (!r) return;
   const email = await compose("welcome", { name: r.name, browse_url: `${siteUrl()}/learn/browse` }, () => welcomeEmail({ name: r.name }));
   await sendEmail({ to: r.email, userId, kind: "welcome", ref: userId, ...email });
+}
+
+// A private email from an admin to one person. Goes out even if they've turned notifications off, because it was written to
+// them directly. Returns the result so the admin sees whether it was sent.
+export async function emailAdminMessage(userId: string, { subject, body, sender }: { subject: string; body: string; sender: string }) {
+  const r = await recipient(userId);
+  if (!r) return { ok: false, error: "This person has no active account or email address." };
+  const email = adminMessageEmail({ name: r.name, subject, body, sender });
+  return sendEmail({ to: r.email, userId, kind: "admin_message", ref: userId, ...email });
 }
 
 export async function emailEnrolled(userId: string, courseId: string) {
