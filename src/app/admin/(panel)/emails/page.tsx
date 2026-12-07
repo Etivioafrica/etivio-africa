@@ -6,7 +6,7 @@ import { emailConfigured, emailFrom } from "@/lib/email/send";
 import { formatDateTime } from "@/lib/format";
 import { PageHead } from "@/components/dash/ui";
 import { sendTestEmail, type UserHit } from "./actions";
-import { ComposeEmail } from "./ComposeEmail";
+import { ComposeEmailButton } from "./ComposeEmail";
 
 export const metadata = { title: "Emails" };
 
@@ -37,26 +37,37 @@ export default function EmailsPage({ searchParams }: { searchParams: Promise<{ t
   return (
     <div className="et-page">
       <PageHead title="Emails" sub="What Etivio sends to learners, and whether it got there.">
-        <Link href="/admin/emails/templates" className="et-btn et-btn-ghost">
-          View all templates
-        </Link>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          <Suspense fallback={null}>
+            <ComposeSlot searchParams={searchParams} />
+          </Suspense>
+          <Link href="/admin/emails/templates" className="et-btn et-btn-ghost">
+            View all templates
+          </Link>
+        </div>
       </PageHead>
       <Suspense fallback={<div className="et-skel" style={{ height: 420 }} />}>
-        <Emails searchParams={searchParams} />
+        <Emails />
       </Suspense>
     </div>
   );
 }
 
-async function Emails({ searchParams }: { searchParams: Promise<{ to?: string }> }) {
-  const { admin, db } = await requireAdmin("emails");
+// The "Write an email" button. When the page was opened from a person's page (?to=…) their details are loaded so the modal
+// opens with them already chosen.
+async function ComposeSlot({ searchParams }: { searchParams: Promise<{ to?: string }> }) {
+  const { db } = await requireAdmin("emails");
   const { to } = await searchParams;
-  // Opened from a person's page: start with them as the recipient.
   let initial: UserHit | null = null;
   if (to && /^[0-9a-f-]{36}$/i.test(to)) {
     const [{ data: auth }, { data: p }] = await Promise.all([db.auth.admin.getUserById(to), db.from("profiles").select("full_name, avatar_url").eq("id", to).maybeSingle()]);
     if (auth.user?.email && p) initial = { id: to, name: p.full_name || "", email: auth.user.email, avatar: p.avatar_url || null };
   }
+  return <ComposeEmailButton initial={initial} />;
+}
+
+async function Emails() {
+  const { admin, db } = await requireAdmin("emails");
   const since = daysAgo(30);
   const [{ data: rows }, { count: sent }, { count: failed }] = await Promise.all([
     db.from("email_log").select("id, to_email, kind, subject, status, error, created_at").order("created_at", { ascending: false }).limit(60),
@@ -67,16 +78,6 @@ async function Emails({ searchParams }: { searchParams: Promise<{ to?: string }>
 
   return (
     <>
-      <section className="et-card">
-        <div className="et-card-head">
-          <h2>Write an email</h2>
-          <span className="et-muted" style={{ fontSize: 12.5 }}>
-            To one student, tutor or coach
-          </span>
-        </div>
-        <ComposeEmail initial={initial} />
-      </section>
-
       <section className="et-card">
         <div className="et-card-head">
           <h2>Sending</h2>
