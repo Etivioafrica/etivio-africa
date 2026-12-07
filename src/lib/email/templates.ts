@@ -45,6 +45,20 @@ export function coachWelcomeEmail({ name }: { name: string }) {
   });
 }
 
+// A private note an admin writes to one person from Admin → Users. The text is escaped; blank lines make new paragraphs.
+export function adminMessageEmail({ name, subject, body, sender }: { name: string; subject: string; body: string; sender: string }) {
+  const paragraphs = body.split(/\n+/).map((p) => p.trim()).filter(Boolean);
+  return build(subject, {
+    preheader: excerpt(paragraphs[0] ?? subject, 110),
+    banner: "support_reply",
+    heading: subject,
+    greeting: name,
+    blocks: [...paragraphs.map((p) => ({ p })), { p: "Warm regards," }, { p: `${sender}, Etivio` }],
+    cta: { label: "Open Etivio", url: siteUrl() },
+    reason: "You're getting this because the Etivio team wrote to you directly. You can reply to this email.",
+  });
+}
+
 // `access` is "Lifetime" or the period with its end date, e.g. "6 months (until 27 Apr 2027)".
 export function enrolledEmail({ name, course, instructor, courseId, access }: { name: string; course: string; instructor: string | null; courseId: string; access: string }) {
   return build(`You're enrolled: ${course}`, {
