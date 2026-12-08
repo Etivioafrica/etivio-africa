@@ -8,6 +8,7 @@ import { Avatar } from "@/components/dash/Avatar";
 import { ShareButton } from "@/components/dash/ShareButton";
 import { getPublicProduct, itemMeta, type PublicProduct } from "@/lib/data/marketplace";
 import { ITEM_TYPES, itemHref, type ItemType } from "@/lib/marketplace";
+import { detailChips, detailsToInput, typeLabel } from "@/lib/product-types";
 import { formatBytes, formatDate, formatPrice } from "@/lib/format";
 import { sanitizeRichText } from "@/lib/sanitize";
 import { claimFreeProduct, toggleSavedProduct } from "../actions";
@@ -82,6 +83,9 @@ function ProductView({ data }: { data: PublicProduct }) {
   const free = p.priceMinor === 0;
   const path = `/products/${p.slug}`;
   const description = p.description ? sanitizeRichText(p.description) : "";
+  const chips = detailChips(p.details);
+  const extra = detailsToInput(p.details);
+  const inside = extra.highlights ? extra.highlights.split(String.fromCharCode(10)).filter(Boolean) : [];
   const bundleValue = bundle.reduce((n, b) => n + b.priceMinor, 0);
   const discount = p.compareAtMinor && p.compareAtMinor > p.priceMinor ? Math.round((1 - p.priceMinor / p.compareAtMinor) * 100) : 0;
 
@@ -127,8 +131,13 @@ function ProductView({ data }: { data: PublicProduct }) {
             {p.summary && <p className="et-ud-sub">{p.summary}</p>}
             <div className="et-ud-badges">
               <span className="et-ud-badge is-blue">
-                {ITEM_TYPES[p.kind].label}
+                {typeLabel(p.kind, p.productType, ITEM_TYPES[p.kind].label)}
               </span>
+              {chips.map((c) => (
+                <span key={c} className="et-ud-badge">
+                  {c}
+                </span>
+              ))}
               {p.featured && <span className="et-ud-badge is-amber">Featured</span>}
               {discount > 0 && <span className="et-ud-badge is-green">Save {discount}%</span>}
             </div>
@@ -221,6 +230,28 @@ function ProductView({ data }: { data: PublicProduct }) {
                   <img src={src} alt="" loading="lazy" />
                 </a>
               ))}
+            </section>
+          )}
+
+          {(inside.length > 0 || extra.audience) && (
+            <section className="et-ud-box">
+              {inside.length > 0 && (
+                <>
+                  <h2>What&apos;s inside</h2>
+                  <ul className="et-pd-files">
+                    {inside.map((h) => (
+                      <li key={h}>
+                        <b>{h}</b>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {extra.audience && (
+                <p>
+                  <b>Who it&apos;s for:</b> {extra.audience}
+                </p>
+              )}
             </section>
           )}
 

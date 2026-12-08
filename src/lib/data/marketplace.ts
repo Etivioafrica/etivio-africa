@@ -131,7 +131,7 @@ export async function getPublicProduct(slug: string) {
   const { data: p } = await db
     .from("products")
     .select(
-      "id, kind, slug, title, summary, description, cover_url, gallery, price_minor, compare_at_minor, currency, category_id, tags, formats, featured, status, published_at, updated_at, creator_id, creator:profiles!products_creator_id_fkey(full_name, avatar_url, headline, bio, username, profile_public)",
+      "id, kind, product_type, details, slug, title, summary, description, cover_url, gallery, price_minor, compare_at_minor, currency, category_id, tags, formats, featured, status, published_at, updated_at, creator_id, creator:profiles!products_creator_id_fkey(full_name, avatar_url, headline, bio, username, profile_public)",
     )
     .eq("slug", slug)
     .maybeSingle();
@@ -167,6 +167,8 @@ export async function getPublicProduct(slug: string) {
     product: {
       id: p.id,
       kind: p.kind,
+      productType: p.product_type,
+      details: p.details,
       slug: p.slug,
       title: p.title,
       summary: p.summary,

@@ -2450,7 +2450,7 @@ body:has(.et-mk-hero){overflow-x:clip}
 .et-pe-main,.et-pe-side{display:flex;flex-direction:column;gap:16px;min-width:0}
 .et-pe-side{position:sticky;top:0}
 .et-pe-label{font-size:13px;font-weight:600}
-.et-pe-kinds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.et-pe-kinds{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .et-pe-kinds button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px;border:1.5px solid var(--a-border);border-radius:10px;background:var(--a-panel);color:var(--a-fg);text-align:left;cursor:pointer}
 .et-pe-kinds button small{font-size:11.5px;color:var(--a-muted);line-height:1.35}
 .et-pe-kinds button.is-on{border-color:var(--accent);background:var(--a-hover)}

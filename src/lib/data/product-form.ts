@@ -1,4 +1,5 @@
 import "server-only";
+import { detailsToInput } from "@/lib/product-types";
 import type { loadProductForEdit, ProductInput } from "./products-admin";
 
 // Database row → the editor's form values.
@@ -8,6 +9,8 @@ export function toFormValues(loaded: NonNullable<Awaited<ReturnType<typeof loadP
   return {
     id: p.id,
     kind: p.kind,
+    productType: p.product_type ?? "",
+    details: detailsToInput(p.details),
     title: p.title,
     slug: p.slug,
     summary: p.summary ?? "",

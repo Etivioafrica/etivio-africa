@@ -2,26 +2,24 @@
 import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FileText, ImagePlus, Layers, LayoutTemplate, Package, Paperclip, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { BookOpen, Briefcase, Headphones, ImagePlus, Layers, Paperclip, Plus, Sparkles, Trash2, Wrench, X } from "lucide-react";
 import { aiCover, aiProductCopy, aiProductDescription } from "@/app/(app)/teach/ai-actions";
 import { CropUpload, type CropUploadHandle } from "@/components/dash/CropUpload";
 import { RichTextEditor } from "@/components/dash/RichTextEditor";
 import { Uploader } from "@/components/dash/Uploader";
 import { useToast } from "@/components/dash/useToast";
 import { formatBytes, formatPrice } from "@/lib/format";
-import { ITEM_TYPES, PRODUCT_KINDS, type ProductKind } from "@/lib/marketplace";
+import { ITEM_TYPES, type ProductKind } from "@/lib/marketplace";
+import { LEVELS, LIMITS, MAX_HIGHLIGHTS, PRODUCT_GROUPS, PRODUCT_TYPES, emptyDetails, isProductType, needsPreview, typesInGroup, type ProductGroupId, type ProductTypeId } from "@/lib/product-types";
 import type { ProductFileInput, ProductInput } from "@/lib/data/products-admin";
 import { Select } from "@/components/dash/Select";
 
 type BundleOption = { type: "course" | "product"; id: string; title: string; priceMinor: number; kind: string };
 type Result = { ok?: string; error?: string; id?: string; slug?: string };
 
-const KIND_INFO: Record<ProductKind, { icon: typeof Layers; hint: string }> = {
-  template: { icon: LayoutTemplate, hint: "Figma, Canva, Notion, spreadsheets, docs" },
-  ebook: { icon: FileText, hint: "PDF books and written guides" },
-  resource_pack: { icon: Package, hint: "Icons, fonts, photos, mockups" },
-  bundle: { icon: Layers, hint: "Courses and products sold together" },
-};
+const GROUP_ICON: Record<ProductGroupId, typeof Layers> = { books: BookOpen, tools: Wrench, toolkits: Briefcase, media: Headphones, bundle: Layers };
+// Products listed before types existed only have a kind. This picks the group to show for them.
+const KIND_GROUP: Record<ProductKind, ProductGroupId> = { ebook: "books", template: "toolkits", resource_pack: "toolkits", bundle: "bundle" };
 
 // Create or edit a marketplace product. Admins publish directly; tutors submit for review.
 export function ProductEditor({
@@ -51,8 +49,12 @@ export function ProductEditor({
   const [busy, start] = useTransition();
   const cover = useRef<CropUploadHandle>(null);
   const [f, setF] = useState<Omit<ProductInput, "intent">>(
-    initial ?? { kind: "template", title: "", slug: "", summary: "", description: "", coverUrl: "", gallery: [], priceNaira: "", compareAtNaira: "", categoryId: "", formats: "", tags: "", featured: false, files: [], bundle: [] },
+    initial ?? { kind: "ebook", productType: "", details: emptyDetails(), title: "", slug: "", summary: "", description: "", coverUrl: "", gallery: [], priceNaira: "", compareAtNaira: "", categoryId: "", formats: "", tags: "", featured: false, files: [], bundle: [] },
   );
+  const [group, setGroup] = useState<ProductGroupId>(isProductType(f.productType) ? PRODUCT_TYPES[f.productType].group : KIND_GROUP[f.kind]);
+  const type = isProductType(f.productType) ? PRODUCT_TYPES[f.productType] : null;
+  const pickType = (id: ProductTypeId) => set({ productType: id, kind: PRODUCT_TYPES[id].kind });
+  const setDetail = (patch: Partial<typeof f.details>) => setF((x) => ({ ...x, details: { ...x.details, ...patch } }));
   const [fileKey, setFileKey] = useState(0);
   const [galleryKey, setGalleryKey] = useState(0);
   const [pick, setPick] = useState("");
@@ -139,17 +141,43 @@ export function ProductEditor({
           <section className="et-card et-card-pad et-form">
             <span className="et-pe-label">What are you selling?</span>
             <div className="et-pe-kinds">
-              {PRODUCT_KINDS.map((k) => {
-                const Icon = KIND_INFO[k].icon;
+              {PRODUCT_GROUPS.map((g) => {
+                const Icon = GROUP_ICON[g.id];
+                // Once saved, a bundle stays a bundle and a product that holds files stays one.
+                const locked = !!initial && (g.id === "bundle") !== (f.kind === "bundle");
                 return (
-                  <button key={k} type="button" className={f.kind === k ? "is-on" : ""} onClick={() => set({ kind: k })} disabled={!!initial && f.kind !== k && (k === "bundle" || f.kind === "bundle")}>
+                  <button
+                    key={g.id}
+                    type="button"
+                    className={group === g.id ? "is-on" : ""}
+                    disabled={locked}
+                    onClick={() => {
+                      setGroup(g.id);
+                      if (g.id === "bundle") pickType("bundle");
+                      else if (type?.group !== g.id) set({ productType: "" });
+                    }}
+                  >
                     <Icon size={18} />
-                    <b>{ITEM_TYPES[k].label}</b>
-                    <small>{KIND_INFO[k].hint}</small>
+                    <b>{g.label}</b>
+                    <small>{g.hint}</small>
                   </button>
                 );
               })}
             </div>
+            {group !== "bundle" && (
+              <div className="et-field">
+                <label htmlFor="pe-type">Type</label>
+                <Select id="pe-type" className="et-select" value={f.productType} onChange={(e) => e.target.value && isProductType(e.target.value) && pickType(e.target.value)}>
+                  <option value="">{initial && !f.productType ? "Choose a type (optional for older listings)" : "Choose a type…"}</option>
+                  {typesInGroup(group).map((t) => (
+                    <option key={t} value={t}>
+                      {PRODUCT_TYPES[t].label}
+                    </option>
+                  ))}
+                </Select>
+                {type && <small>{type.hint}</small>}
+              </div>
+            )}
             <div className="et-field">
               <label htmlFor="pe-title">Title</label>
               <input id="pe-title" className="et-input" value={f.title} onChange={(e) => set({ title: e.target.value })} maxLength={140} placeholder="e.g. Startup Pitch Deck Template" aria-describedby="pe-title-count" />
@@ -179,6 +207,46 @@ export function ProductEditor({
               <RichTextEditor value={f.description} onChange={(html) => set({ description: html })} />
             </div>
           </section>
+
+          {type && (
+            <section className="et-card et-card-pad et-form">
+              <div className="et-pe-head">
+                <h2>Details buyers look for</h2>
+                <small>Shown on the product page. Leave out what doesn&apos;t apply.</small>
+              </div>
+              <div className="et-form-grid">
+                {type.fields.map((field) => (
+                  <div className="et-field" key={field}>
+                    <label htmlFor={`pe-${field}`}>{LIMITS[field].noun}</label>
+                    <input id={`pe-${field}`} className="et-input" inputMode="numeric" value={f.details[field]} onChange={(e) => setDetail({ [field]: e.target.value.replace(/\D/g, "").slice(0, 5) })} placeholder={`Up to ${LIMITS[field].max.toLocaleString("en")}`} />
+                  </div>
+                ))}
+                <div className="et-field">
+                  <label htmlFor="pe-level">Level</label>
+                  <Select id="pe-level" className="et-select" value={f.details.level} onChange={(e) => setDetail({ level: e.target.value })}>
+                    <option value="">Any</option>
+                    {LEVELS.map((l) => (
+                      <option key={l.value} value={l.value}>
+                        {l.label}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div className="et-field">
+                  <label htmlFor="pe-lang">Language</label>
+                  <input id="pe-lang" className="et-input" value={f.details.language} maxLength={30} onChange={(e) => setDetail({ language: e.target.value })} placeholder="English" />
+                </div>
+              </div>
+              <div className="et-field">
+                <label htmlFor="pe-audience">Who it&apos;s for</label>
+                <input id="pe-audience" className="et-input" value={f.details.audience} maxLength={160} onChange={(e) => setDetail({ audience: e.target.value })} placeholder="e.g. First-time founders in Nigeria" />
+              </div>
+              <div className="et-field">
+                <label htmlFor="pe-highlights">What&apos;s inside</label>
+                <textarea id="pe-highlights" className="et-input" rows={4} value={f.details.highlights} onChange={(e) => setDetail({ highlights: e.target.value })} placeholder={"One point per line, up to " + MAX_HIGHLIGHTS + "\n12 ready-to-edit slides\nInvestor FAQ answers"} />
+              </div>
+            </section>
+          )}
 
           {f.kind === "bundle" ? (
             <section className="et-card et-card-pad">
@@ -258,7 +326,7 @@ export function ProductEditor({
           <section className="et-card et-card-pad">
             <div className="et-pe-head">
               <h2>Preview images</h2>
-              <small>Optional. Show what&apos;s inside: pages, screens, samples.</small>
+              <small>{needsPreview(f.productType) ? "Required for this type. Show what buyers get: pages, screens, samples." : "Optional. Show what's inside: pages, screens, samples."}</small>
             </div>
             {f.gallery.length > 0 && (
               <div className="et-pe-gallery">
