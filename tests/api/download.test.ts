@@ -18,7 +18,7 @@ const SIGNED = "https://r2.test/signed/guide.pdf?X-Amz-Expires=300";
 type Setup = { user?: typeof USER | null; file?: unknown; access?: unknown; roles?: unknown[]; downloadLog?: unknown };
 function setup({ user = USER, file = FILE, access = null, roles = [], downloadLog = {} }: Setup = {}) {
   vi.mocked(createClient).mockResolvedValue(fakeAuthClient(user) as never);
-  const db = fakeClient({ product_files: [{ data: file }], product_access: [{ data: access }], user_roles: [{ data: roles }], product_downloads: [downloadLog as never] });
+  const db = fakeClient({ product_files: [{ data: file }], product_access: [{ data: access }], user_roles: [{ data: roles }], product_downloads: (Array.isArray(downloadLog) ? downloadLog : [downloadLog]) as never[] });
   vi.mocked(createAdminClient).mockReturnValue(db as never);
   vi.mocked(signedDownloadUrl).mockResolvedValue(SIGNED);
   return db;
@@ -48,6 +48,62 @@ describe("GET /api/download/[fileId]", () => {
     it("lets a super admin download any file", async () => {
       setup({ roles: [{ role: "super_admin" }] });
       expect((await get()).headers.get("location")).toBe(SIGNED);
+    });
+  });
+
+  describe("selling rules", () => {
+    const FUTURE = new Date(Date.now() + 5 * 86_400_000).toISOString();
+    const PAST = new Date(Date.now() - 86_400_000).toISOString();
+    const withProduct = (product: Record<string, unknown>) => ({ ...FILE, product: { creator_id: "creator-9", ...product } });
+    const owns = { product_id: "prod-1" };
+
+    it("blocks a buyer from downloading a pre-order before its release date, and logs nothing", async () => {
+      const db = setup({ access: owns, file: withProduct({ release_at: FUTURE }) });
+      const res = await get();
+      expect(res.status).toBe(403);
+      expect((await json(res)).error).toMatch(/pre-order/);
+      expect(signedDownloadUrl).not.toHaveBeenCalled();
+      expect(db.did("product_downloads", "insert")).toBe(false);
+    });
+
+    it("lets the buyer download once the release date has passed", async () => {
+      setup({ access: owns, file: withProduct({ release_at: PAST }) });
+      expect((await get()).headers.get("location")).toBe(SIGNED);
+    });
+
+    it("lets the creator and a super admin download a pre-order early (to check the files)", async () => {
+      setup({ file: withProduct({ release_at: FUTURE, creator_id: USER.id }) });
+      expect((await get()).headers.get("location")).toBe(SIGNED);
+      setup({ roles: [{ role: "super_admin" }], file: withProduct({ release_at: FUTURE }) });
+      expect((await get()).headers.get("location")).toBe(SIGNED);
+    });
+
+    it("allows a download while the buyer is within the limit", async () => {
+      setup({ access: owns, file: withProduct({ download_limit: 3 }), downloadLog: [{ data: { id: "log-1" } }, { count: 3 }] });
+      expect((await get()).headers.get("location")).toBe(SIGNED);
+    });
+
+    it("refuses and takes back the download that goes over the limit", async () => {
+      const db = setup({ access: owns, file: withProduct({ download_limit: 3 }), downloadLog: [{ data: { id: "log-9" } }, { count: 4 }] });
+      const res = await get();
+      expect(res.status).toBe(403);
+      expect((await json(res)).error).toMatch(/all 3 downloads/);
+      expect(signedDownloadUrl).not.toHaveBeenCalled();
+      expect(db.did("product_downloads", "delete")).toBe(true);
+      expect(db.argsOf("product_downloads", "eq")).toContainEqual(["id", "log-9"]);
+    });
+
+    it("fails closed (503) when a limit applies but the download cannot be counted", async () => {
+      setup({ access: owns, file: withProduct({ download_limit: 3 }), downloadLog: { error: { message: "down" } } });
+      const res = await get();
+      expect(res.status).toBe(503);
+      expect(signedDownloadUrl).not.toHaveBeenCalled();
+    });
+
+    it("does not apply the limit to the creator or a super admin", async () => {
+      const db = setup({ file: withProduct({ download_limit: 1, creator_id: USER.id }), downloadLog: [{ data: { id: "x" } }, { count: 99 }] });
+      expect((await get()).headers.get("location")).toBe(SIGNED);
+      expect(db.did("product_downloads", "delete")).toBe(false);
     });
   });
 

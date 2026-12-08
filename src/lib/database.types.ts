@@ -3453,6 +3453,9 @@ export type Database = {
           kind: Database["public"]["Enums"]["product_kind"]
           price_minor: number
           product_type: string | null
+          release_at: string | null
+          release_notified_at: string | null
+          download_limit: number | null
           details: Json
           published_at: string | null
           review_note: string | null
@@ -3478,6 +3481,9 @@ export type Database = {
           kind: Database["public"]["Enums"]["product_kind"]
           price_minor?: number
           product_type?: string | null
+          release_at?: string | null
+          release_notified_at?: string | null
+          download_limit?: number | null
           details?: Json
           published_at?: string | null
           review_note?: string | null
@@ -3503,6 +3509,9 @@ export type Database = {
           kind?: Database["public"]["Enums"]["product_kind"]
           price_minor?: number
           product_type?: string | null
+          release_at?: string | null
+          release_notified_at?: string | null
+          download_limit?: number | null
           details?: Json
           published_at?: string | null
           review_note?: string | null

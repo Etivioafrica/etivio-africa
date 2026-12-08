@@ -1,4 +1,5 @@
 import "server-only";
+import { releaseDateOf } from "@/lib/preorder";
 import { detailsToInput } from "@/lib/product-types";
 import type { loadProductForEdit, ProductInput } from "./products-admin";
 
@@ -23,6 +24,8 @@ export function toFormValues(loaded: NonNullable<Awaited<ReturnType<typeof loadP
     formats: p.formats.join(", "),
     tags: p.tags.join(", "),
     featured: p.featured,
+    releaseDate: releaseDateOf(p.release_at),
+    downloadLimit: p.download_limit ? String(p.download_limit) : "",
     files: loaded.files,
     bundle: loaded.bundle,
   };

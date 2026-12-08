@@ -15,6 +15,7 @@ import { emailGuestAccess, emailOrderReceipt } from "@/lib/email/notify";
 import { accountForGuest, maskEmail } from "./guest";
 import { initializeTransaction, type PaystackAuthorization, type VerifiedTransaction } from "@/lib/paystack";
 import { siteUrl } from "@/lib/email/site";
+import { isUpcoming } from "@/lib/preorder";
 
 // Cart checkout. The buyer's items become one order with one Paystack payment; each item is also a row in payments
 // (with its own commission split). Nothing is granted until Paystack itself confirms the charge (callback or
@@ -30,6 +31,8 @@ export type PricedItem = CartRef & {
   coverUrl: string | null;
   sellerId: string;
   href: string;
+  // A pre-order opens on this day (null for everything else).
+  releaseAt: string | null;
   // Why it can't be bought right now, if it can't.
   problem: "unavailable" | "free" | "owned" | null;
 };
@@ -50,17 +53,21 @@ export async function priceItems(refs: CartRef[], ownerId: string | null): Promi
   const db = createAdminClient();
   const [{ data: courses }, { data: products }, { data: enrolled }, { data: owned }] = await Promise.all([
     courseIds.length ? db.from("courses").select("id, slug, title, price_minor, currency, status, cover_url, instructor_id").in("id", courseIds) : Promise.resolve({ data: [] }),
-    productIds.length ? db.from("products").select("id, slug, title, kind, price_minor, currency, status, cover_url, creator_id").in("id", productIds) : Promise.resolve({ data: [] }),
+    productIds.length ? db.from("products").select("id, slug, title, kind, price_minor, currency, status, cover_url, creator_id, release_at").in("id", productIds) : Promise.resolve({ data: [] }),
     ownerId && courseIds.length ? db.from("enrollments").select("course_id").eq("user_id", ownerId).in("course_id", courseIds).or(activeAccess()) : Promise.resolve({ data: [] }),
     ownerId && productIds.length ? db.from("product_access").select("product_id").eq("user_id", ownerId).in("product_id", productIds) : Promise.resolve({ data: [] }),
   ]);
+  // Released products that were listed before their files were ready can't be sold until something can be downloaded.
+  const released = (products ?? []).filter((p) => p.release_at && p.kind !== "bundle" && !isUpcoming(p.release_at)).map((p) => p.id);
+  const { data: stocked } = released.length ? await db.from("product_files").select("product_id").in("product_id", released) : { data: [] as { product_id: string }[] };
+  const empty = new Set(released.filter((id) => !(stocked ?? []).some((f) => f.product_id === id)));
   const ownedSet = new Set([...(enrolled ?? []).map((e) => `course:${e.course_id}`), ...(owned ?? []).map((o) => `product:${o.product_id}`)]);
   return clean.map((r): PricedItem => {
     const isCourse = r.type === "course";
     const c = isCourse ? (courses ?? []).find((x) => x.id === r.id) : null;
     const p = isCourse ? null : (products ?? []).find((x) => x.id === r.id);
     const row = c ?? p;
-    if (!row) return { ...r, slug: "", title: "This item is no longer available", kind: r.type, priceMinor: 0, currency: "NGN", coverUrl: null, sellerId: "", href: "/explore", problem: "unavailable" };
+    if (!row) return { ...r, slug: "", title: "This item is no longer available", kind: r.type, priceMinor: 0, currency: "NGN", coverUrl: null, sellerId: "", href: "/explore", releaseAt: null, problem: "unavailable" };
     return {
       ...r,
       slug: row.slug,
@@ -71,7 +78,8 @@ export async function priceItems(refs: CartRef[], ownerId: string | null): Promi
       coverUrl: row.cover_url,
       sellerId: c ? c.instructor_id : p!.creator_id,
       href: isCourse ? `/courses/${row.slug}` : `/products/${row.slug}`,
-      problem: row.status !== "published" ? "unavailable" : row.price_minor <= 0 ? "free" : ownedSet.has(`${r.type}:${r.id}`) ? "owned" : null,
+      releaseAt: p?.release_at ?? null,
+      problem: row.status !== "published" || (p && empty.has(p.id)) ? "unavailable" : row.price_minor <= 0 ? "free" : ownedSet.has(`${r.type}:${r.id}`) ? "owned" : null,
     };
   });
 }

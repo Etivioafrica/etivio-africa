@@ -10,6 +10,7 @@ import { Uploader } from "@/components/dash/Uploader";
 import { useToast } from "@/components/dash/useToast";
 import { formatBytes, formatPrice } from "@/lib/format";
 import { ITEM_TYPES, type ProductKind } from "@/lib/marketplace";
+import { MAX_PREORDER_DAYS, lagosDate } from "@/lib/preorder";
 import { LEVELS, LIMITS, MAX_HIGHLIGHTS, PRODUCT_GROUPS, PRODUCT_TYPES, emptyDetails, isProductType, needsPreview, typesInGroup, type ProductGroupId, type ProductTypeId } from "@/lib/product-types";
 import type { ProductFileInput, ProductInput } from "@/lib/data/products-admin";
 import { Select } from "@/components/dash/Select";
@@ -49,12 +50,14 @@ export function ProductEditor({
   const [busy, start] = useTransition();
   const cover = useRef<CropUploadHandle>(null);
   const [f, setF] = useState<Omit<ProductInput, "intent">>(
-    initial ?? { kind: "ebook", productType: "", details: emptyDetails(), title: "", slug: "", summary: "", description: "", coverUrl: "", gallery: [], priceNaira: "", compareAtNaira: "", categoryId: "", formats: "", tags: "", featured: false, files: [], bundle: [] },
+    initial ?? { kind: "ebook", productType: "", details: emptyDetails(), title: "", slug: "", summary: "", description: "", coverUrl: "", gallery: [], priceNaira: "", compareAtNaira: "", categoryId: "", formats: "", tags: "", featured: false, releaseDate: "", downloadLimit: "", files: [], bundle: [] },
   );
   const [group, setGroup] = useState<ProductGroupId>(isProductType(f.productType) ? PRODUCT_TYPES[f.productType].group : KIND_GROUP[f.kind]);
   const type = isProductType(f.productType) ? PRODUCT_TYPES[f.productType] : null;
   const pickType = (id: ProductTypeId) => set({ productType: id, kind: PRODUCT_TYPES[id].kind });
   const setDetail = (patch: Partial<typeof f.details>) => setF((x) => ({ ...x, details: { ...x.details, ...patch } }));
+  // Pre-order dates run from tomorrow to six months out, in Nigerian time.
+  const [{ tomorrow, latest }] = useState(() => ({ tomorrow: lagosDate(new Date(Date.now() + 86_400_000)), latest: lagosDate(new Date(Date.now() + MAX_PREORDER_DAYS * 86_400_000)) }));
   const [fileKey, setFileKey] = useState(0);
   const [galleryKey, setGalleryKey] = useState(0);
   const [pick, setPick] = useState("");
@@ -434,6 +437,29 @@ export function ProductEditor({
                 <input type="checkbox" checked={f.featured} onChange={(e) => set({ featured: e.target.checked })} /> Feature on the marketplace
               </label>
             )}
+          </section>
+
+          <section className="et-card et-card-pad et-form">
+            <span className="et-pe-label">Selling rules</span>
+            {f.kind !== "bundle" && (
+              <div className="et-field">
+                <label htmlFor="pe-release">Pre-order until (optional)</label>
+                <input id="pe-release" className="et-input" type="date" value={f.releaseDate} min={tomorrow} max={latest} onChange={(e) => set({ releaseDate: e.target.value })} />
+                <small>
+                  {f.releaseDate
+                    ? "People can buy now and download from this day. You can list it before your files are ready, but the money from these sales is held until the day arrives and the files are added."
+                    : "Leave empty to sell it as soon as it is published."}
+                </small>
+              </div>
+            )}
+            {f.kind !== "bundle" && (
+              <div className="et-field">
+                <label htmlFor="pe-limit">Downloads allowed per file (optional)</label>
+                <input id="pe-limit" className="et-input" inputMode="numeric" value={f.downloadLimit} onChange={(e) => set({ downloadLimit: e.target.value.replace(/\D/g, "").slice(0, 2) })} placeholder="No limit" />
+                <small>{f.downloadLimit ? "Each buyer can download each file this many times, 1 to 50." : "Buyers can download as often as they like."}</small>
+              </div>
+            )}
+            {f.kind === "bundle" && <small className="et-muted">Bundles open as soon as they are published, and follow the rules of the items inside.</small>}
           </section>
 
           <section className="et-card et-card-pad et-pe-actions">
