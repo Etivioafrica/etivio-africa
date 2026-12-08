@@ -31,6 +31,7 @@ export async function getAdminCourses() {
     db
       .from("courses")
       .select("id, title, slug, cover_url, status, featured, level, price_minor, currency, category_id, updated_at, published_at, instructor:profiles!courses_instructor_id_fkey(full_name)")
+      .is("deleted_at", null)
       .order("updated_at", { ascending: false }),
     db.from("lessons").select("course_id"),
     db.from("course_quizzes").select("course_id"),

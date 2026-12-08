@@ -92,7 +92,6 @@ export async function adminUpdateCourse(_prev: FormState, fd: FormData): Promise
   const cover = safeUrl(coverInput);
   if (coverInput && !cover) return { error: "Cover image must be a full http(s) URL." };
 
-  const { data: before } = await db.from("courses").select("cover_url").eq("id", id).single();
   const { error } = await db
     .from("courses")
     .update({
@@ -110,7 +109,7 @@ export async function adminUpdateCourse(_prev: FormState, fd: FormData): Promise
     })
     .eq("id", id);
   if (error) return { error: error.code === "23505" ? "That URL slug is taken." : "Could not save changes." };
-  if (before?.cover_url && before.cover_url !== cover) await deleteObject(keyFromUrl(before.cover_url));
+  // The old cover stays in storage (Admin > Media) so it can be reused.
   await audit(admin.id, "course.update", { type: "course", id });
   refresh();
   return { ok: "Changes saved." };
@@ -129,22 +128,59 @@ export async function adminSetCourseStatus(fd: FormData) {
   refresh();
 }
 
+// The Delete button on a course page: moves it to the trash (Admin > Courses > Trash).
 export async function adminDeleteCourse(fd: FormData) {
+  const res = await trashCourses([str(fd, "id")]);
+  if (res.error) throw new Error(res.error);
+  redirect("/admin/courses/trash");
+}
+
+// Moves courses to the trash. Courses with students can't be trashed (archive those instead). Nothing is erased: the
+// course is archived, remembers its status for Restore, and its files stay in storage.
+export async function trashCourses(ids: string[]): Promise<Result> {
   const { admin, db } = await requireAdmin("courses");
-  const id = str(fd, "id");
-  const { count } = await db.from("enrollments").select("user_id", { count: "exact", head: true }).eq("course_id", id);
-  if (count) throw new Error("This course has students. Archive it instead.");
-  const { data: course } = await db.from("courses").select("title, cover_url").eq("id", id).single();
-  const [{ data: lessons }, { data: docs }] = await Promise.all([
-    db.from("lessons").select("video_url").eq("course_id", id),
-    db.from("documents").select("file_url").eq("course_id", id).not("lesson_id", "is", null),
+  const wanted = [...new Set(ids.filter((id) => typeof id === "string" && id))].slice(0, 200);
+  if (!wanted.length) return { error: "Pick at least one course." };
+  const [{ data: rows }, { data: enrolled }] = await Promise.all([
+    db.from("courses").select("id, title, status").in("id", wanted).is("deleted_at", null),
+    db.from("enrollments").select("course_id").in("course_id", wanted),
   ]);
-  await db.from("courses").delete().eq("id", id);
-  await Promise.all(
-    [course?.cover_url, ...(lessons ?? []).map((l) => l.video_url), ...(docs ?? []).map((d) => d.file_url)].map((u) => deleteObject(keyFromUrl(u ?? null))),
-  );
-  await audit(admin.id, "course.delete", { type: "course", id }, { title: course?.title ?? "" });
-  redirect("/admin/courses");
+  const hasStudents = new Set((enrolled ?? []).map((e) => e.course_id));
+  const movable = (rows ?? []).filter((c) => !hasStudents.has(c.id));
+  const kept = (rows ?? []).filter((c) => hasStudents.has(c.id));
+  const at = new Date().toISOString();
+  for (const c of movable) {
+    await db.from("courses").update({ status: "archived", trashed_status: c.status, featured: false, deleted_at: at, deleted_by: admin.id }).eq("id", c.id);
+    await audit(admin.id, "course.trash", { type: "course", id: c.id }, { title: c.title });
+  }
+  refresh();
+  const skipped = kept.length ? ` ${kept.length} with students ${kept.length === 1 ? "was" : "were"} kept (archive ${kept.length === 1 ? "it" : "them"} instead): ${kept.map((c) => c.title).join(", ")}.` : "";
+  if (!movable.length) return { error: `Nothing moved to the trash.${skipped}` };
+  return { ok: `Moved ${movable.length} ${movable.length === 1 ? "course" : "courses"} to the trash.${skipped}` };
+}
+
+// Puts a trashed course back with the status it had.
+export async function restoreCourse(id: string): Promise<Result> {
+  const { admin, db } = await requireAdmin("courses");
+  const { data: c } = await db.from("courses").select("title, trashed_status").eq("id", id).not("deleted_at", "is", null).maybeSingle();
+  if (!c) return { error: "That course isn't in the trash." };
+  await db.from("courses").update({ status: c.trashed_status ?? "draft", trashed_status: null, deleted_at: null, deleted_by: null }).eq("id", id);
+  await audit(admin.id, "course.restore", { type: "course", id }, { title: c.title });
+  refresh();
+  return { ok: `Restored "${c.title}".` };
+}
+
+// Removes trashed courses for good (lessons, modules and quizzes go with them). Their files are kept and stay in
+// Admin > Media, so covers can be reused.
+export async function deleteCoursesForever(ids: string[]): Promise<Result> {
+  const { admin, db } = await requireAdmin("courses");
+  const { data: rows } = await db.from("courses").select("id, title").in("id", ids.slice(0, 200)).not("deleted_at", "is", null);
+  if (!rows?.length) return { error: "Those courses aren't in the trash." };
+  const { error } = await db.from("courses").delete().in("id", rows.map((r) => r.id));
+  if (error) return { error: "Could not delete them. A course may have payments on record; keep it in the trash." };
+  for (const r of rows) await audit(admin.id, "course.delete", { type: "course", id: r.id }, { title: r.title });
+  refresh();
+  return { ok: `Deleted ${rows.length} ${rows.length === 1 ? "course" : "courses"} for good. Their images are still in Media.` };
 }
 
 export async function adminAddModule(fd: FormData) {
@@ -699,7 +735,7 @@ export async function updateCourseFull(courseId: string, input: EditCourseInput)
 
   const synced = await syncCurriculum(db, admin.id, courseId, modules);
   if ("error" in synced) return { error: synced.error };
-  if (before.cover_url && before.cover_url !== cover) await deleteObject(keyFromUrl(before.cover_url));
+  // The old cover stays in storage (Admin > Media) so it can be reused.
 
   if (!input.quiet) {
     if (editor.staff) await audit(admin.id, "course.update", { type: "course", id: courseId }, { lessons: lessonCount });

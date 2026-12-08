@@ -3689,3 +3689,19 @@ button.et-pl-box:hover{border-color:var(--accent)}
 /* Public pages inside the homepage header + footer (src/app/(home2)/SiteChrome.tsx) */
 .et-app.et-public.et-site-body{min-height:0;padding-top:24px}
 .et-site-body .et-public-main{padding-left:var(--h2-pad);padding-right:var(--h2-pad)}
+
+/* Bulk select on admin lists, course trash, Admin > Media */
+.et-th-check,.et-td-check{width:36px;padding-right:0!important}
+.et-th-check input,.et-td-check input{width:16px;height:16px;accent-color:var(--accent);cursor:pointer}
+.et-table tr.is-picked td{background:var(--a-hover)}
+.et-bulk-bar{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--a-border);background:var(--a-hover)}
+.et-bulk-bar b{font-size:13px;margin-right:auto}
+.et-media-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;padding:16px}
+.et-media-item{margin:0;border:1px solid var(--a-border);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.et-media-thumb{display:block;aspect-ratio:16/10;background:var(--a-panel-2)}
+.et-media-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.et-media-item figcaption{display:grid;gap:4px;padding:10px 12px}
+.et-media-item small{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.et-media-used{color:var(--a-fg)}
+.et-media-free{color:#b45309;font-weight:600}
+.et-media-item .et-row-actions{justify-content:flex-start;margin-top:2px}
