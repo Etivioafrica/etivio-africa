@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Check, Download, ShieldCheck, X } from "lucide-react";
 import { requireAdmin } from "@/lib/admin";
 import { ITEM_TYPES } from "@/lib/marketplace";
+import { detailChips, typeLabel } from "@/lib/product-types";
 import { formatBytes, formatDateTime, formatPrice } from "@/lib/format";
 import { signedDownloadUrl } from "@/lib/r2";
 import { Decision } from "../../Decision";
@@ -54,7 +55,7 @@ async function Content({ params }: Props) {
         <div>
           <h1>{p.title}</h1>
           <p>
-            {ITEM_TYPES[p.kind].label} by <b>{p.creator?.full_name || "Unknown"}</b> · Last updated {formatDateTime(p.updated_at)}
+            {typeLabel(p.kind, p.product_type, ITEM_TYPES[p.kind].label)} by <b>{p.creator?.full_name || "Unknown"}</b> · Last updated {formatDateTime(p.updated_at)}
           </p>
         </div>
       </div>
@@ -78,7 +79,11 @@ async function Content({ params }: Props) {
               </div>
               <div>
                 <dt>Type</dt>
-                <dd>{ITEM_TYPES[p.kind].label}</dd>
+                <dd>{typeLabel(p.kind, p.product_type, ITEM_TYPES[p.kind].label)}</dd>
+              </div>
+              <div>
+                <dt>Details</dt>
+                <dd>{detailChips(p.details).join(", ") || "None"}</dd>
               </div>
               <div>
                 <dt>Formats</dt>

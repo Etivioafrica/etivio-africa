@@ -6,6 +6,8 @@ import { deleteObject, keyFromUrl, publicUrl } from "@/lib/r2";
 import { nairaToMinor, slugify } from "@/lib/format";
 import { sanitizeRichText } from "@/lib/sanitize";
 import { PRODUCT_KINDS, type ProductKind } from "@/lib/marketplace";
+import { checkDownloadLimit, checkRelease, isUpcoming } from "@/lib/preorder";
+import { PRODUCT_TYPES, cleanDetails, isProductType, needsPreview, type ProductDetails, type ProductDetailsInput } from "@/lib/product-types";
 
 // Saving marketplace products, shared by Admin → Marketplace and the tutor's Teach → Products. Admins publish
 // directly; tutors submit for review, and editing a live product sends it back for review.
@@ -14,6 +16,9 @@ export type ProductFileInput = { id?: string; url: string; key: string; name: st
 export type ProductInput = {
   id?: string;
   kind: ProductKind;
+  // The finer type (workbook, pitch deck...). It decides the kind and which details apply. Empty only for products listed before types.
+  productType: string;
+  details: ProductDetailsInput;
   title: string;
   slug: string;
   summary: string;
@@ -26,6 +31,10 @@ export type ProductInput = {
   formats: string;
   tags: string;
   featured: boolean;
+  // Pre-order: the day the product opens for download (YYYY-MM-DD), empty to release now.
+  releaseDate: string;
+  // How many times each buyer can download each file, empty for no limit.
+  downloadLimit: string;
   files: ProductFileInput[];
   bundle: { type: "course" | "product"; id: string }[];
   // draft: keep as a draft. publish: admins only. submit: tutors send it for review.
@@ -41,22 +50,48 @@ export async function saveProduct(actor: Actor, input: ProductInput): Promise<Re
   const db = createAdminClient();
   const title = input.title.trim().slice(0, 140);
   if (title.length < 3) return { error: "Give it a title of at least 3 characters." };
-  if (!PRODUCT_KINDS.includes(input.kind)) return { error: "Pick what kind of product this is." };
+  // The type decides the kind, so the two can never disagree.
+  const typeId = input.productType.trim();
+  let kind: ProductKind = input.kind;
+  let details: ProductDetails = {};
+  if (typeId) {
+    if (!isProductType(typeId)) return { error: "Pick what kind of product this is." };
+    kind = PRODUCT_TYPES[typeId].kind;
+    const clean = cleanDetails(typeId, input.details);
+    if (clean.error) return { error: clean.error };
+    details = clean.details;
+  } else if (!input.id) {
+    return { error: "Pick what kind of product this is." };
+  }
+  if (!PRODUCT_KINDS.includes(kind)) return { error: "Pick what kind of product this is." };
+  const limit = checkDownloadLimit(input.downloadLimit);
+  if (limit.error) return { error: limit.error };
   const price = nairaToMinor(input.priceNaira || "0");
   const compareAt = input.compareAtNaira.trim() ? nairaToMinor(input.compareAtNaira) : null;
   if (price > 0 && price < 10000) return { error: "Paid items need a price of at least ₦100." };
   if (compareAt !== null && compareAt <= price) return { error: "The \"was\" price must be higher than the price." };
-  const files = input.kind === "bundle" ? [] : input.files.filter((f) => keyFromUrl(f.url)?.startsWith("products/")).slice(0, 30);
-  const bundle = input.kind === "bundle" ? input.bundle.slice(0, 40) : [];
+  const gallery = input.gallery.filter(isR2).slice(0, 12);
+  const files = kind === "bundle" ? [] : input.files.filter((f) => keyFromUrl(f.url)?.startsWith("products/")).slice(0, 30);
+  const bundle = kind === "bundle" ? input.bundle.slice(0, 40) : [];
   const publishing = input.intent === "publish" || input.intent === "submit";
-  if (publishing && input.kind !== "bundle" && !files.length) return { error: "Add at least one file before publishing." };
-  if (publishing && input.kind === "bundle" && bundle.length < 2) return { error: "A bundle needs at least two items." };
+  if (publishing && kind === "bundle" && bundle.length < 2) return { error: "A bundle needs at least two items." };
   if (publishing && !input.coverUrl) return { error: "Add a cover image before publishing." };
+  if (publishing && typeId && needsPreview(typeId) && !gallery.length) return { error: "Add at least one preview image so buyers can see what they are getting." };
   if (input.intent === "publish" && !actor.isAdmin) return { error: "Only admins can publish directly. Submit it for review instead." };
 
-  const before = input.id ? (await db.from("products").select("id, creator_id, slug, status, cover_url, gallery, published_at").eq("id", input.id).maybeSingle()).data : null;
+  const before = input.id ? (await db.from("products").select("id, kind, product_type, creator_id, slug, status, cover_url, gallery, published_at, release_at").eq("id", input.id).maybeSingle()).data : null;
   if (input.id && !before) return { error: "That product no longer exists." };
   if (before && !actor.isAdmin && before.creator_id !== actor.id) return { error: "You can only edit your own products." };
+  // Pre-order: when it opens. People who already own it must never be locked out or made to wait longer.
+  const buyers = before ? ((await db.from("product_access").select("user_id", { count: "exact", head: true }).eq("product_id", before.id).neq("user_id", before.creator_id)).count ?? 0) : 0;
+  const release = checkRelease({ date: input.releaseDate, current: before?.release_at ?? null, hasBuyers: buyers > 0, isAdmin: actor.isAdmin, kind });
+  if (release.error) return { error: release.error };
+  // Files are needed to publish, except for a pre-order, which can be put on sale before they are ready.
+  if (publishing && kind !== "bundle" && !files.length && !isUpcoming(release.releaseAt)) return { error: "Add at least one file before publishing. (To sell it before the files are ready, set a release date.)" };
+
+  // A bundle holds other items, so it can't swap places with a product that holds files.
+  if (before && (before.kind === "bundle") !== (kind === "bundle")) return { error: "A bundle can't be changed into another kind of product, or the other way round." };
+  if (before?.product_type && !typeId) return { error: "Pick what kind of product this is." };
 
   // Tutors can only bundle their own courses and products.
   if (bundle.length && !actor.isAdmin) {
@@ -82,12 +117,17 @@ export async function saveProduct(actor: Actor, input: ProductInput): Promise<Re
 
   const { data: cat } = input.categoryId ? await db.from("course_categories").select("id").eq("id", input.categoryId).maybeSingle() : { data: null };
   const fields = {
-    kind: input.kind,
+    kind,
+    ...(typeId ? { product_type: typeId, details } : {}),
     title,
     summary: input.summary.trim().slice(0, 300) || null,
     description: sanitizeRichText(input.description || "").replace(/<p><\/p>/g, "").trim() || null,
     cover_url: input.coverUrl && isR2(input.coverUrl) ? input.coverUrl : null,
-    gallery: input.gallery.filter(isR2).slice(0, 12),
+    gallery,
+    release_at: release.releaseAt,
+    download_limit: limit.limit,
+    // A new date means buyers are told again when it arrives.
+    ...(release.releaseAt !== (before?.release_at ?? null) ? { release_notified_at: null } : {}),
     price_minor: price,
     compare_at_minor: compareAt,
     category_id: cat?.id ?? null,
@@ -134,7 +174,7 @@ export async function saveProduct(actor: Actor, input: ProductInput): Promise<Re
   }
 
   // Bundles: replace the item list.
-  if (input.kind === "bundle" || before) {
+  if (kind === "bundle" || before) {
     await db.from("bundle_items").delete().eq("bundle_id", productId);
     if (bundle.length)
       await db.from("bundle_items").insert(bundle.map((b, position) => ({ bundle_id: productId, position, course_id: b.type === "course" ? b.id : null, product_id: b.type === "product" ? b.id : null })));

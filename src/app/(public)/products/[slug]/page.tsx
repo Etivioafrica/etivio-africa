@@ -8,6 +8,8 @@ import { Avatar } from "@/components/dash/Avatar";
 import { ShareButton } from "@/components/dash/ShareButton";
 import { getPublicProduct, itemMeta, type PublicProduct } from "@/lib/data/marketplace";
 import { ITEM_TYPES, itemHref, type ItemType } from "@/lib/marketplace";
+import { detailChips, detailsToInput, typeLabel } from "@/lib/product-types";
+import { deliverable, isUpcoming, showRelease } from "@/lib/preorder";
 import { formatBytes, formatDate, formatPrice } from "@/lib/format";
 import { sanitizeRichText } from "@/lib/sanitize";
 import { claimFreeProduct, toggleSavedProduct } from "../actions";
@@ -82,13 +84,24 @@ function ProductView({ data }: { data: PublicProduct }) {
   const free = p.priceMinor === 0;
   const path = `/products/${p.slug}`;
   const description = p.description ? sanitizeRichText(p.description) : "";
+  const chips = detailChips(p.details);
+  const extra = detailsToInput(p.details);
+  const inside = extra.highlights ? extra.highlights.split(String.fromCharCode(10)).filter(Boolean) : [];
   const bundleValue = bundle.reduce((n, b) => n + b.priceMinor, 0);
   const discount = p.compareAtMinor && p.compareAtMinor > p.priceMinor ? Math.round((1 - p.priceMinor / p.compareAtMinor) * 100) : 0;
 
+  const upcoming = isUpcoming(p.releaseAt);
+  // Released, but nothing to download yet: it can't be bought until the seller adds the files.
+  const stuck = !deliverable({ releaseAt: p.releaseAt, kind: p.kind, files: files.length });
+
   const cta = owned ? (
     <Link href="/learn/library" className="et-btn et-btn-primary et-ud-cta">
-      <Download size={16} /> {p.kind === "bundle" ? "Open in your library" : "Download"}
+      <Download size={16} /> {p.kind === "bundle" ? "Open in your library" : upcoming ? `Pre-ordered: opens ${showRelease(p.releaseAt!)}` : "Download"}
     </Link>
+  ) : stuck ? (
+    <span className="et-btn et-ud-cta et-ud-outline" aria-disabled="true">
+      Not available right now
+    </span>
   ) : !free ? (
     <AddToCart item={{ type: "product", id: p.id, slug: p.slug, title: p.title, kind: p.kind, priceMinor: p.priceMinor, currency: p.currency, coverUrl: p.coverUrl }} />
   ) : !signedIn ? (
@@ -99,7 +112,7 @@ function ProductView({ data }: { data: PublicProduct }) {
     <form action={claimFreeProduct}>
       <input type="hidden" name="slug" value={p.slug} />
       <button type="submit" className="et-btn et-btn-primary et-ud-cta">
-        Get it free
+        {upcoming ? "Reserve it free" : "Get it free"}
       </button>
     </form>
   );
@@ -127,8 +140,14 @@ function ProductView({ data }: { data: PublicProduct }) {
             {p.summary && <p className="et-ud-sub">{p.summary}</p>}
             <div className="et-ud-badges">
               <span className="et-ud-badge is-blue">
-                {ITEM_TYPES[p.kind].label}
+                {typeLabel(p.kind, p.productType, ITEM_TYPES[p.kind].label)}
               </span>
+              {chips.map((c) => (
+                <span key={c} className="et-ud-badge">
+                  {c}
+                </span>
+              ))}
+              {upcoming && <span className="et-ud-badge is-amber">Pre-order</span>}
               {p.featured && <span className="et-ud-badge is-amber">Featured</span>}
               {discount > 0 && <span className="et-ud-badge is-green">Save {discount}%</span>}
             </div>
@@ -146,6 +165,11 @@ function ProductView({ data }: { data: PublicProduct }) {
               {p.publishedAt && (
                 <span>
                   <CalendarDays size={15} /> Updated {monthYear(p.updatedAt)}
+                </span>
+              )}
+              {upcoming && (
+                <span>
+                  <CalendarDays size={15} /> Opens {showRelease(p.releaseAt!)}
                 </span>
               )}
               {p.formats.length > 0 && (
@@ -173,6 +197,7 @@ function ProductView({ data }: { data: PublicProduct }) {
                   {p.compareAtMinor && p.compareAtMinor > p.priceMinor ? <s className="et-pd-was">{formatPrice(p.compareAtMinor, p.currency)}</s> : null}
                 </p>
                 {cta}
+                {upcoming && !owned && !stuck && <p className="et-muted" style={{ fontSize: 13, margin: "8px 0 0" }}>Pre-order: you pay now and can download from {showRelease(p.releaseAt!)}. We&apos;ll let you know when it&apos;s ready.</p>}
                 {signedIn && !owned && (
                   <form action={toggleSavedProduct}>
                     <input type="hidden" name="slug" value={p.slug} />
@@ -190,6 +215,11 @@ function ProductView({ data }: { data: PublicProduct }) {
                   ) : (
                     <li>
                       <Download size={16} /> {files.length} downloadable {files.length === 1 ? "file" : "files"}
+                    </li>
+                  )}
+                  {p.downloadLimit && p.kind !== "bundle" && (
+                    <li>
+                      <Download size={16} /> Download each file up to {p.downloadLimit} {p.downloadLimit === 1 ? "time" : "times"}
                     </li>
                   )}
                   <li>
@@ -221,6 +251,28 @@ function ProductView({ data }: { data: PublicProduct }) {
                   <img src={src} alt="" loading="lazy" />
                 </a>
               ))}
+            </section>
+          )}
+
+          {(inside.length > 0 || extra.audience) && (
+            <section className="et-ud-box">
+              {inside.length > 0 && (
+                <>
+                  <h2>What&apos;s inside</h2>
+                  <ul className="et-pd-files">
+                    {inside.map((h) => (
+                      <li key={h}>
+                        <b>{h}</b>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {extra.audience && (
+                <p>
+                  <b>Who it&apos;s for:</b> {extra.audience}
+                </p>
+              )}
             </section>
           )}
 

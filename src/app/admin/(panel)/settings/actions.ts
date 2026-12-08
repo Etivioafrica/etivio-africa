@@ -24,6 +24,9 @@ export async function savePlatformSettings(_prev: FormState, fd: FormData): Prom
   if (!Number.isFinite(commission) || commission < 0 || commission > 100) return { error: "Commission must be between 0 and 100." };
   const authorCommission = Number(str(fd, "author_link_commission_percent"));
   if (!Number.isFinite(authorCommission) || authorCommission < 0 || authorCommission > 100) return { error: "Author link commission must be between 0 and 100." };
+  const bookCommission = Number(str(fd, "book_commission_percent"));
+  const bookLinkCommission = Number(str(fd, "book_link_commission_percent"));
+  if (![bookCommission, bookLinkCommission].every((n) => Number.isFinite(n) && n >= 0 && n <= 100)) return { error: "Book commissions must be between 0 and 100." };
   const whatsapp = str(fd, "support_whatsapp");
   if (whatsapp && !/^\+?[0-9 ]{7,20}$/.test(whatsapp)) return { error: "WhatsApp number should look like +234 801 234 5678." };
 
@@ -47,6 +50,8 @@ export async function savePlatformSettings(_prev: FormState, fd: FormData): Prom
     .update({
       commission_percent: commission,
       author_link_commission_percent: authorCommission,
+      book_commission_percent: bookCommission,
+      book_link_commission_percent: bookLinkCommission,
       referral_percent: referralPercent,
       referral_friend_percent: friendPercent,
       referral_cap_minor: Math.round(cap * 100),
@@ -59,7 +64,7 @@ export async function savePlatformSettings(_prev: FormState, fd: FormData): Prom
     })
     .eq("id", true);
   if (error) return { error: "Could not save settings." };
-  await audit(admin.id, "settings.update", undefined, { commission_percent: commission, author_link_commission_percent: authorCommission, referral_percent: referralPercent, referral_friend_percent: friendPercent });
+  await audit(admin.id, "settings.update", undefined, { commission_percent: commission, author_link_commission_percent: authorCommission, book_commission_percent: bookCommission, book_link_commission_percent: bookLinkCommission, referral_percent: referralPercent, referral_friend_percent: friendPercent });
   updateTag(PLATFORM_TAG);
   refresh();
   return { ok: "Platform settings saved. Commission changes apply to future sales only." };

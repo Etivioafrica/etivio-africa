@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getLibrary } from "@/lib/data/marketplace";
 import { ITEM_TYPES } from "@/lib/marketplace";
 import { formatBytes, formatDate } from "@/lib/format";
+import { isUpcoming, showRelease } from "@/lib/preorder";
 
 export const metadata = { title: "Library" };
 
@@ -34,18 +35,34 @@ export default async function Library({ searchParams }: { searchParams: Promise<
                   By {p.creator} · Added {formatDate(p.grantedAt)}
                   {p.formats.length ? ` · ${p.formats.join(", ")}` : ""}
                 </p>
-                <ul className="et-lib-files">
-                  {p.files.map((f) => (
-                    <li key={f.id}>
-                      <span>{f.name}</span>
-                      {f.size ? <small>{formatBytes(f.size)}</small> : null}
-                      <a href={`/api/download/${f.id}`} className="et-btn et-btn-ghost et-btn-sm">
-                        <Download size={14} /> Download
-                      </a>
-                    </li>
-                  ))}
-                  {!p.files.length && <li className="et-muted">The creator hasn&apos;t added files yet.</li>}
-                </ul>
+                {isUpcoming(p.releaseAt) ? (
+                  <p className="et-flash">
+                    <b>Pre-order.</b> You can download it from {showRelease(p.releaseAt!)}. We&apos;ll let you know when it&apos;s ready.
+                  </p>
+                ) : (
+                  <ul className="et-lib-files">
+                    {p.files.map((f) => {
+                      const left = p.downloadLimit ? Math.max(0, p.downloadLimit - f.used) : null;
+                      return (
+                        <li key={f.id}>
+                          <span>{f.name}</span>
+                          {f.size ? <small>{formatBytes(f.size)}</small> : null}
+                          {left !== null && <small>{left === 0 ? "No downloads left" : `${left} of ${p.downloadLimit} downloads left`}</small>}
+                          {left === 0 ? (
+                            <span className="et-btn et-btn-ghost et-btn-sm" aria-disabled="true">
+                              <Download size={14} /> Limit reached
+                            </span>
+                          ) : (
+                            <a href={`/api/download/${f.id}`} className="et-btn et-btn-ghost et-btn-sm">
+                              <Download size={14} /> Download
+                            </a>
+                          )}
+                        </li>
+                      );
+                    })}
+                    {!p.files.length && <li className="et-muted">The creator hasn&apos;t added files yet.</li>}
+                  </ul>
+                )}
               </div>
             </article>
           ))}

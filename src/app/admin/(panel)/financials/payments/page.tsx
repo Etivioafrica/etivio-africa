@@ -95,7 +95,7 @@ export default async function Payments({ searchParams }: { searchParams: Promise
                         {p.status === "success" && (
                           <form action={refundPayment} className="et-inline" style={{ justifyContent: "flex-end" }}>
                             <input type="hidden" name="id" value={p.id} />
-                            <label className="et-check" data-tip="Also remove their course access">
+                            <label className="et-check" data-tip="Also remove their course or product access">
                               <input type="checkbox" name="revoke" />
                               Revoke
                             </label>

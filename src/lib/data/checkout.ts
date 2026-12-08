@@ -15,6 +15,8 @@ import { emailGuestAccess, emailOrderReceipt } from "@/lib/email/notify";
 import { accountForGuest, maskEmail } from "./guest";
 import { initializeTransaction, type PaystackAuthorization, type VerifiedTransaction } from "@/lib/paystack";
 import { siteUrl } from "@/lib/email/site";
+import { isUpcoming } from "@/lib/preorder";
+import { isBook } from "@/lib/product-types";
 
 // Cart checkout. The buyer's items become one order with one Paystack payment; each item is also a row in payments
 // (with its own commission split). Nothing is granted until Paystack itself confirms the charge (callback or
@@ -30,6 +32,8 @@ export type PricedItem = CartRef & {
   coverUrl: string | null;
   sellerId: string;
   href: string;
+  // A pre-order opens on this day (null for everything else).
+  releaseAt: string | null;
   // Why it can't be bought right now, if it can't.
   problem: "unavailable" | "free" | "owned" | null;
 };
@@ -50,17 +54,21 @@ export async function priceItems(refs: CartRef[], ownerId: string | null): Promi
   const db = createAdminClient();
   const [{ data: courses }, { data: products }, { data: enrolled }, { data: owned }] = await Promise.all([
     courseIds.length ? db.from("courses").select("id, slug, title, price_minor, currency, status, cover_url, instructor_id").in("id", courseIds) : Promise.resolve({ data: [] }),
-    productIds.length ? db.from("products").select("id, slug, title, kind, price_minor, currency, status, cover_url, creator_id").in("id", productIds) : Promise.resolve({ data: [] }),
+    productIds.length ? db.from("products").select("id, slug, title, kind, price_minor, currency, status, cover_url, creator_id, release_at").in("id", productIds) : Promise.resolve({ data: [] }),
     ownerId && courseIds.length ? db.from("enrollments").select("course_id").eq("user_id", ownerId).in("course_id", courseIds).or(activeAccess()) : Promise.resolve({ data: [] }),
     ownerId && productIds.length ? db.from("product_access").select("product_id").eq("user_id", ownerId).in("product_id", productIds) : Promise.resolve({ data: [] }),
   ]);
+  // Released products that were listed before their files were ready can't be sold until something can be downloaded.
+  const released = (products ?? []).filter((p) => p.release_at && p.kind !== "bundle" && !isUpcoming(p.release_at)).map((p) => p.id);
+  const { data: stocked } = released.length ? await db.from("product_files").select("product_id").in("product_id", released) : { data: [] as { product_id: string }[] };
+  const empty = new Set(released.filter((id) => !(stocked ?? []).some((f) => f.product_id === id)));
   const ownedSet = new Set([...(enrolled ?? []).map((e) => `course:${e.course_id}`), ...(owned ?? []).map((o) => `product:${o.product_id}`)]);
   return clean.map((r): PricedItem => {
     const isCourse = r.type === "course";
     const c = isCourse ? (courses ?? []).find((x) => x.id === r.id) : null;
     const p = isCourse ? null : (products ?? []).find((x) => x.id === r.id);
     const row = c ?? p;
-    if (!row) return { ...r, slug: "", title: "This item is no longer available", kind: r.type, priceMinor: 0, currency: "NGN", coverUrl: null, sellerId: "", href: "/explore", problem: "unavailable" };
+    if (!row) return { ...r, slug: "", title: "This item is no longer available", kind: r.type, priceMinor: 0, currency: "NGN", coverUrl: null, sellerId: "", href: "/explore", releaseAt: null, problem: "unavailable" };
     return {
       ...r,
       slug: row.slug,
@@ -71,7 +79,8 @@ export async function priceItems(refs: CartRef[], ownerId: string | null): Promi
       coverUrl: row.cover_url,
       sellerId: c ? c.instructor_id : p!.creator_id,
       href: isCourse ? `/courses/${row.slug}` : `/products/${row.slug}`,
-      problem: row.status !== "published" ? "unavailable" : row.price_minor <= 0 ? "free" : ownedSet.has(`${r.type}:${r.id}`) ? "owned" : null,
+      releaseAt: p?.release_at ?? null,
+      problem: row.status !== "published" || (p && empty.has(p.id)) ? "unavailable" : row.price_minor <= 0 ? "free" : ownedSet.has(`${r.type}:${r.id}`) ? "owned" : null,
     };
   });
 }
@@ -83,11 +92,16 @@ async function splits(items: PricedItem[], buyerId: string | null, useLinks = tr
   const db = createAdminClient();
   const sellers = [...new Set(items.map((i) => i.sellerId).filter(Boolean))];
   const linkCodes = useLinks ? await authorLinkCodes() : [];
-  const [{ data: roles }, { data: settings }, { data: codes }] = await Promise.all([
+  const productIds = items.filter((i) => i.type === "product").map((i) => i.id);
+  const [{ data: roles }, { data: settings }, { data: codes }, { data: kinds }] = await Promise.all([
     sellers.length ? db.from("user_roles").select("user_id, role").in("user_id", sellers) : Promise.resolve({ data: [] }),
-    db.from("platform_settings").select("commission_percent, author_link_commission_percent").maybeSingle(),
+    db.from("platform_settings").select("commission_percent, author_link_commission_percent, book_commission_percent, book_link_commission_percent").maybeSingle(),
     sellers.length && linkCodes.length ? db.from("profiles").select("id, referral_code").in("id", sellers).in("referral_code", linkCodes) : Promise.resolve({ data: [] }),
+    productIds.length ? db.from("products").select("id, kind, product_type").in("id", productIds) : Promise.resolve({ data: [] }),
   ]);
+  const bookIds = new Set((kinds ?? []).filter((k) => isBook(k.kind, k.product_type)).map((k) => k.id));
+  const bookRate = Number(settings?.book_commission_percent ?? 20);
+  const bookLinkRate = Number(settings?.book_link_commission_percent ?? 10);
   const etivioRate = Number(settings?.commission_percent ?? 50);
   const authorRate = Number(settings?.author_link_commission_percent ?? 20);
   const linked = new Set((codes ?? []).map((c) => c.id));
@@ -95,7 +109,9 @@ async function splits(items: PricedItem[], buyerId: string | null, useLinks = tr
     const theirRoles = (roles ?? []).filter((r) => r.user_id === item.sellerId).map((r) => r.role);
     if (isStaff(theirRoles)) return { instructorId: null, share: 0, fee: item.priceMinor, source: "etivio" as const };
     const viaAuthor = linked.has(item.sellerId) && item.sellerId !== buyerId;
-    const commission = viaAuthor ? authorRate : etivioRate;
+    // Author-submitted books have their own rates; everything else keeps the course and product rates.
+    const isBookSale = item.type === "product" && bookIds.has(item.id);
+    const commission = isBookSale ? (viaAuthor ? bookLinkRate : bookRate) : viaAuthor ? authorRate : etivioRate;
     const share = Math.floor((item.priceMinor * (100 - commission)) / 100);
     return { instructorId: item.sellerId, share, fee: item.priceMinor - share, source: viaAuthor ? ("author_link" as const) : ("etivio" as const) };
   });

@@ -3190,6 +3190,8 @@ export type Database = {
           updated_at: string
           updated_by: string | null
           author_link_commission_percent: number
+          book_commission_percent: number
+          book_link_commission_percent: number
         }
         Insert: {
           announcement_active?: boolean
@@ -3216,6 +3218,8 @@ export type Database = {
           updated_at?: string
           updated_by?: string | null
           author_link_commission_percent?: number
+          book_commission_percent?: number
+          book_link_commission_percent?: number
         }
         Update: {
           announcement_active?: boolean
@@ -3242,6 +3246,8 @@ export type Database = {
           updated_at?: string
           updated_by?: string | null
           author_link_commission_percent?: number
+          book_commission_percent?: number
+          book_link_commission_percent?: number
         }
         Relationships: [
           {
@@ -3452,6 +3458,11 @@ export type Database = {
           id: string
           kind: Database["public"]["Enums"]["product_kind"]
           price_minor: number
+          product_type: string | null
+          release_at: string | null
+          release_notified_at: string | null
+          download_limit: number | null
+          details: Json
           published_at: string | null
           review_note: string | null
           slug: string
@@ -3475,6 +3486,11 @@ export type Database = {
           id?: string
           kind: Database["public"]["Enums"]["product_kind"]
           price_minor?: number
+          product_type?: string | null
+          release_at?: string | null
+          release_notified_at?: string | null
+          download_limit?: number | null
+          details?: Json
           published_at?: string | null
           review_note?: string | null
           slug: string
@@ -3498,6 +3514,11 @@ export type Database = {
           id?: string
           kind?: Database["public"]["Enums"]["product_kind"]
           price_minor?: number
+          product_type?: string | null
+          release_at?: string | null
+          release_notified_at?: string | null
+          download_limit?: number | null
+          details?: Json
           published_at?: string | null
           review_note?: string | null
           slug?: string
@@ -4397,6 +4418,14 @@ export type Database = {
       owns_course: {
         Args: { p_course_id: string }
         Returns: boolean
+      }
+      payout_held: {
+        Args: { p_user: string }
+        Returns: number
+      }
+      next_withdrawal_at: {
+        Args: { p_user: string }
+        Returns: string
       }
       payout_available: {
         Args: { p_user: string }

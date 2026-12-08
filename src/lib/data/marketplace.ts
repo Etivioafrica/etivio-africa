@@ -131,7 +131,7 @@ export async function getPublicProduct(slug: string) {
   const { data: p } = await db
     .from("products")
     .select(
-      "id, kind, slug, title, summary, description, cover_url, gallery, price_minor, compare_at_minor, currency, category_id, tags, formats, featured, status, published_at, updated_at, creator_id, creator:profiles!products_creator_id_fkey(full_name, avatar_url, headline, bio, username, profile_public)",
+      "id, kind, product_type, details, release_at, download_limit, slug, title, summary, description, cover_url, gallery, price_minor, compare_at_minor, currency, category_id, tags, formats, featured, status, published_at, updated_at, creator_id, creator:profiles!products_creator_id_fkey(full_name, avatar_url, headline, bio, username, profile_public)",
     )
     .eq("slug", slug)
     .maybeSingle();
@@ -167,6 +167,10 @@ export async function getPublicProduct(slug: string) {
     product: {
       id: p.id,
       kind: p.kind,
+      productType: p.product_type,
+      details: p.details,
+      releaseAt: p.release_at,
+      downloadLimit: p.download_limit,
       slug: p.slug,
       title: p.title,
       summary: p.summary,
@@ -222,12 +226,18 @@ export async function getLibrary(userId: string) {
   const db = createAdminClient();
   const { data } = await db
     .from("product_access")
-    .select("granted_at, product:products(id, kind, slug, title, summary, cover_url, formats, status, creator:profiles!products_creator_id_fkey(full_name))")
+    .select("granted_at, product:products(id, kind, slug, title, summary, cover_url, formats, status, release_at, download_limit, creator:profiles!products_creator_id_fkey(full_name))")
     .eq("user_id", userId)
     .order("granted_at", { ascending: false });
   const owned = (data ?? []).filter((r) => r.product);
   const ids = owned.map((r) => r.product!.id);
   const { data: files } = ids.length ? await db.from("product_files").select("id, product_id, file_name, file_size").in("product_id", ids).order("position") : { data: [] };
+  // How many times this person has downloaded each file, for products that limit downloads.
+  const limited = new Set(owned.filter((r) => r.product!.download_limit).map((r) => r.product!.id));
+  const fileIds = (files ?? []).filter((f) => limited.has(f.product_id)).map((f) => f.id);
+  const { data: logged } = fileIds.length ? await db.from("product_downloads").select("file_id").eq("user_id", userId).in("file_id", fileIds) : { data: [] };
+  const used = new Map<string, number>();
+  for (const d of logged ?? []) if (d.file_id) used.set(d.file_id, (used.get(d.file_id) ?? 0) + 1);
   return owned.map((r) => {
     const p = r.product!;
     return {
@@ -242,7 +252,9 @@ export async function getLibrary(userId: string) {
       // Still downloadable after it's unpublished: they own it.
       live: p.status === "published",
       grantedAt: r.granted_at,
-      files: (files ?? []).filter((f) => f.product_id === p.id).map((f) => ({ id: f.id, name: f.file_name, size: f.file_size })),
+      releaseAt: p.release_at,
+      downloadLimit: p.download_limit,
+      files: (files ?? []).filter((f) => f.product_id === p.id).map((f) => ({ id: f.id, name: f.file_name, size: f.file_size, used: used.get(f.id) ?? 0 })),
     };
   });
 }
