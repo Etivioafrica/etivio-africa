@@ -81,6 +81,9 @@ export function signedDownloadUrl(key: string, fileName: string, seconds = 300) 
 // moves it to its real folder. Vercel functions can't take request bodies over ~4.5 MB, so files never pass through.
 
 export const INCOMING = "incoming";
+// Where a file waits while it is inspected. The browser's upload link points at incoming/, never here, so nobody can
+// swap the file after it has been checked.
+export const QUARANTINE = "quarantine";
 
 export function signedUploadUrl(key: string, seconds = 900) {
   return getSignedUrl(s3, new PutObjectCommand({ Bucket: BUCKET, Key: key, ContentType: "application/octet-stream" }), { expiresIn: seconds });
@@ -95,6 +98,13 @@ export async function objectSize(key: string) {
 export async function readObject(key: string, bytes?: number) {
   const res = await s3.send(new GetObjectCommand({ Bucket: BUCKET, Key: key, ...(bytes ? { Range: `bytes=0-${bytes - 1}` } : {}) }));
   return Buffer.from(await res.Body!.transformToByteArray());
+}
+
+// A byte range of an object: from `start` up to (not including) `end`.
+export async function readRange(key: string, start: number, end: number) {
+  if (end <= start) return new Uint8Array(0);
+  const res = await s3.send(new GetObjectCommand({ Bucket: BUCKET, Key: key, Range: `bytes=${start}-${end - 1}` }));
+  return new Uint8Array(await res.Body!.transformToByteArray());
 }
 
 // Copies within the bucket (up to 5 GB) with the real content type, and `download` set as for putObject.

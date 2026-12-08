@@ -115,6 +115,18 @@ describe("POST /api/upload/sign", () => {
       expect(res.status).toBe(200);
     });
 
+    it("says up front when a PDF or CSV is too big to be checked, for downloadable kinds only", async () => {
+      as("product");
+      const pdf = await call({ kind: "product", name: "big.pdf", size: 101 * MB });
+      expect(pdf.status).toBe(413);
+      expect((await json(pdf)).error).toMatch(/PDFs up to 100 MB/);
+      const csv = await call({ kind: "product", name: "rows.csv", size: 51 * MB });
+      expect(csv.status).toBe(413);
+      expect((await call({ kind: "product", name: "ok.pdf", size: 100 * MB })).status).toBe(200);
+      expect((await call({ kind: "product", name: "big.zip", size: 150 * MB })).status).toBe(200);
+      expect(sign).toHaveBeenCalledTimes(2);
+    });
+
     it("lets a signing failure surface instead of returning a broken URL", async () => {
       sign.mockRejectedValue(new Error("R2 unavailable"));
       await expect(call({ kind: "avatar", name: "a.png", size: 100 })).rejects.toThrow("R2 unavailable");
