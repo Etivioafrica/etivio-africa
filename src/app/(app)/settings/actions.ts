@@ -1,4 +1,5 @@
 "use server";
+import { isCountry } from "@/lib/countries";
 import { PROFILE_LIMITS } from "@/lib/profile-limits";
 import { BILLING_NAME_MAX } from "@/lib/field-limits";
 import { redirect } from "next/navigation";
@@ -65,6 +66,9 @@ export async function updateProfile(_prev: FormState, fd: FormData): Promise<For
     if (over > 0) return { error: `${label} is ${over} character${over === 1 ? "" : "s"} over the ${max}-character limit. Please shorten it.` };
   }
 
+  const country = text(fd, "country", 60);
+  if (country && !isCountry(country)) return { error: "Pick a country from the list." };
+
   const website = cleanUrl(text(fd, "website_url"));
   if (website === null) return { error: "That website link doesn't look right." };
   const linkedin = cleanUrl(text(fd, "linkedin_url"), "linkedin.com");
@@ -90,6 +94,7 @@ export async function updateProfile(_prev: FormState, fd: FormData): Promise<For
       full_name: text(fd, "full_name", L.name) || null,
       headline: text(fd, "headline", L.headline) || null,
       location: text(fd, "location", L.location) || null,
+      country: country || null,
       bio: text(fd, "bio", L.bio) || null,
       website_url: website || null,
       linkedin_url: linkedin || null,

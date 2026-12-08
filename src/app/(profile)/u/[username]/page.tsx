@@ -12,6 +12,8 @@ import Link from "next/link";
 import { formatDate, formatDuration } from "@/lib/format";
 import { normalizeUsername } from "@/lib/username";
 import { ReportButton } from "@/components/moderation/ReportButton";
+import { earnedMilestones } from "@/lib/data/seller-badges";
+import { milestoneAt } from "@/lib/seller-badges";
 
 type Props = { params: Promise<{ username: string }> };
 
@@ -38,6 +40,7 @@ async function PublicProfileContent({ params }: Props) {
   const data = await getPublicProfile(username);
   if (!data) notFound();
   const { profile, completed, teaching, stats, heatmap } = data;
+  const sellerBadges = (await earnedMilestones(profile.id)).map(milestoneAt).filter((m) => !!m);
 
   return (
     <>
@@ -53,6 +56,22 @@ async function PublicProfileContent({ params }: Props) {
             : { label: "Active days", value: heatmap.activeDays, icon: Flame },
         ]}
       />
+
+      {sellerBadges.length > 0 && (
+        <section className="et-card">
+          <div className="et-card-head">
+            <h2>Seller badges</h2>
+          </div>
+          <div className="et-card-pad et-sb-grid">
+            {sellerBadges.map((m) => (
+              <div key={m!.at} className="et-sb">
+                <b>{m!.name}</b>
+                <small>{m!.blurb}</small>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <ActivityHeatmap data={heatmap} />
 

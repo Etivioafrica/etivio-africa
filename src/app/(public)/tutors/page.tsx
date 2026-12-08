@@ -1,9 +1,10 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, BookOpen, MapPin, Package, Users } from "lucide-react";
+import { ArrowRight, Award, BookOpen, MapPin, Package, Users } from "lucide-react";
 import { Avatar } from "@/components/dash/Avatar";
 import { getPublicTutors } from "@/lib/data/site";
+import { milestoneAt } from "@/lib/seller-badges";
 
 export const metadata: Metadata = {
   title: "Tutors on Etivio",
@@ -11,7 +12,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/tutors" },
 };
 
-export default function TutorsPage() {
+type Props = { searchParams: Promise<{ country?: string }> };
+
+export default function TutorsPage({ searchParams }: Props) {
   return (
     <div className="et-mkt">
       <section className="et-mkt-hero is-tight">
@@ -19,7 +22,7 @@ export default function TutorsPage() {
         <p>Practitioners from across Africa, teaching what they do every day.</p>
       </section>
       <Suspense fallback={<div className="et-skel" style={{ height: 360 }} />}>
-        <Tutors />
+        <Tutors searchParams={searchParams} />
       </Suspense>
       <section className="et-card et-home-cta">
         <h2>Know something worth teaching?</h2>
@@ -34,8 +37,12 @@ export default function TutorsPage() {
   );
 }
 
-async function Tutors() {
-  const tutors = await getPublicTutors();
+async function Tutors({ searchParams }: Props) {
+  const { country } = await searchParams;
+  const all = await getPublicTutors();
+  // Only countries somebody has picked are offered, so the filter never leads to an empty page.
+  const countries = [...new Set(all.map((t) => t.country).filter((c): c is string => !!c))].sort();
+  const tutors = country && countries.includes(country) ? all.filter((t) => t.country === country) : all;
   if (!tutors.length)
     return (
       <p className="et-card et-card-pad et-muted" style={{ textAlign: "center" }}>
@@ -43,15 +50,33 @@ async function Tutors() {
       </p>
     );
   return (
+    <>
+    {countries.length > 0 && (
+      <nav className="et-mkt-filter" aria-label="Filter by country">
+        <Link href="/tutors" className={`et-chip${!country || !countries.includes(country) ? " is-on" : ""}`}>
+          All countries
+        </Link>
+        {countries.map((c) => (
+          <Link key={c} href={`/tutors?country=${encodeURIComponent(c)}`} className={`et-chip${c === country ? " is-on" : ""}`}>
+            {c}
+          </Link>
+        ))}
+      </nav>
+    )}
     <div className="et-mkt-tutors">
       {tutors.map((t) => (
         <Link key={t.id} href={`/@${t.username}`} className="et-card et-card-pad et-mkt-tutor">
           <Avatar src={t.avatar} initial={t.name.charAt(0).toUpperCase()} seed={t.name} className="et-mkt-tutor-avatar" />
           <b>{t.name}</b>
           {t.headline && <small>{t.headline}</small>}
-          {t.location && (
+          {milestoneAt(t.badge) && (
             <small className="et-inline">
-              <MapPin size={13} /> {t.location}
+              <Award size={13} /> {milestoneAt(t.badge)!.name}
+            </small>
+          )}
+          {(t.location || t.country) && (
+            <small className="et-inline">
+              <MapPin size={13} /> {t.location || t.country}
             </small>
           )}
           <p className="et-mkt-tutor-stats">
@@ -74,5 +99,6 @@ async function Tutors() {
         </Link>
       ))}
     </div>
+    </>
   );
 }

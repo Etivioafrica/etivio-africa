@@ -11,6 +11,8 @@ import { compactMoney, formatDate, formatMoney } from "@/lib/format";
 import { MIN_WITHDRAWAL_MINOR } from "@/lib/payouts";
 import { WithdrawForm } from "./WithdrawForm";
 import { featureOn } from "@/lib/data/features";
+import { awardSellerBadges, getSellerProgress } from "@/lib/data/seller-badges";
+import { SellerBadges } from "./SellerBadges";
 
 export const metadata = { title: "Earnings" };
 
@@ -18,6 +20,9 @@ export default async function Earnings() {
   const user = await getCurrentUser();
   if (!canEarn(user.roles)) redirect("/teach");
   const supabase = await createClient();
+  // Catches up on any badge earned before badges existed (does nothing when there's nothing new).
+  await awardSellerBadges(user.id);
+  const progress = await getSellerProgress(user.id);
   // Sales of their own courses and products. Product tables aren't readable by tutors directly, so this goes through
   // the server, filtered to this tutor.
   const db = createAdminClient();
@@ -60,6 +65,7 @@ export default async function Earnings() {
         <Stat label="Paid to you" value={compactMoney(paid)} icon={Banknote} />
         <Stat label="Sales from your link" value={String(viaLink.length)} icon={Link2} hint={`Earned ${compactMoney(viaLink.reduce((n, s) => n + s.instructor_share_minor, 0))} at ${linkShare}%`} />
       </div>
+      <SellerBadges progress={progress} defaultName={user.name} />
       {canWithdraw && (
       <section className="et-card et-card-pad et-wd-card">
         {account?.verified_at ? (

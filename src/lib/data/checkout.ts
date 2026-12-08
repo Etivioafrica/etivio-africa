@@ -17,6 +17,7 @@ import { initializeTransaction, type PaystackAuthorization, type VerifiedTransac
 import { siteUrl } from "@/lib/email/site";
 import { isUpcoming } from "@/lib/preorder";
 import { isBook } from "@/lib/product-types";
+import { awardSellerBadges } from "./seller-badges";
 
 // Cart checkout. The buyer's items become one order with one Paystack payment; each item is also a row in payments
 // (with its own commission split). Nothing is granted until Paystack itself confirms the charge (callback or
@@ -324,7 +325,7 @@ async function completeOrder(order: OrderRow, paidAt: string, destination: strin
     .from("payments")
     .update({ status: "success", paid_at: paidAt, user_id: userId })
     .eq("order_id", order.id)
-    .select("id, course_id, product_id");
+    .select("id, course_id, product_id, instructor_id");
   for (const item of items ?? []) {
     if (item.course_id && order.group_buy_id) await groupPaymentCleared(order.group_buy_id, userId, order.id);
     else if (item.course_id) {
@@ -336,6 +337,9 @@ async function completeOrder(order: OrderRow, paidAt: string, destination: strin
   // A friend's first paid purchase earns the person who invited them (and the friend) wallet credit.
   await db.rpc("reward_referral", { p_order: order.id });
   after(() => emailOrderReceipt(order.id));
+  // Sellers whose sale just cleared may have reached a milestone.
+  const sellers = [...new Set((items ?? []).map((i) => i.instructor_id).filter((id): id is string => !!id))];
+  if (sellers.length) after(() => Promise.all(sellers.map((id) => awardSellerBadges(id))));
   // New accounts get their login details; buyers who already had an account just sign in as usual.
   if (tempPassword) {
     const password = tempPassword;

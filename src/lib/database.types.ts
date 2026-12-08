@@ -3104,6 +3104,86 @@ export type Database = {
           },
         ]
       }
+      seller_badges: {
+        Row: {
+          earned_at: string
+          milestone: number
+          user_id: string
+        }
+        Insert: {
+          earned_at?: string
+          milestone: number
+          user_id: string
+        }
+        Update: {
+          earned_at?: string
+          milestone?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      seller_rewards: {
+        Row: {
+          address: string | null
+          city: string | null
+          country: string | null
+          created_at: string
+          id: string
+          milestone: number
+          note: string | null
+          phone: string | null
+          recipient_name: string | null
+          reward: string
+          shipped_at: string | null
+          ships: boolean
+          state: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          address?: string | null
+          city?: string | null
+          country?: string | null
+          created_at?: string
+          id?: string
+          milestone: number
+          note?: string | null
+          phone?: string | null
+          recipient_name?: string | null
+          reward: string
+          shipped_at?: string | null
+          ships?: boolean
+          state?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          address?: string | null
+          city?: string | null
+          country?: string | null
+          created_at?: string
+          id?: string
+          milestone?: number
+          note?: string | null
+          phone?: string | null
+          recipient_name?: string | null
+          reward?: string
+          shipped_at?: string | null
+          ships?: boolean
+          state?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seller_rewards_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payouts: {
         Row: {
           amount_minor: number
@@ -3561,6 +3641,7 @@ export type Database = {
           last_seen_at: string | null
           learning_goal: string | null
           linkedin_url: string | null
+          country: string | null
           location: string | null
           muted_until: string | null
           notification_prefs: Json
@@ -3596,6 +3677,7 @@ export type Database = {
           last_seen_at?: string | null
           learning_goal?: string | null
           linkedin_url?: string | null
+          country?: string | null
           location?: string | null
           muted_until?: string | null
           notification_prefs?: Json
@@ -3631,6 +3713,7 @@ export type Database = {
           last_seen_at?: string | null
           learning_goal?: string | null
           linkedin_url?: string | null
+          country?: string | null
           location?: string | null
           muted_until?: string | null
           notification_prefs?: Json
@@ -4418,6 +4501,14 @@ export type Database = {
       owns_course: {
         Args: { p_course_id: string }
         Returns: boolean
+      }
+      award_seller_badges: {
+        Args: { p_user: string; p_ladder: number[] }
+        Returns: number[]
+      }
+      seller_sales: {
+        Args: { p_user: string }
+        Returns: number
       }
       payout_held: {
         Args: { p_user: string }
