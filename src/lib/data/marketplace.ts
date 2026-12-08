@@ -43,18 +43,20 @@ export async function getExploreItems(): Promise<ExploreItem[]> {
   const courseIds = (courses ?? []).map((c) => c.id);
   const productIds = (products ?? []).map((p) => p.id);
   const [{ data: lessons }, { data: ratings }] = await Promise.all([
-    courseIds.length ? db.from("lessons").select("course_id").in("course_id", courseIds) : Promise.resolve({ data: [] }),
+    courseIds.length ? db.from("lessons").select("course_id, duration_seconds").in("course_id", courseIds) : Promise.resolve({ data: [] }),
     productIds.length ? db.rpc("product_ratings", { p_product_ids: productIds }) : Promise.resolve({ data: [] }),
   ]);
   const productRating = new Map((ratings ?? []).map((r) => [r.product_id, r]));
 
   const catName = new Map((cats ?? []).map((c) => [c.id, c.name]));
-  const tally = (rows: { [k: string]: string }[] | null, key: string) => {
+  const tally = (rows: Record<string, unknown>[] | null, key: string) => {
     const m = new Map<string, number>();
-    for (const r of rows ?? []) m.set(r[key], (m.get(r[key]) ?? 0) + 1);
+    for (const r of rows ?? []) m.set(String(r[key]), (m.get(String(r[key])) ?? 0) + 1);
     return m;
   };
   const lessonCount = tally(lessons, "course_id");
+  const courseSeconds = new Map<string, number>();
+  for (const l of lessons ?? []) courseSeconds.set(l.course_id, (courseSeconds.get(l.course_id) ?? 0) + (l.duration_seconds ?? 0));
   const owners = tally(access, "product_id");
   const fileCount = tally(files, "product_id");
   const bundleCount = tally(items, "bundle_id");
@@ -82,6 +84,7 @@ export async function getExploreItems(): Promise<ExploreItem[]> {
         reviews: m?.reviews ?? 0,
         popularity: m?.students ?? 0,
         count: lessonCount.get(c.id) ?? 0,
+        seconds: courseSeconds.get(c.id) ?? 0,
         formats: [],
         tags: c.skills ?? [],
         featured: c.featured,
@@ -108,6 +111,7 @@ export async function getExploreItems(): Promise<ExploreItem[]> {
         reviews: productRating.get(p.id)?.reviews ?? 0,
         popularity: owners.get(p.id) ?? 0,
         count: p.kind === "bundle" ? (bundleCount.get(p.id) ?? 0) : (fileCount.get(p.id) ?? 0),
+        seconds: 0,
         formats: p.formats,
         tags: p.tags,
         featured: p.featured,
