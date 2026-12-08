@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BookOpen, Clock, FileText, Layers, LayoutTemplate, Package, Star } from "lucide-react";
 import { ITEM_TYPES, itemHref, type ExploreItem, type ItemType } from "@/lib/marketplace";
 import { formatPrice } from "@/lib/format";
+import { ExploreHeart } from "./ExploreHeart";
 
 const ICONS: Record<ItemType, typeof BookOpen> = { course: BookOpen, template: LayoutTemplate, ebook: FileText, resource_pack: Package, bundle: Layers };
 
@@ -48,9 +49,13 @@ export function ExploreCard({ item }: { item: ExploreItem }) {
             ) : null}
           </small>
         </div>
-        <span className="et-xp-kind" title={ITEM_TYPES[item.type].label}>
-          <Icon size={15} />
-        </span>
+        {item.type === "course" ? (
+          <ExploreHeart courseId={item.id} title={item.title} />
+        ) : (
+          <span className="et-xp-kind" title={ITEM_TYPES[item.type].label}>
+            <Icon size={15} />
+          </span>
+        )}
       </div>
       <ul className="et-xp-tags">
         {level && <li className="is-level">{level}</li>}
