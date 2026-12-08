@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_PREORDER_DAYS, checkDownloadLimit, checkRelease, deliverable, isRealDate, isUpcoming, lagosDate, releaseDateOf, releaseInstant } from "@/lib/preorder";
+import { MAX_PREORDER_DAYS, checkDownloadLimit, checkRelease, deliverable, isRealDate, isUpcoming, lagosDate, preorderFlag, releaseDateOf, releaseInstant } from "@/lib/preorder";
 
 // 10 Jan 2027, 12:00 in Lagos (11:00 UTC)
 const NOW = new Date("2027-01-10T11:00:00Z");
@@ -84,4 +84,22 @@ describe("deliverable", () => {
     expect(deliverable({ releaseAt: past, kind: "bundle", files: 0 })).toBe(true);
     expect(deliverable({ releaseAt: "2999-01-01T00:00:00Z", kind: "ebook", files: 0 })).toBe(true);
   });
+});
+
+describe("preorderFlag", () => {
+  const now = NOW.getTime();
+  const future = "2027-02-01T00:00:00Z";
+  const past = "2027-01-01T00:00:00Z";
+  const flag = (over: Partial<Parameters<typeof preorderFlag>[0]> = {}) => preorderFlag({ releaseAt: future, kind: "ebook", files: 0, buyers: 0, ...over }, now);
+  it("shows nothing for a product with no release date", () => expect(flag({ releaseAt: null })).toBeNull());
+  it("marks a product still waiting for its date as upcoming, with or without files", () => {
+    expect(flag()).toMatchObject({ state: "upcoming" });
+    expect(flag({ files: 2, buyers: 5 })).toMatchObject({ state: "upcoming" });
+  });
+  it("marks a released product with buyers and no files as overdue", () => expect(flag({ releaseAt: past, buyers: 3 })).toMatchObject({ state: "overdue" }));
+  it("shows nothing once files are there, or when nobody is waiting", () => {
+    expect(flag({ releaseAt: past, files: 1, buyers: 3 })).toBeNull();
+    expect(flag({ releaseAt: past, buyers: 0 })).toBeNull();
+  });
+  it("never flags a bundle", () => expect(flag({ kind: "bundle" })).toBeNull());
 });

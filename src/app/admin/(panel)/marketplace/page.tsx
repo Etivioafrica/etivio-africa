@@ -4,6 +4,7 @@ import { BookOpen, Layers, Plus } from "lucide-react";
 import { requireAdmin } from "@/lib/admin";
 import { ITEM_TYPES } from "@/lib/marketplace";
 import { formatDate, formatPrice } from "@/lib/format";
+import { preorderFlag, showRelease } from "@/lib/preorder";
 import { ListedToggle } from "./ListedToggle";
 
 export const metadata = { title: "Marketplace" };
@@ -44,7 +45,7 @@ async function List({ searchParams }: Props) {
   const { status } = await searchParams;
   const { db } = await requireAdmin("marketplace");
   const [{ data: products }, { data: owners }, { data: downloads }, { data: courses }] = await Promise.all([
-    db.from("products").select("id, kind, title, slug, cover_url, price_minor, currency, status, featured, updated_at, creator:profiles!products_creator_id_fkey(full_name)").order("updated_at", { ascending: false }),
+    db.from("products").select("id, kind, title, slug, cover_url, price_minor, currency, status, featured, updated_at, release_at, files:product_files(id), creator:profiles!products_creator_id_fkey(full_name)").order("updated_at", { ascending: false }),
     db.from("product_access").select("product_id"),
     db.from("product_downloads").select("product_id"),
     db
@@ -138,6 +139,14 @@ async function List({ searchParams }: Props) {
                       </span>
                       <span>
                         <b>{p.title}</b>
+                        {(() => {
+                          const flag = preorderFlag({ releaseAt: p.release_at, kind: p.kind, files: p.files?.length ?? 0, buyers: ownersBy.get(p.id) ?? 0 });
+                          return flag ? (
+                            <span className={`et-tag ${flag.state === "overdue" ? "et-st-rejected" : "et-st-pending"}`} style={{ marginLeft: 8 }}>
+                              {flag.state === "overdue" ? `Overdue: no files since ${showRelease(flag.releaseAt)}` : `Pre-order · opens ${showRelease(flag.releaseAt)}`}
+                            </span>
+                          ) : null;
+                        })()}
                         <small>
                           {ITEM_TYPES[p.kind].label}
                           {p.featured ? " · Featured" : ""}

@@ -73,3 +73,11 @@ export function checkDownloadLimit(raw: string): { limit: number | null; error?:
 
 // Whether a product that has been released can still be sold: something has to be there to download.
 export const deliverable = (p: { releaseAt: string | null; kind: string; files: number }, now: number = Date.now()) => !p.releaseAt || p.kind === "bundle" || p.files > 0 || isUpcoming(p.releaseAt, now);
+
+// What staff should see for a product in the admin list: still waiting for its date, or past it with buyers waiting and
+// nothing to download.
+export function preorderFlag(p: { releaseAt: string | null; kind: string; files: number; buyers: number }, now: number = Date.now()): { state: "upcoming" | "overdue"; releaseAt: string } | null {
+  if (!p.releaseAt || p.kind === "bundle") return null;
+  if (isUpcoming(p.releaseAt, now)) return { state: "upcoming", releaseAt: p.releaseAt };
+  return p.files === 0 && p.buyers > 0 ? { state: "overdue", releaseAt: p.releaseAt } : null;
+}
