@@ -149,6 +149,7 @@ const adminNav = (roles: AppRole[], badges: Record<string, number>): Group[] =>
               { label: "Listed courses", href: "/admin/marketplace?status=courses" },
               { label: "Orders", href: "/admin/marketplace/orders" },
               { label: "Product reviews", href: "/admin/marketplace/reviews", badge: badges.productReviews },
+              { label: "Seller rewards", href: "/admin/marketplace/rewards" },
             ],
           },
           { label: "Communities", href: "/admin/communities", icon: UsersRound, area: "communities" },

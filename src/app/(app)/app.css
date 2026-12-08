@@ -3763,3 +3763,13 @@ button.et-pl-box:hover{border-color:var(--accent)}
 .et-xp-cta{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:auto;height:46px;border-radius:8px;background:#0b0d12;color:#fff;font-size:15.5px;font-weight:600}
 .et-xp-cta s{font-size:13px;font-weight:400;color:#9aa1ad}
 .et-xp-card:hover .et-xp-cta{background:#2f80ff}
+.et-mkt-filter{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.et-mkt-filter .et-chip{display:inline-flex;align-items:center}
+.et-sb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.et-sb{border:1px solid var(--a-border);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:4px;background:var(--a-panel-2)}
+.et-sb.is-locked{opacity:.5}
+.et-sb b{font-size:13.5px}
+.et-sb small{color:var(--a-muted);font-size:12px}
+.et-sb-reward{display:flex;flex-direction:column;gap:8px;border:1px solid var(--a-border);border-radius:12px;padding:14px;margin-top:12px}
+.et-sb-reward form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.et-sb-reward form .et-sb-wide{grid-column:1/-1}
