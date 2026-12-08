@@ -1,5 +1,6 @@
 "use server";
-import { refresh } from "next/cache";
+import { refresh, updateTag } from "next/cache";
+import { PLATFORM_TAG } from "@/lib/platform";
 import { audit, requireAdmin } from "@/lib/admin";
 import { deleteObject, keyFromUrl } from "@/lib/r2";
 import type { FormState } from "@/app/(app)/teach/actions";
@@ -59,6 +60,7 @@ export async function savePlatformSettings(_prev: FormState, fd: FormData): Prom
     .eq("id", true);
   if (error) return { error: "Could not save settings." };
   await audit(admin.id, "settings.update", undefined, { commission_percent: commission, author_link_commission_percent: authorCommission, referral_percent: referralPercent, referral_friend_percent: friendPercent });
+  updateTag(PLATFORM_TAG);
   refresh();
   return { ok: "Platform settings saved. Commission changes apply to future sales only." };
 }
@@ -70,6 +72,7 @@ export async function saveAdminProfile(_prev: FormState, fd: FormData): Promise<
   // The photo saves on its own from the crop modal (saveAvatar), so this only touches the name.
   const { error } = await db.from("profiles").update({ full_name: name }).eq("id", admin.id);
   if (error) return { error: "Could not save your profile." };
+  updateTag(PLATFORM_TAG);
   refresh();
   return { ok: "Profile saved." };
 }
@@ -89,6 +92,7 @@ export async function saveHeroBackground(_prev: FormState, fd: FormData): Promis
   // Remove the replaced image from R2 so old uploads don't pile up.
   if (before?.hero_bg_url && before.hero_bg_url !== url) await deleteObject(keyFromUrl(before.hero_bg_url));
   await audit(admin.id, "settings.hero_background", undefined, { hero_bg_url: url || null });
+  updateTag(PLATFORM_TAG);
   refresh();
   return { ok: url ? "Banner background updated for all learners." : "Banner reset to the default background." };
 }
@@ -116,6 +120,7 @@ export async function saveLearningSettings(_prev: FormState, fd: FormData): Prom
     .eq("id", true);
   if (error) return { error: "Could not save learning settings." };
   await audit(admin.id, "settings.learning", undefined, { tutor_applications_open: fd.get("tutor_applications_open") === "on" });
+  updateTag(PLATFORM_TAG);
   refresh();
   return { ok: "Learning settings saved." };
 }
@@ -135,6 +140,7 @@ export async function saveAnnouncement(_prev: FormState, fd: FormData): Promise<
     .eq("id", true);
   if (error) return { error: "Could not save the announcement." };
   await audit(admin.id, "settings.announcement", undefined, { active, text });
+  updateTag(PLATFORM_TAG);
   refresh();
   return { ok: active ? "Announcement is live on learners' dashboards." : "Announcement saved (hidden)." };
 }
