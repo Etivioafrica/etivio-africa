@@ -120,3 +120,32 @@ describe("saveProduct: type and details", () => {
     expect(db.argsOf("products", "insert")[0][0]).toMatchObject({ status: "published", product_type: "workbook" });
   });
 });
+
+describe("saveProduct: pay what you want", () => {
+  const run = async (over: Partial<ProductInput>) => {
+    const db = created();
+    admin.mockReturnValue(db as never);
+    const res = await saveProduct(ME, input(over));
+    return { res, db };
+  };
+
+  it("saves the minimum as the price, plus the suggested price", async () => {
+    const { res, db } = await run({ payWhatYouWant: true, priceNaira: "500", suggestedNaira: "2000" });
+    expect(res.error).toBeUndefined();
+    expect(db.argsOf("products", "insert")[0][0]).toMatchObject({ pay_what_you_want: true, price_minor: 50_000, suggested_minor: 200_000 });
+  });
+  it("leaves it off by default and clears the suggestion", async () => {
+    const { db } = await run({ suggestedNaira: "2000" });
+    expect(db.argsOf("products", "insert")[0][0]).toMatchObject({ pay_what_you_want: false, suggested_minor: null });
+  });
+  it("refuses a free minimum", async () => expect((await run({ payWhatYouWant: true, priceNaira: "0" })).res.error).toMatch(/at least ₦100/));
+  it("refuses a suggestion below the minimum", async () => expect((await run({ payWhatYouWant: true, priceNaira: "500", suggestedNaira: "100" })).res.error).toMatch(/below the minimum/));
+  it("drops the 'was' price, which means nothing when the buyer names the price", async () => {
+    const { db } = await run({ payWhatYouWant: true, priceNaira: "500", compareAtNaira: "900" });
+    expect(db.argsOf("products", "insert")[0][0]).toMatchObject({ compare_at_minor: null });
+  });
+  it("refuses a bundle", async () => {
+    const { res } = await run({ kind: "bundle", productType: "bundle", payWhatYouWant: true, priceNaira: "500", bundle: [{ type: "product", id: "a" }, { type: "product", id: "b" }] });
+    expect(res.error).toMatch(/bundle/);
+  });
+});

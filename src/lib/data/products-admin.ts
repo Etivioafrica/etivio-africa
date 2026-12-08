@@ -1,4 +1,5 @@
 import "server-only";
+import { checkPwyw } from "@/lib/pricing";
 import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { emailProductSubmitted } from "@/lib/email/notify";
@@ -27,6 +28,9 @@ export type ProductInput = {
   gallery: string[];
   priceNaira: string;
   compareAtNaira: string;
+  // The price is then the minimum, and the buyer chooses what to pay at or above it.
+  payWhatYouWant: boolean;
+  suggestedNaira: string;
   categoryId: string;
   formats: string;
   tags: string;
@@ -67,7 +71,10 @@ export async function saveProduct(actor: Actor, input: ProductInput): Promise<Re
   const limit = checkDownloadLimit(input.downloadLimit);
   if (limit.error) return { error: limit.error };
   const price = nairaToMinor(input.priceNaira || "0");
-  const compareAt = input.compareAtNaira.trim() ? nairaToMinor(input.compareAtNaira) : null;
+  const pwyw = checkPwyw({ enabled: !!input.payWhatYouWant, kind, priceMinor: price, suggested: String(input.suggestedNaira ?? "") });
+  if (pwyw.error) return { error: pwyw.error };
+  // A "was" price means nothing when the buyer names the price.
+  const compareAt = !input.payWhatYouWant && input.compareAtNaira.trim() ? nairaToMinor(input.compareAtNaira) : null;
   if (price > 0 && price < 10000) return { error: "Paid items need a price of at least ₦100." };
   if (compareAt !== null && compareAt <= price) return { error: "The \"was\" price must be higher than the price." };
   const gallery = input.gallery.filter(isR2).slice(0, 12);
@@ -129,6 +136,8 @@ export async function saveProduct(actor: Actor, input: ProductInput): Promise<Re
     // A new date means buyers are told again when it arrives.
     ...(release.releaseAt !== (before?.release_at ?? null) ? { release_notified_at: null } : {}),
     price_minor: price,
+    pay_what_you_want: !!input.payWhatYouWant,
+    suggested_minor: pwyw.suggestedMinor,
     compare_at_minor: compareAt,
     category_id: cat?.id ?? null,
     formats: list(input.formats, 8),

@@ -15,8 +15,8 @@ export async function GET(request: NextRequest) {
   if (!old) return to("/cart");
   if (old.status === "success") return to(`/checkout/complete?order=${old.reference}`);
 
-  const { data: rows } = await db.from("payments").select("course_id, product_id").eq("order_id", old.id);
-  const refs: CartRef[] = (rows ?? []).map((r) => (r.course_id ? { type: "course" as const, id: r.course_id } : { type: "product" as const, id: r.product_id! }));
+  const { data: rows } = await db.from("payments").select("course_id, product_id, amount_minor, discount_minor").eq("order_id", old.id);
+  const refs: CartRef[] = (rows ?? []).map((r) => (r.course_id ? { type: "course" as const, id: r.course_id } : { type: "product" as const, id: r.product_id!, amountMinor: r.amount_minor + r.discount_minor }));
   const items = (await priceItems(refs, old.user_id ?? (await accountIdByEmail(old.email)))).filter((i) => !i.problem);
   if (!items.length) return to("/explore?payment=nothing-left");
 
