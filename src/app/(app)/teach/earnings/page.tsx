@@ -21,7 +21,7 @@ export default async function Earnings() {
   // Sales of their own courses and products. Product tables aren't readable by tutors directly, so this goes through
   // the server, filtered to this tutor.
   const db = createAdminClient();
-  const [{ data: sales }, { data: payouts }, { data: settings }, { data: available }, { data: account }] = await Promise.all([
+  const [{ data: sales }, { data: payouts }, { data: settings }, { data: available }, { data: account }, { data: held }, { data: nextAt }] = await Promise.all([
     createAdminClient()
       .from("payments")
       .select("id, amount_minor, instructor_share_minor, currency, status, paid_at, created_at, coach_booking_id, sale_source, course:courses(title), product:products(title, kind)")
@@ -29,10 +29,13 @@ export default async function Earnings() {
       .order("created_at", { ascending: false })
       .limit(100),
     supabase.from("payouts").select("id, amount_minor, status, reference, paid_at, created_at").eq("instructor_id", user.id).order("created_at", { ascending: false }),
-    supabase.from("platform_settings").select("commission_percent, author_link_commission_percent").single(),
+    supabase.from("platform_settings").select("commission_percent, author_link_commission_percent, book_commission_percent, book_link_commission_percent").single(),
     db.rpc("payout_available", { p_user: user.id }),
     db.from("payout_accounts").select("bank_name, account_number, verified_at").eq("user_id", user.id).maybeSingle(),
+    db.rpc("payout_held", { p_user: user.id }),
+    db.rpc("next_withdrawal_at", { p_user: user.id }),
   ]);
+  const heldMinor = Math.max(0, Number(held ?? 0));
   const availableMinor = Math.max(0, Number(available ?? 0));
   const canWithdraw = await featureOn("withdrawals");
 
@@ -42,13 +45,16 @@ export default async function Earnings() {
   const scheduled = (payouts ?? []).filter((p) => p.status === "pending").reduce((n, p) => n + p.amount_minor, 0);
   const share = 100 - Number(settings?.commission_percent ?? 50);
   const linkShare = 100 - Number(settings?.author_link_commission_percent ?? 20);
+  const bookShare = 100 - Number(settings?.book_commission_percent ?? 20);
+  const bookLinkShare = 100 - Number(settings?.book_link_commission_percent ?? 10);
   const viaLink = ok.filter((s) => s.sale_source === "author_link");
 
   return (
     <div className="et-page">
-      <PageHead title="Earnings" sub={`You keep ${linkShare}% of sales through your own share link and ${share}% of sales Etivio brings in. Copy your link from any course in Courses.`} />
+      <PageHead title="Earnings" sub={`You keep ${linkShare}% of sales through your own share link and ${share}% of sales Etivio brings in. Copy your link from any course in Courses. For books you keep ${bookShare}%, or ${bookLinkShare}% through your own link.`} />
       <div className="et-stats">
         <Stat label="Available to withdraw" value={compactMoney(availableMinor)} icon={HandCoins} hint="Group buys still filling and sessions not yet held aren't counted yet" />
+        <Stat label="Held" value={compactMoney(heldMinor)} icon={Clock} hint="Product sales are held 7 days (and pre-orders until they are delivered), then move to available" />
         <Stat label="Total earned" value={compactMoney(earned)} icon={Wallet} />
         <Stat label="Waiting to be paid" value={compactMoney(scheduled)} icon={Clock} />
         <Stat label="Paid to you" value={compactMoney(paid)} icon={Banknote} />
@@ -57,7 +63,7 @@ export default async function Earnings() {
       {canWithdraw && (
       <section className="et-card et-card-pad et-wd-card">
         {account?.verified_at ? (
-          <WithdrawForm availableMinor={availableMinor} minMinor={MIN_WITHDRAWAL_MINOR} bank={`${account.bank_name} (••••${account.account_number.slice(-4)})`} />
+          <WithdrawForm availableMinor={availableMinor} minMinor={MIN_WITHDRAWAL_MINOR} bank={`${account.bank_name} (••••${account.account_number.slice(-4)})`} nextAt={nextAt ? String(nextAt) : null} />
         ) : (
           <div className="et-wd-setup">
             <b>Add your bank account to withdraw</b>

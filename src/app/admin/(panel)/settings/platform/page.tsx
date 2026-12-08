@@ -27,6 +27,10 @@ export default async function PlatformSettings() {
           <dd>{Number(s?.commission_percent ?? 50)}%</dd>
           <dt>Commission, author link sales</dt>
           <dd>{Number(s?.author_link_commission_percent ?? 20)}%</dd>
+          <dt>Commission, books</dt>
+          <dd>{Number(s?.book_commission_percent ?? 20)}%</dd>
+          <dt>Commission, book author link sales</dt>
+          <dd>{Number(s?.book_link_commission_percent ?? 10)}%</dd>
           <dt>Support email</dt>
           <dd>{s?.support_email || "Not set"}</dd>
           <dt>WhatsApp</dt>
@@ -52,6 +56,16 @@ export default async function PlatformSettings() {
               <label htmlFor="author_link_commission_percent">Commission on author link sales (%)</label>
               <input id="author_link_commission_percent" name="author_link_commission_percent" type="number" min={0} max={100} step="0.5" defaultValue={Number(s?.author_link_commission_percent ?? 20)} />
               <small>Etivio&apos;s share when the buyer came through the author&apos;s own share link (within 30 days).</small>
+            </div>
+            <div className="et-field">
+              <label htmlFor="book_commission_percent">Commission on book sales (%)</label>
+              <input id="book_commission_percent" name="book_commission_percent" type="number" min={0} max={100} step="0.5" defaultValue={Number(s?.book_commission_percent ?? 20)} />
+              <small>Etivio&apos;s share of a normal bookstore sale. Courses and other products use the rates above.</small>
+            </div>
+            <div className="et-field">
+              <label htmlFor="book_link_commission_percent">Commission on book author link sales (%)</label>
+              <input id="book_link_commission_percent" name="book_link_commission_percent" type="number" min={0} max={100} step="0.5" defaultValue={Number(s?.book_link_commission_percent ?? 10)} />
+              <small>Etivio&apos;s share of a book sold through the author&apos;s own link.</small>
             </div>
           </div>
           <small className="et-muted">Changes apply to future sales only.</small>

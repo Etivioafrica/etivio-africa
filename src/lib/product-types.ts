@@ -73,6 +73,9 @@ export const isProductType = (v: unknown): v is ProductTypeId => typeof v === "s
 // Buyers can't judge these types without seeing them.
 export const needsPreview = (type: string | null | undefined) => isProductType(type) && "previewRequired" in PRODUCT_TYPES[type];
 
+// Books and guides are the bookstore: authors there get the book rates. Listings from before types existed count by kind.
+export const isBook = (kind: string | null | undefined, productType: string | null | undefined) => (isProductType(productType) ? PRODUCT_TYPES[productType].group === "books" : kind === "ebook");
+
 export const typesInGroup = (group: ProductGroupId) => (Object.keys(PRODUCT_TYPES) as ProductTypeId[]).filter((t) => PRODUCT_TYPES[t].group === group);
 
 // What to call a product: its type, or its broader kind for products listed before types existed.

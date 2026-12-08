@@ -3190,6 +3190,8 @@ export type Database = {
           updated_at: string
           updated_by: string | null
           author_link_commission_percent: number
+          book_commission_percent: number
+          book_link_commission_percent: number
         }
         Insert: {
           announcement_active?: boolean
@@ -3216,6 +3218,8 @@ export type Database = {
           updated_at?: string
           updated_by?: string | null
           author_link_commission_percent?: number
+          book_commission_percent?: number
+          book_link_commission_percent?: number
         }
         Update: {
           announcement_active?: boolean
@@ -3242,6 +3246,8 @@ export type Database = {
           updated_at?: string
           updated_by?: string | null
           author_link_commission_percent?: number
+          book_commission_percent?: number
+          book_link_commission_percent?: number
         }
         Relationships: [
           {
@@ -4412,6 +4418,14 @@ export type Database = {
       owns_course: {
         Args: { p_course_id: string }
         Returns: boolean
+      }
+      payout_held: {
+        Args: { p_user: string }
+        Returns: number
+      }
+      next_withdrawal_at: {
+        Args: { p_user: string }
+        Returns: string
       }
       payout_available: {
         Args: { p_user: string }

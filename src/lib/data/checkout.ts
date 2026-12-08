@@ -16,6 +16,7 @@ import { accountForGuest, maskEmail } from "./guest";
 import { initializeTransaction, type PaystackAuthorization, type VerifiedTransaction } from "@/lib/paystack";
 import { siteUrl } from "@/lib/email/site";
 import { isUpcoming } from "@/lib/preorder";
+import { isBook } from "@/lib/product-types";
 
 // Cart checkout. The buyer's items become one order with one Paystack payment; each item is also a row in payments
 // (with its own commission split). Nothing is granted until Paystack itself confirms the charge (callback or
@@ -91,11 +92,16 @@ async function splits(items: PricedItem[], buyerId: string | null, useLinks = tr
   const db = createAdminClient();
   const sellers = [...new Set(items.map((i) => i.sellerId).filter(Boolean))];
   const linkCodes = useLinks ? await authorLinkCodes() : [];
-  const [{ data: roles }, { data: settings }, { data: codes }] = await Promise.all([
+  const productIds = items.filter((i) => i.type === "product").map((i) => i.id);
+  const [{ data: roles }, { data: settings }, { data: codes }, { data: kinds }] = await Promise.all([
     sellers.length ? db.from("user_roles").select("user_id, role").in("user_id", sellers) : Promise.resolve({ data: [] }),
-    db.from("platform_settings").select("commission_percent, author_link_commission_percent").maybeSingle(),
+    db.from("platform_settings").select("commission_percent, author_link_commission_percent, book_commission_percent, book_link_commission_percent").maybeSingle(),
     sellers.length && linkCodes.length ? db.from("profiles").select("id, referral_code").in("id", sellers).in("referral_code", linkCodes) : Promise.resolve({ data: [] }),
+    productIds.length ? db.from("products").select("id, kind, product_type").in("id", productIds) : Promise.resolve({ data: [] }),
   ]);
+  const bookIds = new Set((kinds ?? []).filter((k) => isBook(k.kind, k.product_type)).map((k) => k.id));
+  const bookRate = Number(settings?.book_commission_percent ?? 20);
+  const bookLinkRate = Number(settings?.book_link_commission_percent ?? 10);
   const etivioRate = Number(settings?.commission_percent ?? 50);
   const authorRate = Number(settings?.author_link_commission_percent ?? 20);
   const linked = new Set((codes ?? []).map((c) => c.id));
@@ -103,7 +109,9 @@ async function splits(items: PricedItem[], buyerId: string | null, useLinks = tr
     const theirRoles = (roles ?? []).filter((r) => r.user_id === item.sellerId).map((r) => r.role);
     if (isStaff(theirRoles)) return { instructorId: null, share: 0, fee: item.priceMinor, source: "etivio" as const };
     const viaAuthor = linked.has(item.sellerId) && item.sellerId !== buyerId;
-    const commission = viaAuthor ? authorRate : etivioRate;
+    // Author-submitted books have their own rates; everything else keeps the course and product rates.
+    const isBookSale = item.type === "product" && bookIds.has(item.id);
+    const commission = isBookSale ? (viaAuthor ? bookLinkRate : bookRate) : viaAuthor ? authorRate : etivioRate;
     const share = Math.floor((item.priceMinor * (100 - commission)) / 100);
     return { instructorId: item.sellerId, share, fee: item.priceMinor - share, source: viaAuthor ? ("author_link" as const) : ("etivio" as const) };
   });
