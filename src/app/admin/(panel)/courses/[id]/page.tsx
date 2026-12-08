@@ -358,7 +358,7 @@ async function CourseEditor({ params, searchParams }: Props) {
             </div>
           </section>
           <section className="et-card et-card-pad" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-            <span style={{ fontSize: 13, color: "var(--a-muted)" }}>{students?.length ? "Courses with students can only be archived." : "Delete this course and its files."}</span>
+            <span style={{ fontSize: 13, color: "var(--a-muted)" }}>{students?.length ? "Courses with students can only be archived." : "Move this course to the trash. You can restore it from Courses, Trash, and its images are kept."}</span>
             {!students?.length && (
               <form action={adminDeleteCourse}>
                 <input type="hidden" name="id" value={course.id} />

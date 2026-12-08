@@ -1905,6 +1905,9 @@ export type Database = {
       }
       courses: {
         Row: {
+          deleted_at: string | null
+          deleted_by: string | null
+          trashed_status: Database["public"]["Enums"]["course_status"] | null
           access_days: number | null
           category: string | null
           category_id: string | null
@@ -1936,6 +1939,9 @@ export type Database = {
           created_by: string | null
         }
         Insert: {
+          deleted_at?: string | null
+          deleted_by?: string | null
+          trashed_status?: Database["public"]["Enums"]["course_status"] | null
           access_days?: number | null
           category?: string | null
           category_id?: string | null
@@ -1967,6 +1973,9 @@ export type Database = {
           created_by?: string | null
         }
         Update: {
+          deleted_at?: string | null
+          deleted_by?: string | null
+          trashed_status?: Database["public"]["Enums"]["course_status"] | null
           access_days?: number | null
           category?: string | null
           category_id?: string | null
@@ -2003,6 +2012,13 @@ export type Database = {
             columns: ["category_id"]
             isOneToOne: false
             referencedRelation: "course_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "courses_deleted_by_fkey"
+            columns: ["deleted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {

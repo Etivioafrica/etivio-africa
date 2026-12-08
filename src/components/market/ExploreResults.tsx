@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { MarketCard } from "@/components/market/MarketCard";
+import { ExploreCard } from "@/components/market/ExploreCard";
 import { ITEM_TYPES, type ExploreItem, type ItemType } from "@/lib/marketplace";
 import { SortSelect } from "./ExploreFilters";
 
@@ -37,10 +38,28 @@ function applyFilters(items: ExploreItem[], s: ExploreSearch) {
 
 // The filter sidebar (type, level), result count, sort and grid. Shared by /explore and the in-app /learn/explore;
 // `base` keeps every link on the page it's shown on, `controls` sits beside Sort.
-export function ExploreResults({ items, s, base, controls }: { items: ExploreItem[]; s: ExploreSearch; base: string; controls?: ReactNode }) {
+// `v2`: the public /explore look (plain sidebar with price, white cards).
+export function ExploreResults({ items, s, base, controls, v2 = false }: { items: ExploreItem[]; s: ExploreSearch; base: string; controls?: ReactNode; v2?: boolean }) {
   const shown = applyFilters(items, s);
   const filtered = !!(s.q || s.type || s.level || s.category || s.price);
   // Ticks or unticks one value in a comma-separated filter, keeping everything else in the URL.
+  const priceHref = (value: string) => {
+    const p = new URLSearchParams(Object.entries({ ...s, price: s.price === value ? "" : value }).filter(([, v]) => v) as [string, string][]);
+    return `${base}${p.size ? `?${p}` : ""}`;
+  };
+  const priceBox = (value: "free" | "paid", label: string) => {
+    const on = s.price === value;
+    return (
+      <li key={value}>
+        <Link href={priceHref(value)} rel="nofollow" className={`et-mk-check${on ? " is-on" : ""}`} role="checkbox" aria-checked={on} scroll={false}>
+          <span>{on && <Check size={12} strokeWidth={3} />}</span>
+          {label}
+          <small>{items.filter((i) => (value === "free" ? i.priceMinor === 0 : i.priceMinor > 0)).length}</small>
+        </Link>
+      </li>
+    );
+  };
+  const levelCount = (l: string) => items.filter((i) => i.level === l).length;
   const toggle = (key: "type" | "level", value: string) => {
     const current = list(s[key]);
     const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
@@ -62,6 +81,29 @@ export function ExploreResults({ items, s, base, controls }: { items: ExploreIte
 
   return (
     <div className="et-mk-layout">
+      {v2 ? (
+        <aside className="et-mk-side et-xp-side">
+          <details className="et-mk-side-filters" open>
+            <summary>Filters</summary>
+            <div className="et-xp-side-head">
+              <h4>Type</h4>
+              {filtered && (
+                <Link href={base} className="et-xp-clear" scroll={false}>
+                  Clear all
+                </Link>
+              )}
+            </div>
+            <ul>{TYPES.map((t) => box("type", t, ITEM_TYPES[t].plural, items.filter((i) => i.type === t).length))}</ul>
+            <h4>Price</h4>
+            <ul>
+              {priceBox("free", "Free")}
+              {priceBox("paid", "Paid")}
+            </ul>
+            <h4>Level</h4>
+            <ul>{LEVELS.map((l) => box("level", l, l.charAt(0).toUpperCase() + l.slice(1), levelCount(l)))}</ul>
+          </details>
+        </aside>
+      ) : (
       <aside className="et-mk-side">
         <details className="et-mk-side-filters" open>
           <summary>Filters</summary>
@@ -76,11 +118,12 @@ export function ExploreResults({ items, s, base, controls }: { items: ExploreIte
           )}
         </details>
       </aside>
+      )}
 
       <div className="et-mk-main">
         <div className="et-mk-head">
           <div className="et-mk-title">
-            <h1>{s.q ? `Results for "${s.q}"` : "Explore Etivio"}</h1>
+            {v2 ? <h2>{s.q ? `Results for "${s.q}"` : "Recommended for you"}</h2> : <h1>{s.q ? `Results for "${s.q}"` : "Explore Etivio"}</h1>}
             <p>
               {shown.length} {shown.length === 1 ? "result" : "results"}
               {filtered ? " with your filters" : " across courses, templates, e-books and more"}
@@ -92,10 +135,8 @@ export function ExploreResults({ items, s, base, controls }: { items: ExploreIte
           </div>
         </div>
         {shown.length ? (
-          <div className="et-mk-grid">
-            {shown.map((i) => (
-              <MarketCard key={`${i.type}-${i.id}`} item={i} inApp={base.startsWith("/learn/")} />
-            ))}
+          <div className={v2 ? "et-mk-grid et-xp-grid" : "et-mk-grid"}>
+            {shown.map((i) => (v2 ? <ExploreCard key={`${i.type}-${i.id}`} item={i} /> : <MarketCard key={`${i.type}-${i.id}`} item={i} inApp={base.startsWith("/learn/")} />))}
           </div>
         ) : (
           <div className="et-mk-empty">

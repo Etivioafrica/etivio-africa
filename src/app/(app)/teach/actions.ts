@@ -1,4 +1,5 @@
 "use server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { COURSE_TITLE_MAX } from "@/lib/field-limits";
 import { redirect } from "next/navigation";
 import { parseSkills } from "@/lib/skills";
@@ -134,9 +135,13 @@ export async function setCourseStatus(fd: FormData) {
   refresh();
 }
 
+// Authors delete their own drafts: the course goes to Etivio's trash (Admin > Courses > Trash), where staff can restore it.
 export async function deleteCourse(fd: FormData) {
-  const { supabase, userId } = await requireUserId();
-  await supabase.from("courses").delete().eq("id", str(fd, "id")).eq("instructor_id", userId);
+  const { userId } = await requireUserId();
+  const db = createAdminClient();
+  const id = str(fd, "id");
+  const { data: c } = await db.from("courses").select("status").eq("id", id).eq("instructor_id", userId).is("deleted_at", null).maybeSingle();
+  if (c?.status === "draft") await db.from("courses").update({ status: "archived", trashed_status: "draft", deleted_at: new Date().toISOString(), deleted_by: userId }).eq("id", id);
   redirect("/teach/courses");
 }
 
