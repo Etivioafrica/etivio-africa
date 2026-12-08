@@ -824,6 +824,180 @@ export type Database = {
           },
         ]
       }
+      campus_team_links: {
+        Row: {
+          added_by: string | null
+          created_at: string
+          id: string
+          team_id: string
+          title: string
+          url: string
+        }
+        Insert: {
+          added_by?: string | null
+          created_at?: string
+          id?: string
+          team_id: string
+          title: string
+          url: string
+        }
+        Update: {
+          added_by?: string | null
+          created_at?: string
+          id?: string
+          team_id?: string
+          title?: string
+          url?: string
+        }
+        Relationships: []
+      }
+      campus_team_members: {
+        Row: {
+          created_at: string
+          joined_at: string | null
+          message: string
+          role: string
+          status: string
+          team_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          joined_at?: string | null
+          message?: string
+          role?: string
+          status?: string
+          team_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          joined_at?: string | null
+          message?: string
+          role?: string
+          status?: string
+          team_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      campus_team_posts: {
+        Row: {
+          author_id: string
+          body: string
+          created_at: string
+          hidden: boolean
+          id: string
+          team_id: string
+        }
+        Insert: {
+          author_id: string
+          body: string
+          created_at?: string
+          hidden?: boolean
+          id?: string
+          team_id: string
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          created_at?: string
+          hidden?: boolean
+          id?: string
+          team_id?: string
+        }
+        Relationships: []
+      }
+      campus_team_tasks: {
+        Row: {
+          assignee_id: string | null
+          created_at: string
+          created_by: string | null
+          done: boolean
+          done_at: string | null
+          done_by: string | null
+          id: string
+          team_id: string
+          title: string
+        }
+        Insert: {
+          assignee_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          done?: boolean
+          done_at?: string | null
+          done_by?: string | null
+          id?: string
+          team_id: string
+          title: string
+        }
+        Update: {
+          assignee_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          done?: boolean
+          done_at?: string | null
+          done_by?: string | null
+          id?: string
+          team_id?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      campus_teams: {
+        Row: {
+          course_id: string | null
+          created_at: string
+          done_at: string | null
+          goal: string
+          hidden: boolean
+          id: string
+          kind: string
+          looking_for: string
+          max_members: number
+          owner_id: string
+          project_id: string | null
+          skills: string[]
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          course_id?: string | null
+          created_at?: string
+          done_at?: string | null
+          goal?: string
+          hidden?: boolean
+          id?: string
+          kind?: string
+          looking_for?: string
+          max_members?: number
+          owner_id: string
+          project_id?: string | null
+          skills?: string[]
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          course_id?: string | null
+          created_at?: string
+          done_at?: string | null
+          goal?: string
+          hidden?: boolean
+          id?: string
+          kind?: string
+          looking_for?: string
+          max_members?: number
+          owner_id?: string
+          project_id?: string | null
+          skills?: string[]
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       campus_posts: {
         Row: {
           author_id: string
