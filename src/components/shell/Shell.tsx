@@ -132,6 +132,8 @@ const adminNav = (roles: AppRole[], badges: Record<string, number>): Group[] =>
               { label: "Reviews", href: "/admin/courses/reviews", badge: badges.reviews },
               { label: "Price requests", href: "/admin/courses/price-requests" },
               { label: "Certificates", href: "/admin/courses/certificates" },
+              { label: "Trash", href: "/admin/courses/trash" },
+              { label: "Media", href: "/admin/media" },
             ],
           },
           {

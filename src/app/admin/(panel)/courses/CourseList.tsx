@@ -1,13 +1,13 @@
 "use client";
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { Archive, Eye, PenLine, Plus, Search, Send, Star, Undo2 } from "lucide-react";
+import { Archive, Eye, PenLine, Plus, Search, Send, Star, Trash2, Undo2 } from "lucide-react";
 import { Cover } from "@/components/dash/ui";
 import { useToast } from "@/components/dash/useToast";
 import { compactMoney } from "@/lib/format";
 import type { Category } from "@/components/dash/CategoryManager";
 import type { AdminCourse, CourseMetric } from "@/lib/data/courses-admin";
-import { setCourseFeatured, setCourseStatus } from "./actions";
+import { setCourseFeatured, setCourseStatus, trashCourses } from "./actions";
 import { Select } from "@/components/dash/Select";
 import { COURSE_STATUS_LABEL as LABEL, type CourseStatus } from "@/lib/course-status";
 import { confirmDialog } from "@/components/dash/dialogs";
@@ -20,6 +20,7 @@ export function CourseList({ courses, categories, metrics }: { courses: AdminCou
   const [search, setSearch] = useState("");
   const [toast, show] = useToast();
   const [pending, start] = useTransition();
+  const [picked, setPicked] = useState<Set<string>>(new Set());
 
   const counts = { all: courses.length, published: 0, pending: 0, rejected: 0, draft: 0, archived: 0 };
   for (const c of courses) counts[c.status]++;
@@ -32,6 +33,25 @@ export function CourseList({ courses, categories, metrics }: { courses: AdminCou
   const q = search.trim().toLowerCase();
   const shown = courses.filter((c) => (filter === "all" || c.status === filter) && inCat(c) && (!q || c.title.toLowerCase().includes(q) || (c.instructor ?? "").toLowerCase().includes(q)));
   const catName = (id: string | null) => categories.find((c) => c.id === id)?.name ?? null;
+
+  const shownIds = shown.map((c) => c.id);
+  const allPicked = shownIds.length > 0 && shownIds.every((id) => picked.has(id));
+  const toggle = (id: string) => setPicked((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const toggleAll = () => setPicked(allPicked ? new Set() : new Set(shownIds));
+  const trashPicked = async () => {
+    const ids = [...picked];
+    const ok = await confirmDialog({
+      title: `Move ${ids.length} ${ids.length === 1 ? "course" : "courses"} to the trash?`,
+      body: "They leave the catalog and every list. You can restore them from Trash. Courses with students are skipped. Images are never deleted.",
+      confirmLabel: "Move to trash",
+    });
+    if (!ok) return;
+    start(async () => {
+      const res = await trashCourses(ids);
+      show(res);
+      if (res.ok) setPicked(new Set());
+    });
+  };
 
   const run = (fn: () => Promise<{ ok?: string; error?: string }>) =>
     start(async () => {
@@ -46,9 +66,14 @@ export function CourseList({ courses, categories, metrics }: { courses: AdminCou
           <h1>Courses</h1>
           <p>Every course on Etivio, from every instructor.</p>
         </div>
-        <Link href="/admin/courses/new" className="et-btn et-btn-primary">
-          <Plus size={15} /> New course
-        </Link>
+        <span className="et-inline">
+          <Link href="/admin/courses/trash" className="et-btn et-btn-ghost">
+            <Trash2 size={15} /> Trash
+          </Link>
+          <Link href="/admin/courses/new" className="et-btn et-btn-primary">
+            <Plus size={15} /> New course
+          </Link>
+        </span>
       </div>
 
       <section className="et-card">
@@ -77,6 +102,18 @@ export function CourseList({ courses, categories, metrics }: { courses: AdminCou
           </div>
         </div>
 
+        {picked.size > 0 && (
+          <div className="et-bulk-bar">
+            <b>{picked.size} selected</b>
+            <button type="button" className="et-btn et-btn-ghost et-btn-sm" onClick={() => setPicked(new Set())} disabled={pending}>
+              Clear
+            </button>
+            <button type="button" className="et-btn et-btn-sm et-btn-danger" onClick={trashPicked} disabled={pending}>
+              <Trash2 size={14} /> {pending ? "Moving…" : "Move to trash"}
+            </button>
+          </div>
+        )}
+
         {shown.length === 0 ? (
           <p className="et-empty">{q ? `No courses matching "${search}".` : "No courses here yet."}</p>
         ) : (
@@ -84,6 +121,9 @@ export function CourseList({ courses, categories, metrics }: { courses: AdminCou
             <table className="et-table et-blog-table">
               <thead>
                 <tr>
+                  <th className="et-th-check">
+                    <input type="checkbox" checked={allPicked} onChange={toggleAll} aria-label="Select all courses shown" />
+                  </th>
                   <th>Course</th>
                   <th>Status</th>
                   <th className="et-th-right">Students</th>
@@ -98,7 +138,10 @@ export function CourseList({ courses, categories, metrics }: { courses: AdminCou
                   const m = metrics[c.id];
                   const rate = m?.students ? Math.round((m.completed / m.students) * 100) : null;
                   return (
-                    <tr key={c.id}>
+                    <tr key={c.id} className={picked.has(c.id) ? "is-picked" : undefined}>
+                      <td className="et-td-check">
+                        <input type="checkbox" checked={picked.has(c.id)} onChange={() => toggle(c.id)} aria-label={`Select ${c.title}`} />
+                      </td>
                       <td>
                         <Link href={`/admin/courses/${c.id}`} className="et-cell-main">
                           <Cover url={c.cover_url} small />
