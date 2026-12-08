@@ -24,8 +24,6 @@ export default function ExplorePage() {
           <Suspense fallback={<div className="et-xp-search" />}>
             <Bar />
           </Suspense>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="et-xp-burst" src="/home2/people-3.jpg" alt="" aria-hidden />
         </div>
       </section>
       <Suspense fallback={<div className="et-skel" style={{ height: 520 }} />}>
