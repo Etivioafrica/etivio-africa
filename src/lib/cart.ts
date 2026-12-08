@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 // The shopping cart lives in this browser (localStorage), so visitors can shop before signing in. It only holds
 // what's needed to show the cart; prices and availability are always re-checked on the server at checkout.
 
-export type CartItem = { type: "course" | "product"; id: string; slug: string; title: string; kind: string; priceMinor: number; currency: string; coverUrl: string | null };
+export type CartItem = { type: "course" | "product"; id: string; slug: string; title: string; kind: string; priceMinor: number; currency: string; coverUrl: string | null; amountMinor?: number };
 
 const KEY = "etivio-cart";
 const EVENT = "etivio-cart-change";
@@ -47,6 +47,9 @@ function subscribe(onChange: () => void) {
   };
 }
 
+// What the server needs to price the cart: which items, and the amount for pay-what-you-want ones.
+export const cartRefs = (items: CartItem[]) => items.map((i) => ({ type: i.type, id: i.id, ...(typeof i.amountMinor === "number" ? { amountMinor: i.amountMinor } : {}) }));
+
 export const cartKey = (i: { type: string; id: string }) => `${i.type}:${i.id}`;
 
 export function useCart() {
@@ -57,7 +60,10 @@ export function useCart() {
     has: (i: { type: string; id: string }) => items.some((x) => cartKey(x) === cartKey(i)),
     add: (item: CartItem) => {
       const now = read();
-      if (!now.some((x) => cartKey(x) === cartKey(item))) write([...now, item]);
+      const at = now.findIndex((x) => cartKey(x) === cartKey(item));
+      if (at < 0) write([...now, item]);
+      // Pay what you want: adding again with a new amount changes the amount.
+      else if (item.amountMinor !== undefined && now[at].amountMinor !== item.amountMinor) write(now.map((x, i) => (i === at ? { ...x, amountMinor: item.amountMinor } : x)));
     },
     remove: (key: string) => write(read().filter((x) => cartKey(x) !== key)),
     clear: () => write([]),

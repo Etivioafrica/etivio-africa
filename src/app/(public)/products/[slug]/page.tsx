@@ -103,7 +103,7 @@ function ProductView({ data }: { data: PublicProduct }) {
       Not available right now
     </span>
   ) : !free ? (
-    <AddToCart item={{ type: "product", id: p.id, slug: p.slug, title: p.title, kind: p.kind, priceMinor: p.priceMinor, currency: p.currency, coverUrl: p.coverUrl }} />
+    <AddToCart item={{ type: "product", id: p.id, slug: p.slug, title: p.title, kind: p.kind, priceMinor: p.priceMinor, currency: p.currency, coverUrl: p.coverUrl }} payWhatYouWant={p.payWhatYouWant ? { minMinor: p.priceMinor, suggestedMinor: p.suggestedMinor } : undefined} />
   ) : !signedIn ? (
     <Link href={`/signup?next=${encodeURIComponent(path)}`} className="et-btn et-btn-primary et-ud-cta">
       Sign up to get it free
@@ -193,9 +193,10 @@ function ProductView({ data }: { data: PublicProduct }) {
               </div>
               <div className="et-ud-card-body">
                 <p className="et-ud-price">
-                  {free ? "Free" : formatPrice(p.priceMinor, p.currency)}
+                  {free ? "Free" : p.payWhatYouWant ? `From ${formatPrice(p.priceMinor, p.currency)}` : formatPrice(p.priceMinor, p.currency)}
                   {p.compareAtMinor && p.compareAtMinor > p.priceMinor ? <s className="et-pd-was">{formatPrice(p.compareAtMinor, p.currency)}</s> : null}
                 </p>
+                {p.payWhatYouWant && !owned && <p className="et-muted" style={{ fontSize: 13, margin: "0 0 8px" }}>Pay what you want: choose your own price at or above the minimum.</p>}
                 {cta}
                 {upcoming && !owned && !stuck && <p className="et-muted" style={{ fontSize: 13, margin: "8px 0 0" }}>Pre-order: you pay now and can download from {showRelease(p.releaseAt!)}. We&apos;ll let you know when it&apos;s ready.</p>}
                 {signedIn && !owned && (

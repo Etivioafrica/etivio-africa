@@ -20,6 +20,8 @@ export function toFormValues(loaded: NonNullable<Awaited<ReturnType<typeof loadP
     gallery: p.gallery,
     priceNaira: naira(p.price_minor),
     compareAtNaira: naira(p.compare_at_minor),
+    payWhatYouWant: p.pay_what_you_want,
+    suggestedNaira: naira(p.suggested_minor),
     categoryId: p.category_id ?? "",
     formats: p.formats.join(", "),
     tags: p.tags.join(", "),

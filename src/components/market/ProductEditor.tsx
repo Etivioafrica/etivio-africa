@@ -8,7 +8,7 @@ import { CropUpload, type CropUploadHandle } from "@/components/dash/CropUpload"
 import { RichTextEditor } from "@/components/dash/RichTextEditor";
 import { Uploader } from "@/components/dash/Uploader";
 import { useToast } from "@/components/dash/useToast";
-import { formatBytes, formatPrice } from "@/lib/format";
+import { formatBytes, formatPrice, nairaToMinor } from "@/lib/format";
 import { ITEM_TYPES, type ProductKind } from "@/lib/marketplace";
 import { MAX_PREORDER_DAYS, lagosDate } from "@/lib/preorder";
 import { LEVELS, LIMITS, MAX_HIGHLIGHTS, PRODUCT_GROUPS, PRODUCT_TYPES, emptyDetails, isProductType, needsPreview, typesInGroup, type ProductGroupId, type ProductTypeId } from "@/lib/product-types";
@@ -50,7 +50,7 @@ export function ProductEditor({
   const [busy, start] = useTransition();
   const cover = useRef<CropUploadHandle>(null);
   const [f, setF] = useState<Omit<ProductInput, "intent">>(
-    initial ?? { kind: "ebook", productType: "", details: emptyDetails(), title: "", slug: "", summary: "", description: "", coverUrl: "", gallery: [], priceNaira: "", compareAtNaira: "", categoryId: "", formats: "", tags: "", featured: false, releaseDate: "", downloadLimit: "", files: [], bundle: [] },
+    initial ?? { kind: "ebook", productType: "", details: emptyDetails(), title: "", slug: "", summary: "", description: "", coverUrl: "", gallery: [], priceNaira: "", compareAtNaira: "", payWhatYouWant: false, suggestedNaira: "", categoryId: "", formats: "", tags: "", featured: false, releaseDate: "", downloadLimit: "", files: [], bundle: [] },
   );
   const [group, setGroup] = useState<ProductGroupId>(isProductType(f.productType) ? PRODUCT_TYPES[f.productType].group : KIND_GROUP[f.kind]);
   const type = isProductType(f.productType) ? PRODUCT_TYPES[f.productType] : null;
@@ -394,14 +394,36 @@ export function ProductEditor({
             )}
             <div className="et-form-grid">
               <div className="et-field">
-                <label htmlFor="pe-price">Price (₦)</label>
-                <input id="pe-price" className="et-input" inputMode="decimal" value={f.priceNaira} onChange={(e) => set({ priceNaira: e.target.value })} placeholder="0 for free" />
+                <label htmlFor="pe-price">{f.payWhatYouWant ? "Minimum price (₦)" : "Price (₦)"}</label>
+                <input id="pe-price" className="et-input" inputMode="decimal" value={f.priceNaira} onChange={(e) => set({ priceNaira: e.target.value })} placeholder={f.payWhatYouWant ? "At least 100" : "0 for free"} />
+                {f.kind === "bundle" && bundleValue > 0 && (
+                  <small>
+                    {nairaToMinor(f.priceNaira || "0") > 0 && nairaToMinor(f.priceNaira) < bundleValue
+                      ? `Buyers save ${formatPrice(bundleValue - nairaToMinor(f.priceNaira))} (${Math.round((1 - nairaToMinor(f.priceNaira) / bundleValue) * 100)}%) compared with buying the items separately.`
+                      : `The items are worth ${formatPrice(bundleValue)} separately. Price the kit below that so buyers see a saving.`}
+                  </small>
+                )}
               </div>
               <div className="et-field">
                 <label htmlFor="pe-was">&quot;Was&quot; price (₦)</label>
                 <input id="pe-was" className="et-input" inputMode="decimal" value={f.compareAtNaira} onChange={(e) => set({ compareAtNaira: e.target.value })} placeholder="Optional" />
               </div>
             </div>
+            {f.kind !== "bundle" && (
+              <div className="et-field">
+                <label className="et-check">
+                  <input type="checkbox" checked={f.payWhatYouWant} onChange={(e) => set({ payWhatYouWant: e.target.checked, ...(e.target.checked ? { compareAtNaira: "" } : { suggestedNaira: "" }) })} />
+                  Let buyers choose the price
+                </label>
+                <small>The price above becomes the minimum. Buyers can pay that or more.</small>
+                {f.payWhatYouWant && (
+                  <>
+                    <label htmlFor="pe-suggested">Suggested price (₦)</label>
+                    <input id="pe-suggested" className="et-input" inputMode="decimal" value={f.suggestedNaira} onChange={(e) => set({ suggestedNaira: e.target.value })} placeholder="Optional, at or above the minimum" />
+                  </>
+                )}
+              </div>
+            )}
             <div className="et-field">
               <label htmlFor="pe-cat">Category</label>
               <Select id="pe-cat" className="et-select" value={f.categoryId} onChange={(e) => set({ categoryId: e.target.value })}>

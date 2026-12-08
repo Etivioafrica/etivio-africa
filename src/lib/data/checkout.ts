@@ -17,13 +17,16 @@ import { initializeTransaction, type PaystackAuthorization, type VerifiedTransac
 import { siteUrl } from "@/lib/email/site";
 import { isUpcoming } from "@/lib/preorder";
 import { isBook } from "@/lib/product-types";
+import { chooseAmount } from "@/lib/pricing";
 import { awardSellerBadges } from "./seller-badges";
 
 // Cart checkout. The buyer's items become one order with one Paystack payment; each item is also a row in payments
 // (with its own commission split). Nothing is granted until Paystack itself confirms the charge (callback or
 // webhook, whichever comes first) and the amount and currency match the order.
 
-export type CartRef = { type: "course" | "product"; id: string };
+// `amountMinor` is only used for pay-what-you-want products: what the buyer chose to pay. It is always checked again
+// against the product's minimum here, so a changed cart can't pay less.
+export type CartRef = { type: "course" | "product"; id: string; amountMinor?: number };
 export type PricedItem = CartRef & {
   slug: string;
   title: string;
@@ -49,13 +52,15 @@ export async function priceItems(refs: CartRef[], ownerId: string | null): Promi
   const clean = refs
     .filter((r) => (r.type === "course" || r.type === "product") && UUID.test(r.id))
     .filter((r) => !seen.has(`${r.type}:${r.id}`) && !!seen.add(`${r.type}:${r.id}`))
-    .slice(0, MAX_CART);
+    .slice(0, MAX_CART)
+    // Only the fields we know; anything else in the browser's copy is dropped.
+    .map((r): CartRef => ({ type: r.type, id: r.id, ...(typeof r.amountMinor === "number" ? { amountMinor: r.amountMinor } : {}) }));
   const courseIds = clean.filter((r) => r.type === "course").map((r) => r.id);
   const productIds = clean.filter((r) => r.type === "product").map((r) => r.id);
   const db = createAdminClient();
   const [{ data: courses }, { data: products }, { data: enrolled }, { data: owned }] = await Promise.all([
     courseIds.length ? db.from("courses").select("id, slug, title, price_minor, currency, status, cover_url, instructor_id").in("id", courseIds) : Promise.resolve({ data: [] }),
-    productIds.length ? db.from("products").select("id, slug, title, kind, price_minor, currency, status, cover_url, creator_id, release_at").in("id", productIds) : Promise.resolve({ data: [] }),
+    productIds.length ? db.from("products").select("id, slug, title, kind, price_minor, currency, status, cover_url, creator_id, release_at, pay_what_you_want, suggested_minor").in("id", productIds) : Promise.resolve({ data: [] }),
     ownerId && courseIds.length ? db.from("enrollments").select("course_id").eq("user_id", ownerId).in("course_id", courseIds).or(activeAccess()) : Promise.resolve({ data: [] }),
     ownerId && productIds.length ? db.from("product_access").select("product_id").eq("user_id", ownerId).in("product_id", productIds) : Promise.resolve({ data: [] }),
   ]);
@@ -75,7 +80,8 @@ export async function priceItems(refs: CartRef[], ownerId: string | null): Promi
       slug: row.slug,
       title: row.title,
       kind: p ? p.kind : "course",
-      priceMinor: row.price_minor,
+      // Pay what you want: the buyer's amount, never below the minimum (which is the stored price).
+      priceMinor: p?.pay_what_you_want ? chooseAmount({ minMinor: p.price_minor, suggestedMinor: p.suggested_minor, requested: r.amountMinor }) : row.price_minor,
       currency: row.currency,
       coverUrl: row.cover_url,
       sellerId: c ? c.instructor_id : p!.creator_id,
