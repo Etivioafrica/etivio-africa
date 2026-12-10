@@ -12,7 +12,7 @@ import { GUIDES, ROLE_WORD, STEPS, youtubeId, type OnboardRole, type StepKey } f
 import { finishOnboarding, keepPayout, saveOnboardingPayout, saveOnboardingProfile, signAgreement } from "./actions";
 import { SignaturePad } from "./SignaturePad";
 import { AgreementText } from "@/components/onboarding/AgreementText";
-import "./onboarding.css";
+
 
 // The wizard itself: the step rail and the current step. page.tsx works out who's signed in and which step to show.
 export function Wizard({ role, step, o, user }: { role: OnboardRole; step: StepKey | "done"; o: Onboarding | null; user: CurrentUser }) {
