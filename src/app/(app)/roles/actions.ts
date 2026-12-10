@@ -19,8 +19,12 @@ export async function applyForRole(_prev: FormState, fd: FormData): Promise<Form
   if (!CREATOR_ROLES.includes(role) || !LIVE_CREATOR_ROLES.includes(role)) return { error: "This role isn't open for applications yet." };
   if (user.roles.includes(role)) return { error: `You're already a ${ROLE_LABELS[role].toLowerCase()}.` };
   if (role === "tutor" && !(await getPlatformSettings()).tutorApplicationsOpen) return { error: "Tutor applications are closed right now. Please check back later." };
-  const message = String(fd.get("message") ?? "").trim().slice(0, 2000);
-  if (message.length < 20) return { error: "Tell us a little about what you want to teach (at least 20 characters)." };
+  // Auto-approve (Settings → Onboarding): no note needed, the role is granted now and they go straight into onboarding.
+  const db = createAdminClient();
+  const { data: s } = await db.from("platform_settings").select("auto_approve_creators").maybeSingle();
+  const instant = !!s?.auto_approve_creators && (role === "tutor" || role === "coach");
+  const message = String(fd.get("message") ?? "").trim().slice(0, 2000) || (instant ? "Started onboarding" : "");
+  if (message.length < (instant ? 1 : 20)) return { error: "Tell us a little about what you want to teach (at least 20 characters)." };
 
   const check = await moderate("profile", user.id, [message], `/admin/users/${user.id}`);
   if (check.error) return { error: check.error };
@@ -28,10 +32,7 @@ export async function applyForRole(_prev: FormState, fd: FormData): Promise<Form
   const { data: app, error } = await supabase.from("role_applications").insert({ user_id: user.id, role, message }).select("id").single();
   if (error) return { error: error.code === "23505" ? "Your application is already being reviewed." : "Could not send your application." };
 
-  // Auto-approve (Settings → Onboarding): the role is granted now and they go straight into onboarding.
-  const db = createAdminClient();
-  const { data: s } = await db.from("platform_settings").select("auto_approve_creators").maybeSingle();
-  if (s?.auto_approve_creators && (role === "tutor" || role === "coach")) {
+  if (instant) {
     await db.from("role_applications").update({ status: "approved", reviewed_at: new Date().toISOString(), review_note: "Approved automatically" }).eq("id", app.id);
     await db.from("user_roles").upsert({ user_id: user.id, role }, { onConflict: "user_id,role", ignoreDuplicates: true });
     await startOnboarding(user.id, role);
