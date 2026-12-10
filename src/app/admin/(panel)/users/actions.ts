@@ -11,6 +11,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { isOwnerEmail, isOwnerId, OWNER_ONLY, OWNER_PROTECTED } from "@/lib/owner";
 import { audit, requireAdmin } from "@/lib/admin";
 import { notifyStaffChange } from "@/lib/email/staff";
+import { startOnboarding } from "@/lib/data/onboarding";
 import { ROLE_LABELS, type AppRole } from "@/lib/roles";
 import type { Database } from "@/lib/database.types";
 import type { FormState } from "@/app/(app)/teach/actions";
@@ -56,6 +57,7 @@ export async function setUserRoles(_prev: FormState, fd: FormData): Promise<Form
     if (!actorIsOwner && (add.includes("super_admin") || remove.includes("super_admin"))) return { error: `${OWNER_ONLY} Giving or removing Super admin is limited to the owner.` };
 
     if (add.length) await db.from("user_roles").insert(add.map((role) => ({ user_id: target.id, role, granted_by: admin.id })));
+    for (const role of add) await startOnboarding(target.id, role);
     if (remove.length) await db.from("user_roles").delete().eq("user_id", target.id).in("role", remove);
     // Approving by hand also settles any open application for that role.
     if (add.length)
@@ -95,6 +97,7 @@ export async function toggleUserRole(id: string, role: AppRole, on: boolean, not
     if (on) {
       const { error } = await db.from("user_roles").upsert({ user_id: target.id, role, granted_by: admin.id }, { onConflict: "user_id,role", ignoreDuplicates: true });
       if (error) return { error: error.message };
+      await startOnboarding(target.id, role);
       await db
         .from("role_applications")
         .update({ status: "approved", reviewed_by: admin.id, reviewed_at: new Date().toISOString() })
@@ -260,7 +263,10 @@ export async function reviewApplication(fd: FormData) {
     .from("role_applications")
     .update({ status: approve ? "approved" : "rejected", reviewed_by: admin.id, reviewed_at: new Date().toISOString(), review_note: str(fd, "note") || null })
     .eq("id", id);
-  if (approve) await db.from("user_roles").upsert({ user_id: app.user_id, role: app.role, granted_by: admin.id }, { onConflict: "user_id,role", ignoreDuplicates: true });
+  if (approve) {
+    await db.from("user_roles").upsert({ user_id: app.user_id, role: app.role, granted_by: admin.id }, { onConflict: "user_id,role", ignoreDuplicates: true });
+    await startOnboarding(app.user_id, app.role);
+  }
   await audit(admin.id, `application.${approve ? "approve" : "reject"}`, { type: "user", id: app.user_id }, { role: app.role });
   const note = str(fd, "note") || null;
   after(() => emailApplicationDecision(app.user_id, app.role, approve, note));

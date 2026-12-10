@@ -12,6 +12,7 @@ export function AdminSettingsTabs({ showAppearance }: { showAppearance: boolean 
     ...(showAppearance
       ? [
           { href: "/admin/settings/learning", label: "Learning" },
+          { href: "/admin/settings/onboarding", label: "Onboarding" },
           { href: "/admin/settings/appearance", label: "Appearance" },
           { href: "/admin/settings/features", label: "Features" },
         ]

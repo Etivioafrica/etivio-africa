@@ -7,7 +7,7 @@ import { formatPrice } from "@/lib/format";
 import { everyone, recipient } from "./recipients";
 import { sendBatch, sendEmail, sentRecently, siteUrl, type Mail } from "./send";
 import { compose, fillStored, storedTemplate } from "./stored";
-import { announcementEmail, applicationEmail, courseApprovedEmail, courseChangesEmail, courseSubmittedEmail, productApprovedEmail, productChangesEmail, productSubmittedEmail, receiptEmail, guestAccessEmail, authorAccessEmail, priceDecisionEmail, checkoutReminderEmail, certificateEmail, enrolledEmail, reviewReplyEmail, supportReplyEmail,
+import { announcementEmail, applicationEmail, applicationReceivedEmail, courseApprovedEmail, courseChangesEmail, courseSubmittedEmail, productApprovedEmail, productChangesEmail, productSubmittedEmail, receiptEmail, guestAccessEmail, authorAccessEmail, priceDecisionEmail, checkoutReminderEmail, certificateEmail, enrolledEmail, reviewReplyEmail, supportReplyEmail,
   supportResolvedEmail, testEmail, welcomeEmail, adminMessageEmail } from "./templates";
 
 // Every email Etivio sends from the app. Callers run these inside after() so a slow mail API never delays a page.
@@ -107,8 +107,27 @@ export async function emailApplicationDecision(userId: string, role: string, app
   const r = await recipient(userId);
   if (!r) return;
   const kind = approved ? "application_approved" : "application_rejected";
-  const email = await compose(kind, { name: r.name, role: role.replace(/_/g, " "), note: note ?? "", teach_url: `${siteUrl()}/teach` }, () => applicationEmail({ name: r.name, role, approved, note }));
+  // Tutors and coaches go to onboarding first, so stored templates that use {teach_url} send them there too.
+  const next = approved && (role === "tutor" || role === "coach") ? `${siteUrl()}/onboarding/${role}` : `${siteUrl()}/teach`;
+  const email = await compose(kind, { name: r.name, role: role.replace(/_/g, " "), note: note ?? "", teach_url: next, onboarding_url: next }, () => applicationEmail({ name: r.name, role, approved, note }));
   await sendEmail({ to: r.email, userId, kind, ref: role, ...email });
+}
+
+// A new tutor or coach application: a bell notification and an email to every super admin, sent as soon as it arrives
+// so someone can approve it within minutes.
+export async function notifyApplicationReceived(userId: string, role: string, message: string) {
+  const db = createAdminClient();
+  const [{ data: p }, { data: staff }] = await Promise.all([db.from("profiles").select("full_name").eq("id", userId).maybeSingle(), db.from("user_roles").select("user_id").eq("role", "super_admin")]);
+  const ids = [...new Set((staff ?? []).map((s) => s.user_id))].filter((id) => id !== userId);
+  if (!ids.length) return;
+  const name = p?.full_name?.trim() || "Someone";
+  const url = `${siteUrl()}/admin/users/applications`;
+  await db.from("notifications").insert(ids.map((id) => ({ user_id: id, kind: "role_application", title: `New ${role} application`, body: `${name}: ${message}`.slice(0, 200), href: "/admin/users/applications" })));
+  const email = applicationReceivedEmail({ name, role, message, url });
+  for (const id of ids) {
+    const to = await recipient(id);
+    if (to) await sendEmail({ to: to.email, userId: to.userId, kind: "application_received", ref: userId, ...email });
+  }
 }
 
 // Emails every announcement that is live and hasn't been sent. The claim (setting emailed_at) happens first, so two

@@ -1,5 +1,6 @@
 "use server";
 import { redirect } from "next/navigation";
+import { onboardingBlock } from "@/lib/data/onboarding";
 import { parseSkills } from "@/lib/skills";
 import { COURSE_TITLE_MAX } from "@/lib/field-limits";
 import { refresh } from "next/cache";
@@ -434,6 +435,10 @@ export async function createCourseFull(input: NewCourseInput): Promise<Result> {
   // Tutors asking to publish are submitting for review (trusted tutors publish straight away).
   const goLive = input.publish && editor.trusted;
   const submit = input.publish && !editor.trusted;
+  if (!editor.staff && input.publish) {
+    const block = await onboardingBlock(editor.actorId, "tutor");
+    if (block) return { error: block };
+  }
   const title = input.title.trim();
   if (title.length < 3) return { error: "Give the course a title of at least 3 characters." };
   if (title.length > COURSE_TITLE_MAX) return { error: `The course title is ${title.length - COURSE_TITLE_MAX} characters over the ${COURSE_TITLE_MAX}-character limit. Please shorten it.` };
@@ -702,6 +707,10 @@ export async function updateCourseFull(courseId: string, input: EditCourseInput)
   const lessonCount = modules.reduce((n, m) => n + m.lessons.length, 0);
   const nextStatus = input.status === "keep" ? before.status : input.status;
   if (nextStatus === "published" && !lessonCount) return { error: "A published course needs at least one lesson." };
+  if (!editor.staff && nextStatus !== before.status && (nextStatus === "pending" || nextStatus === "published")) {
+    const block = await onboardingBlock(editor.actorId, "tutor");
+    if (block) return { error: block };
+  }
   const banned = await wordCheck(editor, input, modules);
   if (banned) return { error: banned };
 

@@ -2077,6 +2077,75 @@ export type Database = {
           },
         ]
       }
+      creator_onboarding: {
+        Row: {
+          user_id: string
+          role: Database["public"]["Enums"]["app_role"]
+          required: boolean
+          expertise: string[]
+          years_experience: number | null
+          qualifications: string | null
+          phone: string | null
+          profile_done_at: string | null
+          payout_done_at: string | null
+          signed_name: string | null
+          signature_key: string | null
+          agreement_version: number | null
+          agreement_text: string | null
+          signed_at: string | null
+          signed_ip: string | null
+          signed_ua: string | null
+          training_done_at: string | null
+          completed_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          user_id: string
+          role: Database["public"]["Enums"]["app_role"]
+          required?: boolean
+          expertise?: string[]
+          years_experience?: number | null
+          qualifications?: string | null
+          phone?: string | null
+          profile_done_at?: string | null
+          payout_done_at?: string | null
+          signed_name?: string | null
+          signature_key?: string | null
+          agreement_version?: number | null
+          agreement_text?: string | null
+          signed_at?: string | null
+          signed_ip?: string | null
+          signed_ua?: string | null
+          training_done_at?: string | null
+          completed_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          user_id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          required?: boolean
+          expertise?: string[]
+          years_experience?: number | null
+          qualifications?: string | null
+          phone?: string | null
+          profile_done_at?: string | null
+          payout_done_at?: string | null
+          signed_name?: string | null
+          signature_key?: string | null
+          agreement_version?: number | null
+          agreement_text?: string | null
+          signed_at?: string | null
+          signed_ip?: string | null
+          signed_ua?: string | null
+          training_done_at?: string | null
+          completed_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       courses: {
         Row: {
           deleted_at: string | null
@@ -3267,6 +3336,13 @@ export type Database = {
           support_email: string | null
           support_whatsapp: string | null
           tutor_applications_open: boolean
+          auto_approve_creators: boolean
+          tutor_agreement: string | null
+          tutor_agreement_version: number
+          coach_agreement: string | null
+          coach_agreement_version: number
+          tutor_onboarding_video: string | null
+          coach_onboarding_video: string | null
           updated_at: string
           updated_by: string | null
           author_link_commission_percent: number
@@ -3295,6 +3371,13 @@ export type Database = {
           support_email?: string | null
           support_whatsapp?: string | null
           tutor_applications_open?: boolean
+          auto_approve_creators?: boolean
+          tutor_agreement?: string | null
+          tutor_agreement_version?: number
+          coach_agreement?: string | null
+          coach_agreement_version?: number
+          tutor_onboarding_video?: string | null
+          coach_onboarding_video?: string | null
           updated_at?: string
           updated_by?: string | null
           author_link_commission_percent?: number
@@ -3323,6 +3406,13 @@ export type Database = {
           support_email?: string | null
           support_whatsapp?: string | null
           tutor_applications_open?: boolean
+          auto_approve_creators?: boolean
+          tutor_agreement?: string | null
+          tutor_agreement_version?: number
+          coach_agreement?: string | null
+          coach_agreement_version?: number
+          tutor_onboarding_video?: string | null
+          coach_onboarding_video?: string | null
           updated_at?: string
           updated_by?: string | null
           author_link_commission_percent?: number

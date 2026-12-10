@@ -2,6 +2,7 @@ import "server-only";
 import { checkPwyw } from "@/lib/pricing";
 import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { onboardingBlock } from "@/lib/data/onboarding";
 import { emailProductSubmitted } from "@/lib/email/notify";
 import { deleteObject, keyFromUrl, publicUrl } from "@/lib/r2";
 import { nairaToMinor, slugify } from "@/lib/format";
@@ -85,6 +86,10 @@ export async function saveProduct(actor: Actor, input: ProductInput): Promise<Re
   if (publishing && !input.coverUrl) return { error: "Add a cover image before publishing." };
   if (publishing && typeId && needsPreview(typeId) && !gallery.length) return { error: "Add at least one preview image so buyers can see what they are getting." };
   if (input.intent === "publish" && !actor.isAdmin) return { error: "Only admins can publish directly. Submit it for review instead." };
+  if (input.intent === "submit" && !actor.isAdmin) {
+    const block = await onboardingBlock(actor.id, "tutor");
+    if (block) return { error: block };
+  }
 
   const before = input.id ? (await db.from("products").select("id, kind, product_type, creator_id, slug, status, cover_url, gallery, published_at, release_at").eq("id", input.id).maybeSingle()).data : null;
   if (input.id && !before) return { error: "That product no longer exists." };
