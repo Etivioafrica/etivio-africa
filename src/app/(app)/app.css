@@ -3785,3 +3785,6 @@ button.et-pl-box:hover{border-color:var(--accent)}
 .et-ob-banner-text small{display:block;font-size:12.5px;color:var(--a-muted);margin-top:2px}
 @media (max-width:640px){.et-ob-banner{flex-wrap:wrap}.et-ob-banner .et-btn{width:100%;justify-content:center}}
 .et-ob-yes{color:#16a34a}
+.et-payout-hint{display:inline-flex;align-items:center;gap:6px}
+.et-payout-hint.is-ok{color:#16a34a}
+.et-payout-hint.is-err{color:#dc2626}
