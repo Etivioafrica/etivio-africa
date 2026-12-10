@@ -8,6 +8,7 @@ import { canTeach, isCoach, showsTeach } from "@/lib/roles";
 import { getMyStudents, getMyTeachingCourses } from "@/lib/data/teach";
 import { formatDate, formatPrice } from "@/lib/format";
 import { RoleApplication } from "../roles/RoleApplication";
+import { OnboardingBanner } from "@/components/onboarding/OnboardingBanner";
 
 export const metadata = { title: "Teach" };
 
@@ -32,6 +33,8 @@ export default async function TeachDashboard() {
           New course
         </Link>
       </PageHead>
+
+      {user.roles.includes("tutor") && <OnboardingBanner userId={user.id} role="tutor" />}
 
       <div className="et-stats">
         <Stat label="Courses" value={courses.length} icon={BookOpen} href="/teach/courses" />

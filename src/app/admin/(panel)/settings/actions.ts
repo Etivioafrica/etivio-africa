@@ -149,3 +149,41 @@ export async function saveAnnouncement(_prev: FormState, fd: FormData): Promise<
   refresh();
   return { ok: active ? "Announcement is live on learners' dashboards." : "Announcement saved (hidden)." };
 }
+
+// Tutor and coach onboarding: auto-approve, the agreement each role signs, and the walkthrough videos. Changing an
+// agreement's text bumps its version, so everyone who signed the old one is asked to sign again.
+export async function saveOnboardingSettings(_prev: FormState, fd: FormData): Promise<FormState> {
+  const { admin, db } = await requireAdmin("platform");
+  if (!admin.isSuper) return { error: "Only a super admin can change onboarding." };
+  const tutorAgreement = str(fd, "tutor_agreement").slice(0, 60000);
+  const coachAgreement = str(fd, "coach_agreement").slice(0, 60000);
+  const videos: Record<string, string | null> = {};
+  for (const key of ["tutor_onboarding_video", "coach_onboarding_video"]) {
+    const url = link(str(fd, key));
+    if (url === null) return { error: "One of the video links isn't a valid web address." };
+    if (url && !/^https:\/\/(www\.)?(youtube\.com|youtu\.be|youtube-nocookie\.com)\//.test(url)) return { error: "Walkthrough videos must be YouTube links." };
+    videos[key] = url || null;
+  }
+  const { data: before } = await db.from("platform_settings").select("tutor_agreement, tutor_agreement_version, coach_agreement, coach_agreement_version").single();
+  const tutorChanged = (before?.tutor_agreement ?? "") !== tutorAgreement;
+  const coachChanged = (before?.coach_agreement ?? "") !== coachAgreement;
+  const autoApprove = fd.get("auto_approve_creators") === "on";
+  const { error } = await db
+    .from("platform_settings")
+    .update({
+      auto_approve_creators: autoApprove,
+      tutor_agreement: tutorAgreement || null,
+      coach_agreement: coachAgreement || null,
+      ...(tutorChanged ? { tutor_agreement_version: (before?.tutor_agreement_version ?? 1) + 1 } : {}),
+      ...(coachChanged ? { coach_agreement_version: (before?.coach_agreement_version ?? 1) + 1 } : {}),
+      ...videos,
+      updated_by: admin.id,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", true);
+  if (error) return { error: "Could not save onboarding settings." };
+  await audit(admin.id, "settings.onboarding", undefined, { auto_approve_creators: autoApprove, tutor_agreement_changed: tutorChanged, coach_agreement_changed: coachChanged });
+  updateTag(PLATFORM_TAG);
+  refresh();
+  return { ok: tutorChanged || coachChanged ? "Saved. Creators will be asked to sign the new agreement." : "Onboarding settings saved." };
+}

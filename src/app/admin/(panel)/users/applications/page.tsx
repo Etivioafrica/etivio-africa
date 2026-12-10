@@ -28,6 +28,9 @@ export default async function Applications({ searchParams }: { searchParams: Pro
         Users
       </Link>
       <PageHead title="Role applications" sub="People asking to become tutors, coaches, event managers, or community owners.">
+        <Link href="/admin/users/onboarding" className="et-btn et-btn-ghost et-btn-sm">
+          Onboarding
+        </Link>
         <div className="et-tabs">
           {(["pending", "approved", "rejected"] as const).map((s) => (
             <Link key={s} href={s === "pending" ? "/admin/users/applications" : `/admin/users/applications?status=${s}`} className={s === filter ? "is-on" : ""} style={{ textTransform: "capitalize" }}>

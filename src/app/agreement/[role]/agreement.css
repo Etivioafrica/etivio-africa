@@ -1,0 +1,16 @@
+/* Printable signed agreement. */
+.et-agr{min-height:100vh;background:#f3f4f6;color:#111827;padding:28px;display:flex;flex-direction:column;gap:16px}
+.et-agr-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px;font-weight:600}
+.et-agr-print{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;border:0;border-radius:10px;background:#111827;color:#fff;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+.et-agr-print:hover{background:#2563eb}
+.et-agr-sheet{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:48px 56px}
+.et-agr-sheet pre{white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:1.75;margin:0}
+.et-agr-sig{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:24px;margin-top:36px;padding-top:24px;border-top:1px solid #e5e7eb;font-size:13.5px}
+.et-agr-sig img{display:block;height:84px;width:auto;max-width:100%;object-fit:contain}
+.et-agr-sig small{display:block;color:#6b7280;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+@media (max-width:640px){.et-agr{padding:12px}.et-agr-sheet{padding:24px 20px}}
+@media print{
+  .et-agr{background:#fff;padding:0}
+  .et-agr-bar{display:none}
+  .et-agr-sheet{border:0;border-radius:0;padding:0}
+}

@@ -1,5 +1,6 @@
 "use server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { onboardingBlock } from "@/lib/data/onboarding";
 import { COURSE_TITLE_MAX } from "@/lib/field-limits";
 import { redirect } from "next/navigation";
 import { parseSkills } from "@/lib/skills";
@@ -129,6 +130,7 @@ export async function setCourseStatus(fd: FormData) {
   const id = str(fd, "id");
   const status = str(fd, "status") as Status;
   if (!STATUSES.includes(status)) return;
+  if ((status === "pending" || status === "published") && (await onboardingBlock(userId, "tutor"))) redirect("/onboarding/tutor");
   const { error } = await supabase.from("courses").update({ status }).eq("id", id).eq("instructor_id", userId);
   if (!error && status === "pending") after(() => emailCourseSubmitted(id));
   if (!error && (status === "pending" || status === "published")) after(() => reviewCourseText(id, userId));

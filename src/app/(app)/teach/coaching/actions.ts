@@ -1,5 +1,6 @@
 "use server";
 import { refresh } from "next/cache";
+import { onboardingBlock } from "@/lib/data/onboarding";
 import { after } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -83,6 +84,10 @@ export async function setCoachStatus(status: "live" | "paused" | "draft"): Promi
   if (!p) return { error: "Set up your profile first." };
   if (p.status === "suspended") return { error: "Your coach page is paused by Etivio. Contact support to talk about it." };
   if (status === "live" && !count) return { error: "Add your weekly hours before you publish." };
+  if (status === "live") {
+    const block = await onboardingBlock(user.id, "coach");
+    if (block) return { error: block };
+  }
   await db.from("coach_profiles").update({ status, updated_at: new Date().toISOString() }).eq("user_id", user.id);
   refresh();
   return { ok: status === "live" ? "Your page is live. Learners can book you now." : status === "paused" ? "Paused. Learners can't book you until you resume." : "Unpublished." };

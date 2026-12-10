@@ -116,15 +116,18 @@ export function applicationEmail({ name, role, approved, note }: { name: string;
   const r = ROLE_NAMES[role] ?? role.replace(/_/g, " ");
   const a = article(r);
   const noteBlock = note ? [{ p: "A note from the team:" }, { quote: note }] : [];
+  const onboard = role === "tutor" || role === "coach";
   return approved
     ? build(`You're approved as an Etivio ${r}`, {
         preheader: `You can now create on Etivio as ${a} ${r}.`,
         banner: "application_approved",
         heading: `Welcome aboard, ${title(r)}!`,
         greeting: name,
-        blocks: [{ p: `Good news: your application to become ${a} ${r} on Etivio was approved. Switch to Teach in your dashboard to start building your first course.` }, ...noteBlock],
-        info: { title: "Application approved", rows: [["Role", title(r)], ["Next step", "Create your first course"]] },
-        cta: { label: "Open your Teach dashboard", url: `${siteUrl()}/teach` },
+        blocks: onboard
+          ? [{ p: `Good news: your application to become ${a} ${r} on Etivio was approved. Next, set up your ${r} account: add your professional details, sign the ${r} agreement and see how Etivio works. It takes about ten minutes.` }, ...noteBlock]
+          : [{ p: `Good news: your application to become ${a} ${r} on Etivio was approved. Switch to Teach in your dashboard to start building your first course.` }, ...noteBlock],
+        info: { title: "Application approved", rows: [["Role", title(r)], ["Next step", onboard ? "Finish your onboarding" : "Create your first course"]] },
+        cta: onboard ? { label: "Start your onboarding", url: `${siteUrl()}/onboarding/${role}` } : { label: "Open your Teach dashboard", url: `${siteUrl()}/teach` },
         reason: "You're getting this because you applied to teach on Etivio.",
       })
     : build(`Your Etivio ${r} application`, {
@@ -139,6 +142,19 @@ export function applicationEmail({ name, role, approved, note }: { name: string;
         ],
         reason: "You're getting this because you applied to teach on Etivio.",
       });
+}
+
+export function applicationReceivedEmail({ name, role, message, url }: { name: string; role: string; message: string; url: string }) {
+  const r = ROLE_NAMES[role] ?? role.replace(/_/g, " ");
+  return build(`New ${r} application: ${name}`, {
+    preheader: `${name} wants to be ${article(r)} ${r} on Etivio.`,
+    banner: "product_review",
+    heading: `A new ${r} application`,
+    blocks: [{ p: `${name} applied to be ${article(r)} ${r}. Approve them so they can start onboarding straight away.` }, { quote: excerpt(message, 600) }],
+    info: { title: name, rows: [["Role", title(r)]] },
+    cta: { label: "Review it", url },
+    reason: "You're getting this because you manage applications on Etivio.",
+  });
 }
 
 export function announcementEmail({ name, title: heading, summary }: { name: string; title: string; summary: string }) {
