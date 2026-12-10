@@ -47,6 +47,8 @@ export async function saveOnboardingProfile(_prev: FormState, fd: FormData): Pro
   const years = Number(str(fd, "years_experience", 3));
   const qualifications = str(fd, "qualifications", 2000);
   const phone = str(fd, "phone", 30);
+  const address = str(fd, "address", 300);
+  const tin = str(fd, "tin", 40);
   const country = str(fd, "country", 60);
   const linkedin = link(str(fd, "linkedin_url", 300));
   const website = link(str(fd, "website_url", 300));
@@ -56,6 +58,7 @@ export async function saveOnboardingProfile(_prev: FormState, fd: FormData): Pro
   if (bio.length < 50) return { error: "Tell learners about yourself in at least 50 characters." };
   if (!expertise.length) return { error: "Add at least one area you teach." };
   if (!Number.isInteger(years) || years < 0 || years > 70) return { error: "Years of experience should be a whole number." };
+  if (address.length < 8) return { error: "Add your address. Your agreement is made out to it." };
   if (!/^\+?[0-9 ()-]{7,20}$/.test(phone)) return { error: "Add a phone number we can reach you on, like +234 801 234 5678." };
   if (!isCountry(country)) return { error: "Pick your country." };
   if (linkedin === undefined || website === undefined) return { error: "One of your links isn't a valid web address." };
@@ -67,7 +70,7 @@ export async function saveOnboardingProfile(_prev: FormState, fd: FormData): Pro
     db.from("profiles").update({ full_name: fullName, headline, bio, country, linkedin_url: linkedin, website_url: website }).eq("id", user.id),
     db
       .from("creator_onboarding")
-      .update({ expertise, years_experience: years, qualifications: qualifications || null, phone, profile_done_at: now(), updated_at: now() })
+      .update({ expertise, years_experience: years, qualifications: qualifications || null, phone, address, tin: tin || null, profile_done_at: now(), updated_at: now() })
       .eq("user_id", user.id)
       .eq("role", role),
   ]);
@@ -112,7 +115,9 @@ export async function signAgreement(_prev: FormState, fd: FormData): Promise<For
   } catch {
     return { error: "We couldn't read that signature. Try drawing it instead." };
   }
-  const { text, version } = await currentAgreement(role);
+  const current = await getOnboarding(user.id, role);
+  if (!current?.profile_done_at || !current.address) return { error: "Finish your profile first. Your agreement is made out to the details you give there." };
+  const { text, version } = await currentAgreement(role, user.id);
   const key = `signatures/${randomUUID()}.png`;
   try {
     await putObject(key, png, "image/png");

@@ -4,7 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { sessionUser } from "@/lib/supabase/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { signedDownloadUrl } from "@/lib/r2";
-import { getOnboarding } from "@/lib/data/onboarding";
+import { agreementDate, etivioSigner, getOnboarding } from "@/lib/data/onboarding";
+import { AgreementText } from "@/components/onboarding/AgreementText";
 import { isOnboardRole, ROLE_WORD } from "@/lib/onboarding";
 import { PrintButton } from "./PrintButton";
 import "./agreement.css";
@@ -35,7 +36,7 @@ async function Agreement({ params, searchParams }: { params: Promise<{ role: str
     userId = asked;
   }
 
-  const [o, { data: p }] = await Promise.all([getOnboarding(userId, role), db.from("profiles").select("full_name").eq("id", userId).maybeSingle()]);
+  const [o, { data: p }, etivio] = await Promise.all([getOnboarding(userId, role), db.from("profiles").select("full_name").eq("id", userId).maybeSingle(), etivioSigner()]);
   if (!o?.signed_at || !o.agreement_text) notFound();
   const sig = o.signature_key ? await signedDownloadUrl(o.signature_key, "signature.png", 600) : null;
   const signedOn = new Date(o.signed_at).toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" });
@@ -49,10 +50,23 @@ async function Agreement({ params, searchParams }: { params: Promise<{ role: str
         <PrintButton />
       </div>
       <article className="et-agr-sheet">
-        <pre>{o.agreement_text}</pre>
+        <AgreementText text={o.agreement_text} />
+        <h3 className="et-agr-sig-title">Signatures</h3>
         <footer className="et-agr-sig">
           <div>
-            <small>Signature</small>
+            <small>Signed for and on behalf of ETIVIO.CO</small>
+            <b>{etivio.name}</b>
+            {etivio.title && <span>{etivio.title}</span>}
+          </div>
+          <div>
+            <small>Etivio signature</small>
+            <b>Signed electronically</b>
+            <span>on {agreementDate(o.signed_at)}, under clause 19.8</span>
+          </div>
+        </footer>
+        <footer className="et-agr-sig">
+          <div>
+            <small>Signed by the {ROLE_WORD[role]}</small>
             {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed R2 link */}
             {sig ? <img src={sig} alt={`Signature of ${o.signed_name}`} /> : <b>{o.signed_name}</b>}
           </div>
