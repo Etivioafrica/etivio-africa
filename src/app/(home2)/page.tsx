@@ -56,7 +56,7 @@ const FAQ = [
 
 export default function Home2() {
   return (
-    <div className={`et-h2 ${hand.variable} ${serif.variable}`}>
+    <div className={`et-h2 is-guided ${hand.variable} ${serif.variable}`}>
       <Home2Nav />
 
       <main>

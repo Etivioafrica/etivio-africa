@@ -965,3 +965,14 @@ a.et-h2-coach:hover{transform:translateY(-4px);border-color:var(--h2-ink)}
 .et-cr-all b{color:inherit;font-weight:700}
 @media (max-width:1100px){.et-cr-paths{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:640px){.et-cr-paths{grid-template-columns:1fr}}
+
+/* One continuous pair of guide lines on the guided pages: down from the header, through every section, into the footer */
+.et-h2.is-guided{position:relative}
+.et-h2.is-guided:before,.et-h2.is-guided:after,.et-h2.is-guided .et-h2-nav:before,.et-h2.is-guided .et-h2-nav:after{content:"";position:absolute;top:0;bottom:0;border-left:1px dashed #e4e6eb;pointer-events:none;z-index:1}
+.et-h2.is-guided:before,.et-h2.is-guided .et-h2-nav:before{left:var(--h2-pad)}
+.et-h2.is-guided:after,.et-h2.is-guided .et-h2-nav:after{right:var(--h2-pad)}
+.et-h2.is-guided .et-h2-nav{border-bottom:1px dashed #e4e6eb}
+.et-h2.is-guided .et-ft{z-index:2}
+.et-h2.is-guided .et-h2-nav:before,.et-h2.is-guided .et-h2-nav:after{z-index:-1}
+.et-h2.is-guided .et-h2-guided.is-dark{z-index:2}
+.et-h2.is-guided .et-h2-reel{position:relative;z-index:2}
