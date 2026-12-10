@@ -292,7 +292,7 @@ export default function Home() {
             <p>
               <b>Tutors on Etivio</b> build courses with video, notes and files, sell templates and e-books in the marketplace, and get paid straight to their bank account.
             </p>
-            <Link href="/teach-on-etivio" className="et-lp-link">
+            <Link href="/become-a-creator" className="et-lp-link">
               Apply to teach <ArrowRight size={15} />
             </Link>
           </div>

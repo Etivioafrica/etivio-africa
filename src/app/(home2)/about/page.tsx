@@ -139,7 +139,7 @@ export default function AboutPage() {
           <p className="et-ab-lead">Know something worth teaching? Etivio is building a team of tutors and coaches across Africa. Here is who we are looking for right now.</p>
           <div className="et-ab-roles">
             {ROLES.map((r) => (
-              <Link key={r.title} href="/teach-on-etivio">
+              <Link key={r.title} href="/become-a-creator">
                 <div>
                   <h3>{r.title}</h3>
                   <span>

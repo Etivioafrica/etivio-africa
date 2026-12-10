@@ -23,7 +23,7 @@ async function creator(fd: FormData) {
   const role = String(fd.get("role") ?? "");
   if (!isOnboardRole(role)) throw new Error("Unknown role.");
   const user = await getCurrentUser();
-  if (!user.roles.includes(role)) redirect(role === "coach" ? "/coaches/apply" : "/teach-on-etivio");
+  if (!user.roles.includes(role)) redirect(role === "coach" ? "/coaches/apply" : "/become-a-creator");
   if (!(await getOnboarding(user.id, role))) await startOnboarding(user.id, role, false);
   return { user, role: role as OnboardRole, db: createAdminClient() };
 }

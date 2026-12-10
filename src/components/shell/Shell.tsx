@@ -242,7 +242,7 @@ const teachNav = (canTeach: boolean, coach: boolean): Group[] => [
   ...(canTeach
     ? [
         {
-          label: "Teaching",
+          label: "Create",
           items: [
             {
               label: "Courses",
@@ -440,7 +440,7 @@ export default function Shell({
             <img src="/etivio-mark.svg" alt="" className="et-brand-mark" />
             <span className="et-brand-text">
               <img src="/etiviologo.svg" alt="Etivio" className="et-brand-logo" />
-              <small>{admin ? ROLE_LABELS[primaryRole(user.roles)] : teachMode ? "Teach" : "Learn"}</small>
+              <small>{admin ? ROLE_LABELS[primaryRole(user.roles)] : teachMode ? "Create" : "Learn"}</small>
             </span>
           </Link>
           <button
@@ -463,7 +463,7 @@ export default function Shell({
             </Link>
             <Link href="/teach" role="tab" aria-selected={teachMode} className={teachMode ? "is-on" : ""}>
               <Presentation size={13} />
-              Teach
+              Create
             </Link>
           </div>}
           <div className="et-search" data-tour="search">

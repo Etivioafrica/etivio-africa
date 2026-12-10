@@ -10,13 +10,13 @@ import { formatDate, formatPrice } from "@/lib/format";
 import { RoleApplication } from "../roles/RoleApplication";
 import { OnboardingBanner } from "@/components/onboarding/OnboardingBanner";
 
-export const metadata = { title: "Teach" };
+export const metadata = { title: "Creator dashboard" };
 
 export default async function TeachDashboard() {
   const user = await getCurrentUser();
   if (!canTeach(user.roles)) {
     if (isCoach(user.roles)) redirect("/teach/coaching");
-    if (!showsTeach(user.roles, user.tutorApplication)) redirect("/teach-on-etivio");
+    if (!showsTeach(user.roles, user.tutorApplication)) redirect("/become-a-creator");
     return <ApplicationStatus userId={user.id} />;
   }
 
@@ -27,7 +27,7 @@ export default async function TeachDashboard() {
 
   return (
     <div className="et-page">
-      <PageHead title="Teaching dashboard" sub="Your courses and students at a glance.">
+      <PageHead title="Creator dashboard" sub="Your courses, books and students at a glance.">
         <Link href="/teach/courses/new" className="et-btn et-btn-primary">
           <Plus size={15} />
           New course

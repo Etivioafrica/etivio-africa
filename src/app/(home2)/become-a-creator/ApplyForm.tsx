@@ -33,7 +33,7 @@ export function ApplyForm({ email, instant = false }: { email: string; instant?:
             <span>
               <ArrowRight size={15} aria-hidden="true" />
             </span>
-            {pending ? "Setting up…" : "Start teaching"}
+            {pending ? "Setting up…" : "Start creating"}
           </button>
         </div>
       </form>
