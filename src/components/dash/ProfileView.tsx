@@ -34,7 +34,7 @@ const host = (url: string) => {
 };
 
 // Banner, avatar, name, bio, interests, and links. Used by /profile, a tutor's student view, and public /@username pages.
-export function ProfileHero({ profile: p, actions, badges, skills = [] }: { profile: ProfileDetails; actions?: React.ReactNode; badges?: React.ReactNode; skills?: string[] }) {
+export function ProfileHero({ profile: p, actions, badges, skills = [], tags = [] }: { profile: ProfileDetails; actions?: React.ReactNode; badges?: React.ReactNode; skills?: string[]; tags?: string[] }) {
   const initial = p.name.charAt(0).toUpperCase();
   const links = [
     p.websiteUrl && { href: p.websiteUrl, label: host(p.websiteUrl), icon: <Globe size={14} /> },
@@ -52,6 +52,15 @@ export function ProfileHero({ profile: p, actions, badges, skills = [] }: { prof
                 <Avatar src={p.avatarUrl} initial={initial} seed={p.name} className="et-avatar et-pf-avatar" />
         <div className="et-pf-id">
           <h1>{p.name}</h1>
+          {tags.length > 0 && (
+            <ul className="et-pf-tags" aria-label="Creator">
+              {tags.map((t) => (
+                <li key={t} className={`is-${t.toLowerCase()}`}>
+                  {t}
+                </li>
+              ))}
+            </ul>
+          )}
           {p.headline && <p className="et-pf-headline">{p.headline}</p>}
           <ul className="et-pf-meta">
             {p.username && <li>@{p.username}</li>}

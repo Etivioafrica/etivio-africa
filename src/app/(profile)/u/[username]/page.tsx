@@ -14,6 +14,7 @@ import { normalizeUsername } from "@/lib/username";
 import { ReportButton } from "@/components/moderation/ReportButton";
 import { earnedMilestones } from "@/lib/data/seller-badges";
 import { milestoneAt } from "@/lib/seller-badges";
+import { creatorTags } from "@/lib/data/creator-tags";
 
 type Props = { params: Promise<{ username: string }> };
 
@@ -40,11 +41,12 @@ async function PublicProfileContent({ params }: Props) {
   const data = await getPublicProfile(username);
   if (!data) notFound();
   const { profile, completed, teaching, stats, heatmap } = data;
-  const sellerBadges = (await earnedMilestones(profile.id)).map(milestoneAt).filter((m) => !!m);
+  const [milestones, tags] = await Promise.all([earnedMilestones(profile.id), creatorTags(profile.id)]);
+  const sellerBadges = milestones.map(milestoneAt).filter((m) => !!m);
 
   return (
     <>
-      <ProfileHero profile={profile} badges={publicBadge(data)} skills={data.skills} />
+      <ProfileHero profile={profile} badges={publicBadge(data)} skills={data.skills} tags={tags} />
 
       <StatStrip
         items={[

@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   // The old-PWA kill switch must never be cached, so browsers pick it up on their next update check.
+  // "Teach on Etivio" became "Become a creator"; old links and shares keep working.
+  async redirects() {
+    return [{ source: "/teach-on-etivio", destination: "/become-a-creator", permanent: true }];
+  },
   async headers() {
     return [
       // Every page: no other site may show Etivio inside a frame (stops click-tricking signed-in people), browsers

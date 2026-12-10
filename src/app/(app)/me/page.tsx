@@ -60,7 +60,7 @@ export default async function MePage() {
       ]
     : showsTeach(user.roles, user.tutorApplication)
       ? [{ label: "Switch to Teach", href: "/teach", icon: Presentation }]
-      : [{ label: "Teach on Etivio", href: "/teach-on-etivio", icon: Presentation, hint: "Share what you know" }];
+      : [{ label: "Teach on Etivio", href: "/become-a-creator", icon: Presentation, hint: "Share what you know" }];
   const account: Row[] = [
     { label: "Settings", href: "/settings", icon: Settings },
     { label: "Notifications", href: "/settings/notifications", icon: Bell },

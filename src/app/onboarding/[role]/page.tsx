@@ -10,7 +10,7 @@ export default async function OnboardingPage({ params, searchParams }: { params:
   const [{ role }, { step: asked }] = await Promise.all([params, searchParams]);
   if (!isOnboardRole(role)) notFound();
   const user = await getCurrentUser();
-  if (!user.roles.includes(role)) redirect(role === "coach" ? "/coaches/apply" : "/teach-on-etivio");
+  if (!user.roles.includes(role)) redirect(role === "coach" ? "/coaches/apply" : "/become-a-creator");
 
   let o = await getOnboarding(user.id, role);
   if (!o) {

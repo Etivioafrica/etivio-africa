@@ -6,6 +6,7 @@ import {
   Award,
   BadgeCheck,
   BarChart3,
+  BookOpen,
   BellRing,
   CalendarClock,
   CheckCircle2,
@@ -34,12 +35,48 @@ import { ApplyForm } from "./ApplyForm";
 import "../home2.css";
 
 export const metadata: Metadata = {
-  title: "Teach on Etivio | Share what you know and get paid",
-  description: "Build a course with Etivio's course builder and AI assistant, sell templates and e-books, and get paid to your bank account. Apply to teach on Etivio.",
-  alternates: { canonical: "/teach-on-etivio" },
+  title: "Become a creator on Etivio | Teach, publish and coach",
+  description: "Teach courses, publish books, sell digital products and coach 1-on-1 on Etivio, all from one account, and get paid to your bank account.",
+  alternates: { canonical: "/become-a-creator" },
 };
 
-// Every tutor tool Etivio has, grouped the way a tutor thinks about them.
+// What a creator can make on Etivio, one card each: what you make, what Etivio handles, how you earn.
+const PATHS = [
+  {
+    icon: Layers,
+    tag: "Tutor",
+    title: "Teach a course",
+    make: "Video, text or file lessons grouped into topics, with quizzes and certificates.",
+    handled: "Hosting, payments, progress tracking, certificates and learner support.",
+    earn: "A share of every enrolment, and more when learners buy through your own author link.",
+  },
+  {
+    icon: BookOpen,
+    tag: "Author",
+    title: "Publish a book",
+    make: "E-books, with pre-orders for books that aren't out yet.",
+    handled: "Secure downloads with limits, checkout and delivery to every buyer.",
+    earn: "A share of every sale, paid to your bank.",
+  },
+  {
+    icon: FileStack,
+    tag: "Author",
+    title: "Sell digital products",
+    make: "Templates, guides, worksheets, resource packs and bundles.",
+    handled: "Your listing in the marketplace, checkout and instant delivery.",
+    earn: "Set a fixed price or let buyers pay what they want.",
+  },
+  {
+    icon: CalendarClock,
+    tag: "Coach",
+    title: "Coach 1-on-1",
+    make: "Your hours, session length and price.",
+    handled: "Booking, payment, reminders and the video call link.",
+    earn: "Paid for every session once it has taken place.",
+  },
+];
+
+// Every creator tool Etivio has, grouped the way a tutor thinks about them.
 const GROUPS = [
   {
     label: "Create",
@@ -57,7 +94,7 @@ const GROUPS = [
     items: [
       { icon: Tag, title: "Set your own price", body: "Free, paid or anything in between. Learners pay by card, bank transfer or USSD through Paystack." },
       { icon: FileStack, title: "Sell digital products", body: "Templates, e-books, resource packs and bundles, listed in the Etivio marketplace beside your courses." },
-      { icon: CalendarClock, title: "Coaching sessions (coming soon)", body: "Soon you will be able to offer one-to-one video sessions that learners book and pay for, right from your profile." },
+      { icon: CalendarClock, title: "Coaching sessions", body: "Offer one-to-one video sessions that learners book and pay for, right from your profile." },
       { icon: Users, title: "Group buys", body: "Learners can team up to buy your course together at a group price, which brings you more students at once." },
     ],
   },
@@ -84,19 +121,20 @@ const GROUPS = [
 ];
 
 const STEPS = [
-  { n: "01", title: "Apply", body: "Tell us what you want to teach and your experience. It takes two minutes." },
-  { n: "02", title: "Get approved", body: "The Etivio team reviews every application, usually within a few days." },
-  { n: "03", title: "Build your course", body: "Use the course builder and AI assistant. We review your first version before it goes live." },
-  { n: "04", title: "Publish and earn", body: "Your course goes live in the marketplace and you get paid for every sale." },
+  { n: "01", title: "Start", body: "One click with your Etivio account. No application to write." },
+  { n: "02", title: "Set up", body: "Add your profile and bank account, and sign the creator agreement. About ten minutes." },
+  { n: "03", title: "Create and submit", body: "Build a course, add a book or product, or set up your coach page. We review it before it goes live." },
+  { n: "04", title: "Publish and earn", body: "It goes live in the marketplace and you get paid for every sale or session." },
 ];
 
 const FAQ = [
-  { q: "Who can teach on Etivio?", a: "Anyone with real, practical experience in a skill learners want: developers, designers, marketers, founders, finance people, coaches and more. You do not need teaching experience; our tools and review help you shape a good course." },
-  { q: "Does it cost anything to teach?", a: "No. Applying, building courses and publishing are free. Etivio takes a commission only when you make a sale." },
+  { q: "Who can become a creator?", a: "Anyone with real, practical experience in a skill learners want: developers, designers, marketers, founders, finance people, writers, coaches and more. You do not need teaching experience; our tools and review help you shape good work." },
+  { q: "Can I just publish books, or just coach?", a: "Yes. Do one thing or all of them. Your profile shows a Tutor, Author or Coach tag for each kind of work you publish." },
+  { q: "Does it cost anything?", a: "No. Starting, building and publishing are free. Etivio takes a share only when you make a sale, and the exact split is in the creator agreement you read before signing." },
   { q: "How and when do I get paid?", a: "Your share of every sale shows in your earnings dashboard. Add your bank account in Settings, and payouts are sent to it." },
   { q: "Do I need professional video equipment?", a: "No. A phone with a clear picture and good sound is enough. You can also teach with written lessons, files and YouTube videos." },
   { q: "Why does Etivio review courses?", a: "So learners can trust every course they buy. We review your first version before it goes live and tell you clearly if anything needs fixing. Edits to a live course go straight through." },
-  { q: "Can I sell things other than courses?", a: "Yes. You can sell templates, e-books, resource packs and bundles in the marketplace. Paid one-to-one coaching sessions are coming soon." },
+  { q: "Can I sell things other than courses?", a: "Yes. You can sell e-books, templates, resource packs and bundles in the marketplace, and offer paid one-to-one coaching sessions." },
 ];
 
 function Knots() {
@@ -109,7 +147,7 @@ function Knots() {
   );
 }
 
-export default function TeachOnEtivio() {
+export default function BecomeACreator() {
   return (
     <div className={`et-h2 ${hand.variable} ${serif.variable}`}>
       <Home2Nav />
@@ -117,27 +155,60 @@ export default function TeachOnEtivio() {
         {/* Hero */}
         <section className="et-ab-hero et-h2-guided et-tc-hero">
           <span className="et-h2-mk">
-            <i aria-hidden="true" /> Teach on Etivio
+            <i aria-hidden="true" /> Create on Etivio
           </span>
-          <h1>Share what you know. Get paid for it.</h1>
+          <h1>Teach, publish and coach. All from one account.</h1>
           <p className="et-tc-sub">
-            Build a course with our course builder and AI assistant, sell templates and e-books, and get paid to
-            your bank account. Everything you need to teach, in one place.
+            Share what you know as a course, a book, a digital product or 1-on-1 sessions, and get paid to your
+            bank account. Everything you need to create, in one place.
           </p>
           <div className="et-ab-btns">
             <a href="#apply" className="et-ab-btn is-solid">
               <span>
                 <ArrowRight size={15} aria-hidden="true" />
               </span>
-              Apply to teach
+              Start creating
             </a>
-            <a href="#features" className="et-ab-btn">
-              See every feature
+            <a href="#paths" className="et-ab-btn">
+              See what you can create
             </a>
           </div>
           <Suspense fallback={null}>
             <Share />
           </Suspense>
+        </section>
+
+        {/* What a creator can do */}
+        <section className="et-ab-sec et-h2-guided" id="paths">
+          <Knots />
+          <span className="et-h2-mk">
+            <i aria-hidden="true" /> What you can do
+          </span>
+          <h2>Four ways to share what you know</h2>
+          <div className="et-cr-paths">
+            {PATHS.map(({ icon: Icon, tag, title, make, handled, earn }) => (
+              <article key={title}>
+                <div className="et-cr-head">
+                  <span>
+                    <Icon size={22} />
+                  </span>
+                  <em>{tag}</em>
+                </div>
+                <h3>{title}</h3>
+                <dl>
+                  <dt>You make</dt>
+                  <dd>{make}</dd>
+                  <dt>We handle</dt>
+                  <dd>{handled}</dd>
+                  <dt>You earn</dt>
+                  <dd>{earn}</dd>
+                </dl>
+              </article>
+            ))}
+          </div>
+          <p className="et-cr-all">
+            <b>Do one, or do all of them.</b> It&apos;s one account and one profile. A Tutor, Author or Coach tag appears on your profile for each kind of work you publish, so learners see everything you offer in one place.
+          </p>
         </section>
 
         {/* Features */}
@@ -170,7 +241,7 @@ export default function TeachOnEtivio() {
           <span className="et-h2-mk">
             <i aria-hidden="true" /> How it works
           </span>
-          <h2>From application to your first sale</h2>
+          <h2>From first click to your first sale</h2>
           <ol className="et-tc-steps">
             {STEPS.map((s) => (
               <li key={s.n}>
@@ -190,7 +261,7 @@ export default function TeachOnEtivio() {
               <span className="et-h2-mk">
                 <i aria-hidden="true" /> Apply
               </span>
-              <h2>Start teaching</h2>
+              <h2>Start creating</h2>
               <p className="et-tc-sub">Use your Etivio account, so everything you build stays in one place. Set up your teacher profile, sign the agreement and start building straight away.</p>
               <ul className="et-tc-checks">
                 <li>
@@ -279,13 +350,13 @@ async function ApplyPanel() {
           <b>Start with your Etivio account.</b>
           <p>Sign in, or create a free account in under a minute. You will come straight back here to finish your application.</p>
           <div className="et-tc-row">
-            <Link href="/signup?next=/teach-on-etivio%23apply" className="et-tc-btn is-solid">
+            <Link href="/signup?next=/become-a-creator%23apply" className="et-tc-btn is-solid">
               <span>
                 <ArrowRight size={15} aria-hidden="true" />
               </span>
               Create a free account
             </Link>
-            <Link href="/login?next=/teach-on-etivio%23apply" className="et-tc-btn">
+            <Link href="/login?next=/become-a-creator%23apply" className="et-tc-btn">
               Sign in
             </Link>
           </div>

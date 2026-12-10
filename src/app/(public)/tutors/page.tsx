@@ -28,7 +28,7 @@ export default function TutorsPage({ searchParams }: Props) {
         <h2>Know something worth teaching?</h2>
         <p>Build a course or sell your templates and guides to learners across Africa.</p>
         <div className="et-home-ctas">
-          <Link href="/teach-on-etivio" className="et-btn et-btn-primary et-home-btn">
+          <Link href="/become-a-creator" className="et-btn et-btn-primary et-home-btn">
             Apply to teach <ArrowRight size={16} />
           </Link>
         </div>
