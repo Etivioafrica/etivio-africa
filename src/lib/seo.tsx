@@ -23,7 +23,7 @@ export const organization = (): Json => ({
   name: "Etivio Africa",
   alternateName: "Etivio",
   url: siteUrl(),
-  logo: abs("/icons/icon-512.png"),
+  logo: abs("/icons/v2/icon-512.png"),
   email: "support@etivio.co",
 });
 
