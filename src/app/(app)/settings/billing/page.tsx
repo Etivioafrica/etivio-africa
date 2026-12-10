@@ -3,7 +3,7 @@ import { CountedField } from "@/components/dash/CountedField";
 import { BILLING_NAME_MAX } from "@/lib/field-limits";
 import { ArrowRight, CreditCard, Landmark, Plus } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/dash/ActionForm";
-import { NG_BANKS } from "@/lib/banks";
+import { PayoutFields } from "@/components/dash/PayoutFields";
 import { Status } from "@/components/dash/ui";
 import { getCurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -11,7 +11,6 @@ import { canEarn } from "@/lib/roles";
 import { formatDate, formatMoney } from "@/lib/format";
 import { removeCard, saveBillingDetails, savePayoutAccount, setDefaultCard } from "../actions";
 import { SetRow } from "../SetRow";
-import { Select } from "@/components/dash/Select";
 
 export const metadata = { title: "Billing" };
 
@@ -256,30 +255,7 @@ export default async function BillingSettings() {
             </div>
           )}
           <ActionForm action={savePayoutAccount} toast>
-            <div className="et-form-grid">
-              <div className="et-field">
-                <label htmlFor="p-bank">Bank</label>
-                <Select id="p-bank" name="bank_code" defaultValue={payout?.bank_code ?? ""} required>
-                  <option value="" disabled>
-                    Choose your bank
-                  </option>
-                  {NG_BANKS.map((b) => (
-                    <option key={b.code} value={b.code}>
-                      {b.name}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <div className="et-field">
-                <label htmlFor="p-number">Account number</label>
-                <input id="p-number" name="account_number" inputMode="numeric" pattern="[0-9]{10}" maxLength={10} defaultValue={payout?.account_number ?? ""} placeholder="10-digit NUBAN" required />
-              </div>
-              <div className="et-field et-field-wide">
-                <label htmlFor="p-name">Account name</label>
-                <input id="p-name" name="account_name" defaultValue={payout?.account_name ?? ""} maxLength={120} placeholder="As it appears on your bank account" />
-                <small>We check this matches your bank before paying out.</small>
-              </div>
-            </div>
+            <PayoutFields initial={payout} />
             <div className="et-set-inline-foot">
               <SubmitButton className="et-btn et-btn-ghost">{payout ? "Update payout account" : "Save payout account"}</SubmitButton>
             </div>

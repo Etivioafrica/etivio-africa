@@ -5,12 +5,12 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { ActionForm, SubmitButton } from "@/components/dash/ActionForm";
 import { Select } from "@/components/dash/Select";
 import { AvatarEditor } from "@/components/dash/AvatarEditor";
-import { NG_BANKS } from "@/lib/banks";
 import { COUNTRIES } from "@/lib/countries";
 import { currentAgreement, onboardingVideo, stepDone, type Onboarding } from "@/lib/data/onboarding";
 import { GUIDES, ROLE_WORD, STEPS, youtubeId, type OnboardRole, type StepKey } from "@/lib/onboarding";
 import { finishOnboarding, keepPayout, saveOnboardingPayout, saveOnboardingProfile, signAgreement } from "./actions";
 import { SignaturePad } from "./SignaturePad";
+import { PayoutFields } from "@/components/dash/PayoutFields";
 import { AgreementText } from "@/components/onboarding/AgreementText";
 
 
@@ -175,30 +175,7 @@ async function PayoutStep({ role, userId }: { role: OnboardRole; userId: string 
       )}
       <ActionForm action={saveOnboardingPayout} className="et-form">
         <input type="hidden" name="role" value={role} />
-        <div className="et-form-grid">
-          <div className="et-field">
-            <label htmlFor="ob-bank">Bank</label>
-            <Select id="ob-bank" name="bank_code" defaultValue={payout?.bank_code ?? ""} required>
-              <option value="" disabled>
-                Choose your bank
-              </option>
-              {NG_BANKS.map((b) => (
-                <option key={b.code} value={b.code}>
-                  {b.name}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div className="et-field">
-            <label htmlFor="ob-acct">Account number</label>
-            <input id="ob-acct" name="account_number" inputMode="numeric" pattern="[0-9]{10}" maxLength={10} defaultValue={payout?.account_number ?? ""} placeholder="10-digit NUBAN" required />
-          </div>
-          <div className="et-field et-field-wide">
-            <label htmlFor="ob-acct-name">Account name</label>
-            <input id="ob-acct-name" name="account_name" defaultValue={payout?.account_name ?? ""} maxLength={120} placeholder="As it appears on your bank account" />
-            <small>We check this matches your bank before paying out.</small>
-          </div>
-        </div>
+        <PayoutFields initial={payout} idPrefix="ob" />
         <div className="et-ob-foot">
           <Link href={`/onboarding/${role}?step=agreement`} className="et-btn et-btn-ghost">
             Add it later

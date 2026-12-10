@@ -292,6 +292,17 @@ export async function saveBillingDetails(_prev: FormState, fd: FormData): Promis
   return { ok: "Billing details saved." };
 }
 
+// Live lookup for the payout form: the account holder's name as the bank has it, so people don't type it.
+export async function lookupAccountName(accountNumber: string, bankCode: string): Promise<{ name?: string; error?: string; unavailable?: boolean }> {
+  const user = await getCurrentUser();
+  if (!canEarn(user.roles)) return { error: "Only tutors and coaches can add a payout account." };
+  const number = String(accountNumber).replace(/\D/g, "");
+  if (number.length !== 10 || !bankName(String(bankCode))) return { error: "Pick your bank and enter the 10-digit account number." };
+  if (!process.env.PAYSTACK_SECRET_KEY) return { unavailable: true };
+  const name = await resolveAccount(number, String(bankCode));
+  return name ? { name } : { error: "We couldn't find that account. Check the number and bank." };
+}
+
 // Confirms the account holder's name with Paystack when a secret key is configured.
 async function resolveAccount(accountNumber: string, bankCode: string): Promise<string | null> {
   const key = process.env.PAYSTACK_SECRET_KEY;
