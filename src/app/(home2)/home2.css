@@ -961,8 +961,8 @@ a.et-h2-coach:hover{transform:translateY(-4px);border-color:var(--h2-ink)}
 .et-cr-paths dl{margin:0;display:flex;flex-direction:column;gap:4px}
 .et-cr-paths dt{margin-top:10px;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--h2-blue)}
 .et-cr-paths dd{margin:0;font-size:15px;line-height:1.6;color:var(--h2-muted)}
-.et-cr-all{margin-top:24px;font-size:16px;line-height:1.65;color:var(--h2-muted);max-width:none}
-.et-cr-all b{color:inherit;font-weight:700}
+.et-h2 .et-cr-all{margin:0;padding:clamp(18px,1.8vw,24px) clamp(22px,2.4vw,36px);border:1px solid var(--h2-line);border-top:0;background:#fff;font-size:16px;line-height:1.65;color:var(--h2-muted);max-width:none}
+.et-h2 .et-cr-all b{color:var(--h2-ink);font-weight:700}
 @media (max-width:1100px){.et-cr-paths{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:640px){.et-cr-paths{grid-template-columns:1fr}}
 
