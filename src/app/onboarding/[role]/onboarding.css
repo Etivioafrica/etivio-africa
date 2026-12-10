@@ -70,3 +70,13 @@
 .et-ob-logo{height:26px;width:auto}
 .et-ob-body{flex:1;padding:28px}
 @media (max-width:640px){.et-ob-top{padding:12px 16px}.et-ob-body{padding:14px}}
+/* In the full-screen shell the step rail is a full-height sidebar. */
+.et-ob-shell .et-ob-body{padding:0;display:flex}
+.et-ob-shell .et-page.et-ob{flex:1;max-width:none;margin:0;padding:0;gap:0;grid-template-columns:320px minmax(0,1fr);align-items:stretch}
+.et-ob-shell .et-ob-rail{border-radius:0;border:0;border-right:1px solid var(--a-border);padding:28px 24px}
+.et-ob-shell .et-ob-main{margin:28px;align-self:start}
+@media (max-width:900px){
+  .et-ob-shell .et-page.et-ob{grid-template-columns:1fr}
+  .et-ob-shell .et-ob-rail{border-right:0;border-bottom:1px solid var(--a-border)}
+  .et-ob-shell .et-ob-main{margin:14px}
+}
