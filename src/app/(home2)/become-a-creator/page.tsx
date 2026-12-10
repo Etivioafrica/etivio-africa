@@ -9,6 +9,7 @@ import {
   BookOpen,
   BellRing,
   CalendarClock,
+  Check,
   CheckCircle2,
   Clock,
   CloudUpload,
@@ -47,7 +48,7 @@ const PATHS = [
     tag: "Tutor",
     title: "Teach a course",
     make: "Video, text or file lessons grouped into topics, with quizzes and certificates.",
-    handled: "Hosting, payments, progress tracking, certificates and learner support.",
+    handled: ["Hosting for video and files", "Payments", "Progress and certificates"],
     earn: "A share of every enrolment, and more when learners buy through your own author link.",
   },
   {
@@ -55,7 +56,7 @@ const PATHS = [
     tag: "Author",
     title: "Publish a book",
     make: "E-books, with pre-orders for books that aren't out yet.",
-    handled: "Secure downloads with limits, checkout and delivery to every buyer.",
+    handled: ["Secure, limited downloads", "Checkout and payment", "Delivery to every buyer"],
     earn: "A share of every sale, paid to your bank.",
   },
   {
@@ -63,7 +64,7 @@ const PATHS = [
     tag: "Author",
     title: "Sell digital products",
     make: "Templates, guides, worksheets, resource packs and bundles.",
-    handled: "Your listing in the marketplace, checkout and instant delivery.",
+    handled: ["Marketplace listing", "Checkout and payment", "Instant delivery"],
     earn: "Set a fixed price or let buyers pay what they want.",
   },
   {
@@ -71,7 +72,7 @@ const PATHS = [
     tag: "Coach",
     title: "Coach 1-on-1",
     make: "Your hours, session length and price.",
-    handled: "Booking, payment, reminders and the video call link.",
+    handled: ["Booking and payment", "Reminders", "The video call link"],
     earn: "Paid for every session once it has taken place.",
   },
 ];
@@ -195,14 +196,19 @@ export default function BecomeACreator() {
                   <em>{tag}</em>
                 </div>
                 <h3>{title}</h3>
-                <dl>
-                  <dt>You make</dt>
-                  <dd>{make}</dd>
-                  <dt>We handle</dt>
-                  <dd>{handled}</dd>
-                  <dt>You earn</dt>
-                  <dd>{earn}</dd>
-                </dl>
+                <p className="et-cr-make">{make}</p>
+                <ul className="et-cr-list" aria-label="We handle">
+                  {handled.map((h) => (
+                    <li key={h}>
+                      <Check size={15} aria-hidden="true" />
+                      {h}
+                    </li>
+                  ))}
+                </ul>
+                <p className="et-cr-earn">
+                  <Wallet size={16} aria-hidden="true" />
+                  <span>{earn}</span>
+                </p>
               </article>
             ))}
           </div>
