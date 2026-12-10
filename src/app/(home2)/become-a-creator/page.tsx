@@ -164,7 +164,7 @@ export default function BecomeACreator() {
             bank account. Everything you need to create, in one place.
           </p>
           <div className="et-ab-btns">
-            <a href="/start-creating" className="et-ab-btn is-solid">
+            <a href="/start-creating?signup" className="et-ab-btn is-solid">
               <span>
                 <ArrowRight size={15} aria-hidden="true" />
               </span>
