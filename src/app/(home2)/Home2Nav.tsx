@@ -114,7 +114,7 @@ const ICON_COLORS: Record<string, string> = {
 
 const LINKS = [
   { href: "/explore", label: "Courses" },
-  { href: "/become-a-creator", label: "Create" },
+  { href: "/start-creating", label: "Create" },
 ];
 
 // Sticky header for Home 2 with mega menus. Menus open on hover or click; on phones everything folds into a sheet.

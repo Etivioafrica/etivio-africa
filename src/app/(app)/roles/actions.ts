@@ -3,7 +3,7 @@ import { refresh } from "next/cache";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { startOnboarding } from "@/lib/data/onboarding";
+import { grantCreatorInstantly } from "@/lib/data/creator-start";
 import { emailApplicationDecision, notifyApplicationReceived } from "@/lib/email/notify";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth";
@@ -33,9 +33,7 @@ export async function applyForRole(_prev: FormState, fd: FormData): Promise<Form
   if (error) return { error: error.code === "23505" ? "Your application is already being reviewed." : "Could not send your application." };
 
   if (instant) {
-    await db.from("role_applications").update({ status: "approved", reviewed_at: new Date().toISOString(), review_note: "Approved automatically" }).eq("id", app.id);
-    await db.from("user_roles").upsert({ user_id: user.id, role }, { onConflict: "user_id,role", ignoreDuplicates: true });
-    await startOnboarding(user.id, role);
+    await grantCreatorInstantly(user.id, role as "tutor" | "coach", app.id);
     after(() => emailApplicationDecision(user.id, role, true, null));
     redirect(`/onboarding/${role}`);
   }

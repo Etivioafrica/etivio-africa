@@ -16,7 +16,7 @@ export default async function TeachDashboard() {
   const user = await getCurrentUser();
   if (!canTeach(user.roles)) {
     if (isCoach(user.roles)) redirect("/teach/coaching");
-    if (!showsTeach(user.roles, user.tutorApplication)) redirect("/become-a-creator");
+    if (!showsTeach(user.roles, user.tutorApplication)) redirect("/start-creating");
     return <ApplicationStatus userId={user.id} />;
   }
 
