@@ -163,7 +163,7 @@ export default function BecomeACreator() {
             bank account. Everything you need to create, in one place.
           </p>
           <div className="et-ab-btns">
-            <a href="#apply" className="et-ab-btn is-solid">
+            <a href="/start-creating" className="et-ab-btn is-solid">
               <span>
                 <ArrowRight size={15} aria-hidden="true" />
               </span>
@@ -350,13 +350,13 @@ async function ApplyPanel() {
           <b>Start with your Etivio account.</b>
           <p>Sign in, or create a free account in under a minute. You will come straight back here to finish your application.</p>
           <div className="et-tc-row">
-            <Link href="/signup?next=/become-a-creator%23apply" className="et-tc-btn is-solid">
+            <Link href="/signup?next=/start-creating" className="et-tc-btn is-solid">
               <span>
                 <ArrowRight size={15} aria-hidden="true" />
               </span>
               Create a free account
             </Link>
-            <Link href="/login?next=/become-a-creator%23apply" className="et-tc-btn">
+            <Link href="/login?next=/start-creating" className="et-tc-btn">
               Sign in
             </Link>
           </div>
