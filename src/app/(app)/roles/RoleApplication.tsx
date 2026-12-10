@@ -1,6 +1,7 @@
 import { Clock } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/dash/ActionForm";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { formatDate } from "@/lib/format";
 import { ROLE_LABELS, type AppRole } from "@/lib/roles";
 import { applyForRole } from "./actions";
@@ -23,6 +24,17 @@ export async function RoleApplication({ userId, role, prompt }: { userId: string
         <Clock size={15} />
         Your {ROLE_LABELS[role].toLowerCase()} application from {formatDate(latest.created_at)} is being reviewed.
       </p>
+    );
+
+  const { data: s } = await createAdminClient().from("platform_settings").select("auto_approve_creators").maybeSingle();
+  if (s?.auto_approve_creators && (role === "tutor" || role === "coach"))
+    return (
+      <ActionForm action={applyForRole} className="et-form">
+        <input type="hidden" name="role" value={role} />
+        <div>
+          <SubmitButton pendingLabel="Setting up…">Start as {ROLE_LABELS[role].toLowerCase() === "coach" ? "a coach" : "a tutor"}</SubmitButton>
+        </div>
+      </ActionForm>
     );
 
   return (

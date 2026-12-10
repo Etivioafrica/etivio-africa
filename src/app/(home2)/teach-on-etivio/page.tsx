@@ -190,17 +190,17 @@ export default function TeachOnEtivio() {
               <span className="et-h2-mk">
                 <i aria-hidden="true" /> Apply
               </span>
-              <h2>Apply to teach</h2>
-              <p className="et-tc-sub">Applications use your Etivio account, so everything you build stays in one place. We read every application and reply by email.</p>
+              <h2>Start teaching</h2>
+              <p className="et-tc-sub">Use your Etivio account, so everything you build stays in one place. Set up your teacher profile, sign the agreement and start building straight away.</p>
               <ul className="et-tc-checks">
                 <li>
-                  <CheckCircle2 size={17} /> Free to apply and free to publish
+                  <CheckCircle2 size={17} /> Free to start and free to publish
                 </li>
                 <li>
-                  <CheckCircle2 size={17} /> Reply within a few days
+                  <CheckCircle2 size={17} /> Set up in about 10 minutes
                 </li>
                 <li>
-                  <CheckCircle2 size={17} /> Help shaping your first course
+                  <CheckCircle2 size={17} /> Every course reviewed before it goes live
                 </li>
               </ul>
             </div>
@@ -337,7 +337,13 @@ async function ApplyPanel() {
           Your last application was not approved{latest.review_note ? `: ${latest.review_note}` : "."} You are welcome to apply again.
         </p>
       )}
-      <ApplyForm email={user.email ?? "your account"} />
+      <ApplyForm email={user.email ?? "your account"} instant={await instantStart()} />
     </>
   );
+}
+
+// Tutors and coaches are approved the moment they start (Settings > Onboarding > auto-approve).
+async function instantStart() {
+  const { data } = await createAdminClient().from("platform_settings").select("auto_approve_creators").maybeSingle();
+  return !!data?.auto_approve_creators;
 }
