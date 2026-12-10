@@ -4,8 +4,14 @@
 .et-agr-print{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;border:0;border-radius:10px;background:#111827;color:#fff;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
 .et-agr-print:hover{background:#2563eb}
 .et-agr-sheet{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:48px 56px}
-.et-agr-sheet pre{white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:1.75;margin:0}
-.et-agr-sig{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:24px;margin-top:36px;padding-top:24px;border-top:1px solid #e5e7eb;font-size:13.5px}
+.et-agr-sheet{font-size:14px;line-height:1.7}
+.et-agr-text h3{font-size:14.5px;font-weight:700;margin:16px 0 4px}
+.et-agr-text h3:first-child{font-size:18px;margin-top:0;letter-spacing:.02em}
+.et-agr-text p{margin:0 0 6px}
+.et-agr-gap{height:6px}
+.et-agr-sig-title{font-size:14.5px;margin:32px 0 0}
+.et-agr-sig span{display:block;color:#4b5563;font-size:12.5px;margin-top:2px}
+.et-agr-sig{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:24px;margin-top:16px;padding-top:20px;border-top:1px solid #e5e7eb;font-size:13.5px}
 .et-agr-sig img{display:block;height:84px;width:auto;max-width:100%;object-fit:contain}
 .et-agr-sig small{display:block;color:#6b7280;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
 @media (max-width:640px){.et-agr{padding:12px}.et-agr-sheet{padding:24px 20px}}

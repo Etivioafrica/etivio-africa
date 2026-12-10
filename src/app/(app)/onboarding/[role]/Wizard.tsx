@@ -11,6 +11,7 @@ import { currentAgreement, onboardingVideo, stepDone, type Onboarding } from "@/
 import { GUIDES, ROLE_WORD, STEPS, youtubeId, type OnboardRole, type StepKey } from "@/lib/onboarding";
 import { finishOnboarding, keepPayout, saveOnboardingPayout, saveOnboardingProfile, signAgreement } from "./actions";
 import { SignaturePad } from "./SignaturePad";
+import { AgreementText } from "@/components/onboarding/AgreementText";
 import "./onboarding.css";
 
 // The wizard itself: the step rail and the current step. page.tsx works out who's signed in and which step to show.
@@ -49,7 +50,7 @@ export function Wizard({ role, step, o, user }: { role: OnboardRole; step: StepK
       <section className="et-ob-main">
         {step === "profile" && <ProfileStep role={role} o={o} user={user} />}
         {step === "payout" && <PayoutStep role={role} userId={user.id} />}
-        {step === "agreement" && <AgreementStep role={role} o={o} name={user.name} />}
+        {step === "agreement" && <AgreementStep role={role} o={o} name={user.name} userId={user.id} />}
         {step === "learn" && <LearnStep role={role} o={o} />}
         {step === "done" && <DoneStep role={role} />}
       </section>
@@ -124,6 +125,15 @@ async function ProfileStep({ role, o, user }: { role: OnboardRole; o: Onboarding
             <label htmlFor="ob-phone">Phone number</label>
             <input id="ob-phone" name="phone" type="tel" defaultValue={o?.phone ?? ""} maxLength={30} placeholder="+234 801 234 5678" required />
             <small>Only the Etivio team sees this.</small>
+          </div>
+          <div className="et-field et-field-wide">
+            <label htmlFor="ob-address">Address</label>
+            <input id="ob-address" name="address" defaultValue={o?.address ?? ""} maxLength={300} placeholder="12 Admiralty Way, Lekki, Lagos" required />
+            <small>Your agreement with Etivio is made out to this address. Only the Etivio team sees it.</small>
+          </div>
+          <div className="et-field">
+            <label htmlFor="ob-tin">Tax ID (TIN)</label>
+            <input id="ob-tin" name="tin" defaultValue={o?.tin ?? ""} maxLength={40} placeholder="Optional" />
           </div>
           <div className="et-field">
             <label htmlFor="ob-linkedin">LinkedIn</label>
@@ -202,8 +212,8 @@ async function PayoutStep({ role, userId }: { role: OnboardRole; userId: string 
   );
 }
 
-async function AgreementStep({ role, o, name }: { role: OnboardRole; o: Onboarding | null; name: string | null }) {
-  const { text, version } = await currentAgreement(role);
+async function AgreementStep({ role, o, name, userId }: { role: OnboardRole; o: Onboarding | null; name: string | null; userId: string }) {
+  const { text, version } = await currentAgreement(role, userId);
   const signedCurrent = !!o?.signed_at && o.agreement_version === version;
   return (
     <>
@@ -224,7 +234,7 @@ async function AgreementStep({ role, o, name }: { role: OnboardRole; o: Onboardi
         <p className="et-flash et-flash-err">The agreement was updated since you signed it. Please read the new version and sign again.</p>
       )}
       <article className="et-ob-doc" tabIndex={0} aria-label="Agreement text">
-        {text}
+        <AgreementText text={text} />
       </article>
       <ActionForm action={signAgreement} className="et-form">
         <input type="hidden" name="role" value={role} />

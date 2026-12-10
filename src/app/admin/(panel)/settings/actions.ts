@@ -168,10 +168,17 @@ export async function saveOnboardingSettings(_prev: FormState, fd: FormData): Pr
   const tutorChanged = (before?.tutor_agreement ?? "") !== tutorAgreement;
   const coachChanged = (before?.coach_agreement ?? "") !== coachAgreement;
   const autoApprove = fd.get("auto_approve_creators") === "on";
+  const company = {
+    company_rc_number: str(fd, "company_rc_number").slice(0, 40) || null,
+    company_address: str(fd, "company_address").slice(0, 300) || null,
+    agreement_signer_name: str(fd, "agreement_signer_name").slice(0, 80) || null,
+    agreement_signer_title: str(fd, "agreement_signer_title").slice(0, 80) || null,
+  };
   const { error } = await db
     .from("platform_settings")
     .update({
       auto_approve_creators: autoApprove,
+      ...company,
       tutor_agreement: tutorAgreement || null,
       coach_agreement: coachAgreement || null,
       ...(tutorChanged ? { tutor_agreement_version: (before?.tutor_agreement_version ?? 1) + 1 } : {}),

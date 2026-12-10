@@ -2086,6 +2086,8 @@ export type Database = {
           years_experience: number | null
           qualifications: string | null
           phone: string | null
+          address: string | null
+          tin: string | null
           profile_done_at: string | null
           payout_done_at: string | null
           signed_name: string | null
@@ -2108,6 +2110,8 @@ export type Database = {
           years_experience?: number | null
           qualifications?: string | null
           phone?: string | null
+          address?: string | null
+          tin?: string | null
           profile_done_at?: string | null
           payout_done_at?: string | null
           signed_name?: string | null
@@ -2130,6 +2134,8 @@ export type Database = {
           years_experience?: number | null
           qualifications?: string | null
           phone?: string | null
+          address?: string | null
+          tin?: string | null
           profile_done_at?: string | null
           payout_done_at?: string | null
           signed_name?: string | null
@@ -3337,6 +3343,10 @@ export type Database = {
           support_whatsapp: string | null
           tutor_applications_open: boolean
           auto_approve_creators: boolean
+          company_rc_number: string | null
+          company_address: string | null
+          agreement_signer_name: string | null
+          agreement_signer_title: string | null
           tutor_agreement: string | null
           tutor_agreement_version: number
           coach_agreement: string | null
@@ -3372,6 +3382,10 @@ export type Database = {
           support_whatsapp?: string | null
           tutor_applications_open?: boolean
           auto_approve_creators?: boolean
+          company_rc_number?: string | null
+          company_address?: string | null
+          agreement_signer_name?: string | null
+          agreement_signer_title?: string | null
           tutor_agreement?: string | null
           tutor_agreement_version?: number
           coach_agreement?: string | null
@@ -3407,6 +3421,10 @@ export type Database = {
           support_whatsapp?: string | null
           tutor_applications_open?: boolean
           auto_approve_creators?: boolean
+          company_rc_number?: string | null
+          company_address?: string | null
+          agreement_signer_name?: string | null
+          agreement_signer_title?: string | null
           tutor_agreement?: string | null
           tutor_agreement_version?: number
           coach_agreement?: string | null
