@@ -11,7 +11,6 @@ import { canEarn } from "@/lib/roles";
 import { formatDate, formatMoney } from "@/lib/format";
 import { removeCard, saveBillingDetails, savePayoutAccount, setDefaultCard } from "../actions";
 import { SetRow } from "../SetRow";
-import { Select } from "@/components/dash/Select";
 
 export const metadata = { title: "Billing" };
 
