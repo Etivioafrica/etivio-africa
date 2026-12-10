@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { signOut } from "@/app/(app)/actions";
@@ -13,7 +12,6 @@ function nextPath() {
 
 // Second step of sign-in for accounts with an authenticator app.
 export function VerifyForm() {
-  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -26,7 +24,7 @@ export function VerifyForm() {
     const { data: factors } = await supabase.auth.mfa.listFactors();
     const factor = factors?.totp.find((f) => f.status === "verified");
     if (!factor) {
-      router.replace(nextPath());
+      window.location.assign(nextPath());
       return;
     }
     const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
@@ -35,8 +33,7 @@ export function VerifyForm() {
       setPending(false);
       return;
     }
-    router.replace(nextPath());
-    router.refresh();
+    window.location.assign(nextPath());
   }
 
   return (

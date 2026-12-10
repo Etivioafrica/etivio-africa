@@ -94,8 +94,8 @@ export function AuthForm({ mode, invite }: { mode: Mode; invite?: Invite | null 
     if (mode === "login") {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) return fail(error.message === "Email not confirmed" ? "Confirm your email first. Check your inbox for the link." : "Incorrect email or password.");
-      router.replace(nextPath());
-      router.refresh();
+      // Full load so route handlers like /start-creating run and the new session is picked up everywhere.
+      window.location.assign(nextPath());
       return;
     }
 
@@ -128,13 +128,12 @@ export function AuthForm({ mode, invite }: { mode: Mode; invite?: Invite | null 
       options: {
         // The database links the new account to whoever invited them (migration 0060).
         data: { full_name: String(fd.get("name") ?? "").trim(), ...(invite ? { ref: invite.code } : {}) },
-        emailRedirectTo: callbackUrl("/learn"),
+        emailRedirectTo: callbackUrl(nextPath()),
       },
     });
     if (error) return fail(error.message);
     if (data.session) {
-      router.replace("/learn");
-      router.refresh();
+      window.location.assign(nextPath());
       return;
     }
     setSent("We sent you a confirmation link. Open it to finish creating your account.");
