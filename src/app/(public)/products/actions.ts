@@ -18,12 +18,12 @@ export async function claimFreeProduct(fd: FormData) {
   const slug = String(fd.get("slug") ?? "");
   const user = await signedIn(`/products/${slug}`);
   const db = createAdminClient();
-  const { data: p } = await db.from("products").select("id, kind, price_minor, status, release_at").eq("slug", slug).maybeSingle();
+  const { data: p } = await db.from("products").select("id, kind, price_minor, status, release_at, video_url").eq("slug", slug).maybeSingle();
   if (!p || p.status !== "published" || p.price_minor !== 0) redirect(`/products/${slug}`);
   // Released but with nothing to download yet: wait until the seller adds the files.
   if (p.release_at && p.kind !== "bundle" && !isUpcoming(p.release_at)) {
     const { count } = await db.from("product_files").select("id", { count: "exact", head: true }).eq("product_id", p.id);
-    if (!deliverable({ releaseAt: p.release_at, kind: p.kind, files: count ?? 0 })) redirect(`/products/${slug}`);
+    if (!deliverable({ releaseAt: p.release_at, kind: p.kind, files: (count ?? 0) + (p.video_url ? 1 : 0) })) redirect(`/products/${slug}`);
   }
   await grantProduct(user.id, p.id);
   redirect("/learn/library");

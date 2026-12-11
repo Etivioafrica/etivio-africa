@@ -9,6 +9,7 @@ import { nairaToMinor, slugify } from "@/lib/format";
 import { sanitizeRichText } from "@/lib/sanitize";
 import { PRODUCT_KINDS, type ProductKind } from "@/lib/marketplace";
 import { checkDownloadLimit, checkRelease, isUpcoming } from "@/lib/preorder";
+import { VIDEO_SITES, parseVideo } from "@/lib/video-link";
 import { PRODUCT_TYPES, cleanDetails, isProductType, needsPreview, type ProductDetails, type ProductDetailsInput } from "@/lib/product-types";
 
 // Saving marketplace products, shared by Admin → Marketplace and the tutor's Teach → Products. Admins publish
@@ -40,6 +41,8 @@ export type ProductInput = {
   releaseDate: string;
   // How many times each buyer can download each file, empty for no limit.
   downloadLimit: string;
+  // Webinar replays only: a link to the recording (YouTube, Vimeo, Loom...), played in the buyer's library. Same rule as Campus videos.
+  videoUrl?: string;
   files: ProductFileInput[];
   bundle: { type: "course" | "product"; id: string }[];
   // draft: keep as a draft. publish: admins only. submit: tutors send it for review.
@@ -85,6 +88,9 @@ export async function saveProduct(actor: Actor, input: ProductInput): Promise<Re
   const gallery = input.gallery.filter(isR2).slice(0, 12);
   const files = kind === "bundle" ? [] : input.files.filter((f) => keyFromUrl(f.url)?.startsWith("products/")).slice(0, 30);
   const bundle = kind === "bundle" ? input.bundle.slice(0, 40) : [];
+  // Only webinar replays carry a recording link, and it has to be one the player can show.
+  const videoUrl = typeId === "webinar_replay" ? (input.videoUrl ?? "").trim() : "";
+  if (videoUrl && (videoUrl.length > 500 || !parseVideo(videoUrl))) return { error: `Paste a link to the recording from ${VIDEO_SITES}.` };
   const publishing = input.intent === "publish" || input.intent === "submit";
   if (publishing && kind === "bundle" && bundle.length < 2) return { error: "A bundle needs at least two items." };
   if (publishing && !input.coverUrl) return { error: "Add a cover image before publishing." };
@@ -103,7 +109,8 @@ export async function saveProduct(actor: Actor, input: ProductInput): Promise<Re
   const release = checkRelease({ date: input.releaseDate, current: before?.release_at ?? null, hasBuyers: buyers > 0, isAdmin: actor.isAdmin, kind });
   if (release.error) return { error: release.error };
   // Files are needed to publish, except for a pre-order, which can be put on sale before they are ready.
-  if (publishing && kind !== "bundle" && !files.length && !isUpcoming(release.releaseAt)) return { error: "Add at least one file before publishing. (To sell it before the files are ready, set a release date.)" };
+  if (publishing && kind !== "bundle" && !files.length && !videoUrl && !isUpcoming(release.releaseAt))
+    return { error: typeId === "webinar_replay" ? "Add the recording before publishing: paste a video link or upload a file. (To sell it before it's ready, set a release date.)" : "Add at least one file before publishing. (To sell it before the files are ready, set a release date.)" };
 
   // A bundle holds other items, so it can't swap places with a product that holds files.
   if (before && (before.kind === "bundle") !== (kind === "bundle")) return { error: "A bundle can't be changed into another kind of product, or the other way round." };
@@ -143,6 +150,7 @@ export async function saveProduct(actor: Actor, input: ProductInput): Promise<Re
     cover_url: input.coverUrl && isR2(input.coverUrl) ? input.coverUrl : null,
     gallery,
     release_at: release.releaseAt,
+    video_url: videoUrl || null,
     download_limit: limit.limit,
     // A new date means buyers are told again when it arrives.
     ...(release.releaseAt !== (before?.release_at ?? null) ? { release_notified_at: null } : {}),

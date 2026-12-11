@@ -3649,6 +3649,7 @@ export type Database = {
           price_minor: number
           product_type: string | null
           release_at: string | null
+          video_url: string | null
           pay_what_you_want: boolean
           suggested_minor: number | null
           release_notified_at: string | null
@@ -3680,6 +3681,7 @@ export type Database = {
           price_minor?: number
           product_type?: string | null
           release_at?: string | null
+          video_url?: string | null
           pay_what_you_want?: boolean
           suggested_minor?: number | null
           release_notified_at?: string | null
@@ -3711,6 +3713,7 @@ export type Database = {
           price_minor?: number
           product_type?: string | null
           release_at?: string | null
+          video_url?: string | null
           pay_what_you_want?: boolean
           suggested_minor?: number | null
           release_notified_at?: string | null
