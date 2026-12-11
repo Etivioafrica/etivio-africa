@@ -8,6 +8,9 @@ import { toFormValues } from "@/lib/data/product-form";
 import { bundleOptions, loadProductForEdit } from "@/lib/data/products-admin";
 import { adminSaveProduct } from "../actions";
 import { ProductReview } from "./ProductReview";
+import { PreorderPanel } from "./PreorderPanel";
+import { preorderRefunds } from "@/lib/data/preorder-refunds";
+import { canCancelPreorder } from "@/lib/preorder";
 import { featureOn } from "@/lib/data/features";
 
 export const metadata = { title: "Edit product" };
@@ -33,6 +36,8 @@ async function Edit({ params }: Props) {
     bundleOptions({ id: admin.id, isAdmin: true }, id),
     db.from("profiles").select("full_name").eq("id", loaded.product.creator_id).maybeSingle(),
   ]);
+  const preorder = loaded.product.release_at && !contentEditor ? { refunds: await preorderRefunds(id), can: canCancelPreorder({ releaseAt: loaded.product.release_at, kind: loaded.product.kind, fileCount: loaded.files.length }) } : null;
+  const cancelled = !!preorder && loaded.product.status === "archived" && preorder.refunds.length > 0;
   return (
     <>
       {!contentEditor && (
@@ -45,6 +50,7 @@ async function Edit({ params }: Props) {
         isOwn={loaded.product.creator_id === admin.id}
       />
       )}
+      {preorder && <PreorderPanel id={id} title={loaded.product.title} canCancel={preorder.can.ok && !cancelled} cannotWhy={cancelled ? "This pre-order was cancelled." : preorder.can.reason} buyers={loaded.owners} refunds={preorder.refunds} />}
       <ProductEditor
         ai={await featureOn("ai_course_tools")}
         key={loaded.product.updated_at}

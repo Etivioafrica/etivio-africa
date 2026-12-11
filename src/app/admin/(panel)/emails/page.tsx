@@ -21,6 +21,7 @@ const KINDS: Record<string, string> = {
   announcement: "Announcement",
   receipt: "Receipt",
   product_approved: "Product approved",
+  preorder_cancelled: "Pre-order cancelled",
   product_rejected: "Product needs changes",
   product_submitted: "Product to review",
   course_approved: "Course approved",

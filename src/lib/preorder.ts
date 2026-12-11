@@ -81,3 +81,21 @@ export function preorderFlag(p: { releaseAt: string | null; kind: string; files:
   if (isUpcoming(p.releaseAt, now)) return { state: "upcoming", releaseAt: p.releaseAt };
   return p.files === 0 && p.buyers > 0 ? { state: "overdue", releaseAt: p.releaseAt } : null;
 }
+
+// Cancelling a pre-order refunds every buyer in full. An order can be paid partly from the buyer's wallet and the rest
+// by card; the wallet part goes straight back to the wallet, and only the card part is refunded through Paystack.
+// `amount` is what this item cost after any coupon, `orderTotal` the sum of every item in the same order.
+// Wallet money is spread across the items in proportion to their price. The two parts always add up to `amount`.
+export function splitRefund(amount: number, orderTotal: number, orderWalletMinor: number): { walletMinor: number; cardMinor: number } {
+  if (amount <= 0 || orderTotal <= 0 || orderWalletMinor <= 0) return { walletMinor: 0, cardMinor: Math.max(0, amount) };
+  const walletMinor = Math.min(amount, Math.round((orderWalletMinor * amount) / orderTotal));
+  return { walletMinor, cardMinor: amount - walletMinor };
+}
+
+// A pre-order can only be cancelled while it hasn't been delivered: still waiting for its date, or past it with nothing
+// to download. Once buyers can download it, refunds go through Payments one by one.
+export function canCancelPreorder(p: { releaseAt: string | null; kind: string; fileCount: number }, now = Date.now()): { ok: boolean; reason?: string } {
+  if (!p.releaseAt || p.kind === "bundle") return { ok: false, reason: "That product isn't a pre-order." };
+  if (!isUpcoming(p.releaseAt, now) && p.fileCount > 0) return { ok: false, reason: "This pre-order has been delivered. Refund buyers one by one from Payments." };
+  return { ok: true };
+}
