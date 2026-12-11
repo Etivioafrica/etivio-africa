@@ -13,6 +13,7 @@ import { formatDuration, formatPrice } from "@/lib/format";
 import { addLesson, addModule, deleteCourse, deleteModule, setCourseStatus, updateCourse } from "../../actions";
 import { Select } from "@/components/dash/Select";
 import { featureOn } from "@/lib/data/features";
+import { SubscriptionSoon } from "@/components/market/SubscriptionSoon";
 
 export const metadata = { title: "Edit course" };
 
@@ -206,6 +207,7 @@ export default async function CourseEditor({ params }: { params: Promise<{ id: s
                       <input id="price" name="price" inputMode="decimal" defaultValue={course.price_minor ? course.price_minor / 100 : ""} placeholder="0" />
                     )}
                   </div>
+                  <SubscriptionSoon />
                 </div>
                 <div className="et-form-foot">
                   <SubmitButton>Save details</SubmitButton>

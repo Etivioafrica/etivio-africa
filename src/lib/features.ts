@@ -14,6 +14,7 @@ export const FEATURES = {
   withdrawals: { label: "Tutor withdrawals", description: "Tutors request payouts from Earnings. When off, they only see their earnings.", initial: "on" },
   coaching: { label: "Coaches and booking", description: "Coach profiles, booking and paying for 1-on-1 sessions, and the coach tools in Teach.", initial: "off" },
   campus: { label: "Campus", description: "The shared feed where learners post updates, questions, wins, polls and opportunities.", initial: "on" },
+  subscriptions: { label: "Subscriptions", description: "Sell recurring access to a course, billed monthly or yearly. Off shows Coming soon to sellers and buyers never see it; Staff lets the team try it first.", initial: "off" },
   communities: { label: "Communities", description: "Community spaces, posts and join approval. Coming soon.", initial: "off" },
 } satisfies Record<string, { label: string; description: string; initial: FeatureStatus }>;
 

@@ -1786,6 +1786,132 @@ export type Database = {
           },
         ]
       }
+      subscription_charges: {
+        Row: {
+          amount_minor: number
+          created_at: string
+          id: string
+          payment_id: string | null
+          paystack_reference: string
+          period_end: string
+          period_start: string
+          subscription_id: string
+        }
+        Insert: {
+          amount_minor: number
+          created_at?: string
+          id?: string
+          payment_id?: string | null
+          paystack_reference: string
+          period_end: string
+          period_start: string
+          subscription_id: string
+        }
+        Update: {
+          amount_minor?: number
+          created_at?: string
+          id?: string
+          payment_id?: string | null
+          paystack_reference?: string
+          period_end?: string
+          period_start?: string
+          subscription_id?: string
+        }
+        Relationships: []
+      }
+      subscription_plans: {
+        Row: {
+          amount_minor: number
+          course_id: string
+          created_at: string
+          created_by: string | null
+          currency: string
+          id: string
+          interval: string
+          paystack_plan_code: string | null
+          status: string
+        }
+        Insert: {
+          amount_minor: number
+          course_id: string
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          id?: string
+          interval: string
+          paystack_plan_code?: string | null
+          status?: string
+        }
+        Update: {
+          amount_minor?: number
+          course_id?: string
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          id?: string
+          interval?: string
+          paystack_plan_code?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
+      subscriptions: {
+        Row: {
+          cancel_at_period_end: boolean
+          cancelled_at: string | null
+          course_id: string
+          created_at: string
+          currency: string
+          ended_at: string | null
+          id: string
+          paid_through: string | null
+          past_due_since: string | null
+          paystack_email_token: string | null
+          paystack_subscription_code: string | null
+          plan_id: string
+          price_minor: number
+          started_at: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          cancel_at_period_end?: boolean
+          cancelled_at?: string | null
+          course_id: string
+          created_at?: string
+          currency?: string
+          ended_at?: string | null
+          id?: string
+          paid_through?: string | null
+          past_due_since?: string | null
+          paystack_email_token?: string | null
+          paystack_subscription_code?: string | null
+          plan_id: string
+          price_minor: number
+          started_at?: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          cancel_at_period_end?: boolean
+          cancelled_at?: string | null
+          course_id?: string
+          created_at?: string
+          currency?: string
+          ended_at?: string | null
+          id?: string
+          paid_through?: string | null
+          past_due_since?: string | null
+          paystack_email_token?: string | null
+          paystack_subscription_code?: string | null
+          plan_id?: string
+          price_minor?: number
+          started_at?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       coupons: {
         Row: {
           active: boolean
