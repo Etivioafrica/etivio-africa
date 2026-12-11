@@ -5,6 +5,7 @@ import { emailProductDecision, emailProductReviewReply } from "@/lib/email/notif
 import { audit, requireAdmin } from "@/lib/admin";
 import { canAccess } from "@/lib/roles";
 import { getInstructorOptions } from "../courses/instructors";
+import { handsToTutor } from "@/lib/data/content-owner";
 import { saveProduct, type ProductInput } from "@/lib/data/products-admin";
 import { deleteObject, keyFromUrl } from "@/lib/r2";
 
@@ -21,6 +22,11 @@ export async function adminSaveProduct(input: ProductInput): Promise<Result> {
     if (contentEditor && !input.ownerId) return { error: "Choose who owns this product." };
   }
   if (contentEditor && clean.intent === "publish") clean = { ...clean, intent: "submit" };
+  // A tutor's product is handed over as a draft: the tutor publishes it themselves. Etivio-owned ones go to the admin for approval.
+  if (contentEditor) {
+    const owner = input.id ? (await db.from("products").select("creator_id").eq("id", input.id).maybeSingle()).data?.creator_id : input.ownerId;
+    if (await handsToTutor(db, owner)) clean = { ...clean, intent: "draft" };
+  }
   const res = await saveProduct({ id: admin.id, isAdmin: true, contentEditor }, clean);
   if (res.id) await audit(admin.id, input.id ? "product.update" : "product.create", { type: "product", id: res.id }, { title: input.title, intent: clean.intent, ...(contentEditor ? { by: "content_editor", owner: input.ownerId ?? null } : {}) });
   refresh();

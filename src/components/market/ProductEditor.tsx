@@ -520,13 +520,13 @@ export function ProductEditor({
             ) : (
               <>
                 <button type="button" className="et-btn et-btn-primary" disabled={busy} onClick={() => save("submit")}>
-                  {busy ? "Saving…" : live ? "Submit changes for review" : "Submit for review"}
+                  {busy ? "Saving…" : contentEditor ? "Save" : live ? "Submit changes for review" : "Submit for review"}
                 </button>
                 <button type="button" className="et-btn et-btn-ghost" disabled={busy} onClick={() => save("draft")}>
                   Save as draft
                 </button>
                 {live && <small className="et-muted">Editing a live product sends it back for a quick review.</small>}
-                {contentEditor && !live && <small className="et-muted">The admin approves it before it goes live.</small>}
+                {contentEditor && <small className="et-muted">Owned by a tutor: kept as a draft for them to publish. Owned by Etivio: sent to the admin for approval.</small>}
               </>
             )}
           </section>

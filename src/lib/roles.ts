@@ -21,7 +21,7 @@ export const ROLE_BLURBS: Record<AppRole, string> = {
   editor: "Runs the blog, newsletters, and posts.",
   accountant: "Manages money and tutor payouts.",
   reviewer: "Approves tutor courses and products before they go live.",
-  content_editor: "Uploads and edits books, products and courses for the admin. Everything they add waits for approval.",
+  content_editor: "Uploads and edits books, products and courses for the admin. Etivio-owned items wait for approval; a tutor's are handed over for the tutor to publish.",
   tutor: "Publishes courses and earns a share of each sale.",
   student: "Takes courses and uses course materials.",
   coach: "Meets learners 1-on-1 over video or phone calls.",

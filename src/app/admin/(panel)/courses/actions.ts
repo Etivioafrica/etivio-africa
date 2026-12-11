@@ -16,6 +16,7 @@ import { sanitizeRichText } from "@/lib/sanitize";
 import type { Database } from "@/lib/database.types";
 import type { FormState } from "@/app/(app)/teach/actions";
 import { moderate, reviewCourseText } from "@/lib/moderation";
+import { handsToTutor } from "@/lib/data/content-owner";
 
 type Level = Database["public"]["Enums"]["course_level"];
 type Status = Database["public"]["Enums"]["course_status"];
@@ -434,6 +435,9 @@ export async function createCourseFull(input: NewCourseInput): Promise<Result> {
   const { db } = editor;
   const admin = { id: editor.actorId };
   if (!editor.staff) input = { ...input, instructorId: editor.actorId };
+  // A course a content editor adds for a tutor goes to the tutor as a draft; the tutor publishes it themselves.
+  const toTutor = editor.contentEditor && (await handsToTutor(db, input.instructorId));
+  if (toTutor) input = { ...input, publish: false };
   // Tutors asking to publish are submitting for review (trusted tutors publish straight away).
   const goLive = input.publish && editor.trusted;
   const submit = input.publish && !editor.trusted;
@@ -494,7 +498,7 @@ export async function createCourseFull(input: NewCourseInput): Promise<Result> {
     after(() => reviewCourseText(courseId, editor.actorId));
   }
   refresh();
-  return { ok: goLive ? "Course published." : submit ? "Submitted for review. We'll email you when it's approved." : "Course created as a draft.", id };
+  return { ok: toTutor ? "Added as a draft for the tutor. They can review and publish it from Teach." : goLive ? "Course published." : submit ? "Submitted for review. We'll email you when it's approved." : "Course created as a draft.", id };
 }
 
 // List actions ------------------------------------------------------------------------
@@ -700,7 +704,8 @@ export async function updateCourseFull(courseId: string, input: EditCourseInput)
   // Tutors: publishing a course that was never approved means submitting it for review instead.
   // Content editors never publish, archive or unpublish: a live course keeps its status, anything else waits for approval.
   if (editor.contentEditor) {
-    if (before.status === "published" || input.status === "archived") input = { ...input, status: "keep" };
+    // A tutor's course keeps whatever status the tutor gave it: the tutor owns publishing.
+    if ((await handsToTutor(db, input.instructorId)) || before.status === "published" || input.status === "archived") input = { ...input, status: "keep" };
     else if (input.status === "published" || (input.status === "pending" && ["draft", "rejected"].includes(before.status))) input = { ...input, status: "pending" };
     else if (input.status === "pending") input = { ...input, status: "keep" };
   }

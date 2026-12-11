@@ -187,3 +187,13 @@ describe("saveProduct: content editors (adding on the admin's behalf)", () => {
     expect("added_by" in (db.argsOf("products", "insert")[0][0] as Record<string, unknown>)).toBe(false);
   });
 });
+
+describe("saveProduct: a tutor's pending product stays pending when a content editor saves a draft", () => {
+  it("does not reset the tutor's submission", async () => {
+    const row = { id: "p1", kind: "ebook", product_type: "workbook", creator_id: "tutor-9", slug: "b", status: "pending", cover_url: null, gallery: [], published_at: null };
+    const db = fakeClient({ products: [{ data: row }, { data: null }], product_files: [{ data: [] }] });
+    admin.mockReturnValue(db as never);
+    await saveProduct({ id: "c1", isAdmin: true, contentEditor: true }, input({ id: "p1", intent: "draft" }));
+    expect((db.argsOf("products", "update")[0][0] as Record<string, unknown>).status).toBe("pending");
+  });
+});

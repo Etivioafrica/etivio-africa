@@ -125,7 +125,9 @@ export async function saveProduct(actor: Actor, input: ProductInput): Promise<Re
       ? "published"
       : input.intent === "submit"
         ? "pending"
-        : (!actor.isAdmin || actor.contentEditor) && before?.status === "published"
+        : actor.contentEditor && before?.status === "pending"
+          ? "pending"
+          : (!actor.isAdmin || actor.contentEditor) && before?.status === "published"
           ? "pending"
           : before && input.intent === "draft" && before.status === "published" && actor.isAdmin
             ? "published"
