@@ -197,3 +197,31 @@ describe("saveProduct: a tutor's pending product stays pending when a content ed
     expect((db.argsOf("products", "update")[0][0] as Record<string, unknown>).status).toBe("pending");
   });
 });
+
+describe("saveProduct: webinar replay link", () => {
+  const replay = (over: Partial<ProductInput> = {}) => input({ productType: "webinar_replay", details: emptyDetails(), files: [], gallery: ["https://cdn.test/g/1.png"], ...over });
+
+  it("saves a valid recording link and publishes without files", async () => {
+    const db = created();
+    admin.mockReturnValue(db as never);
+    const res = await saveProduct(ME, replay({ videoUrl: "https://www.youtube.com/watch?v=abcdefghijk" }));
+    expect(res.error).toBeUndefined();
+    expect(db.argsOf("products", "insert")[0][0]).toMatchObject({ video_url: "https://www.youtube.com/watch?v=abcdefghijk" });
+  });
+  it("refuses a link that is not a video", async () => {
+    admin.mockReturnValue(created() as never);
+    const res = await saveProduct(ME, replay({ videoUrl: "https://example.com/x" }));
+    expect(res.error).toBeTruthy();
+  });
+  it("refuses to submit with neither a link nor files", async () => {
+    admin.mockReturnValue(created() as never);
+    const res = await saveProduct(ME, replay());
+    expect(res.error).toBeTruthy();
+  });
+  it("ignores a link on other types", async () => {
+    const db = created();
+    admin.mockReturnValue(db as never);
+    await saveProduct(ME, input({ videoUrl: "https://www.youtube.com/watch?v=abcdefghijk" }));
+    expect(db.argsOf("products", "insert")[0][0]).toMatchObject({ video_url: null });
+  });
+});

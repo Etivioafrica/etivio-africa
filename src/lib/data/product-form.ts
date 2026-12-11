@@ -28,6 +28,7 @@ export function toFormValues(loaded: NonNullable<Awaited<ReturnType<typeof loadP
     featured: p.featured,
     releaseDate: releaseDateOf(p.release_at),
     downloadLimit: p.download_limit ? String(p.download_limit) : "",
+    videoUrl: p.video_url ?? "",
     files: loaded.files,
     bundle: loaded.bundle,
   };

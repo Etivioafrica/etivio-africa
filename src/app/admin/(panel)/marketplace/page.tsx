@@ -48,7 +48,7 @@ async function List({ searchParams }: Props) {
   // Content editors see the products (and who added each) but not the course listing switches.
   const manage = canAccess(admin.roles, "marketplace");
   const [{ data: products }, { data: owners }, { data: downloads }, { data: courses }] = await Promise.all([
-    db.from("products").select("id, added_by, kind, title, slug, cover_url, price_minor, currency, status, featured, updated_at, release_at, files:product_files(id), creator:profiles!products_creator_id_fkey(full_name)").order("updated_at", { ascending: false }),
+    db.from("products").select("id, added_by, kind, title, slug, cover_url, price_minor, currency, status, featured, updated_at, release_at, video_url, files:product_files(id), creator:profiles!products_creator_id_fkey(full_name)").order("updated_at", { ascending: false }),
     db.from("product_access").select("product_id"),
     db.from("product_downloads").select("product_id"),
     db
@@ -146,7 +146,7 @@ async function List({ searchParams }: Props) {
                       <span>
                         <b>{p.title}</b>
                         {(() => {
-                          const flag = preorderFlag({ releaseAt: p.release_at, kind: p.kind, files: p.files?.length ?? 0, buyers: ownersBy.get(p.id) ?? 0 });
+                          const flag = preorderFlag({ releaseAt: p.release_at, kind: p.kind, files: (p.files?.length ?? 0) + (p.video_url ? 1 : 0), buyers: ownersBy.get(p.id) ?? 0 });
                           return flag ? (
                             <span className={`et-tag ${flag.state === "overdue" ? "et-st-rejected" : "et-st-pending"}`} style={{ marginLeft: 8 }}>
                               {flag.state === "overdue" ? `Overdue: no files since ${showRelease(flag.releaseAt)}` : `Pre-order · opens ${showRelease(flag.releaseAt)}`}
