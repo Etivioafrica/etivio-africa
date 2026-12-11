@@ -128,7 +128,7 @@ export default async function UserDetail({ params, searchParams }: { params: Pro
             </form>
             <form action={purgeUser}>
               <input type="hidden" name="id" value={id} />
-              <button type="submit" className="et-btn et-btn-sm" style={{ background: "#7f1d1d", color: "#fff" }}>
+              <button type="submit" className="et-btn et-btn-sm" style={{ background: "#7f1d1d", color: "#fff" }} data-tip="Erases them for good. Their courses and products move to the Etivio Africa account.">
                 Erase now
               </button>
             </form>

@@ -230,18 +230,29 @@ export async function restoreUser(fd: FormData) {
   refresh();
 }
 
-// Permanent erase. Payments keep their amounts; the buyer link becomes empty.
-async function purge(db: SupabaseClient<Database>, id: string) {
-  const { count } = await db.from("courses").select("id", { count: "exact", head: true }).eq("instructor_id", id);
-  if (count) return false;
+// The Etivio Africa account. An erased creator's courses and products move here and keep selling.
+const ETIVIO_ACCOUNT_ID = process.env.ETIVIO_ACCOUNT_ID || "98b8e195-4f07-4c14-8e0e-80381b02013e";
+
+// Permanent erase. Courses and products pass to Etivio; payments keep their amounts with the buyer link emptied.
+// Payout history and coaching bookings are financial records we keep, so those accounts stay soft-deleted.
+async function purge(db: SupabaseClient<Database>, id: string): Promise<string | null> {
+  if (id === ETIVIO_ACCOUNT_ID) return "The Etivio account can't be erased.";
+  const [{ count: payouts }, { count: bookings }] = await Promise.all([
+    db.from("payouts").select("id", { count: "exact", head: true }).eq("instructor_id", id),
+    db.from("coach_bookings").select("id", { count: "exact", head: true }).eq("coach_id", id),
+  ]);
+  if (payouts || bookings) return "They have payout history or coaching bookings, which we keep as financial records. They stay deleted and hidden, but can't be erased.";
+  await db.from("courses").update({ instructor_id: ETIVIO_ACCOUNT_ID }).eq("instructor_id", id);
+  await db.from("products").update({ creator_id: ETIVIO_ACCOUNT_ID }).eq("creator_id", id);
   const { error } = await db.auth.admin.deleteUser(id);
-  return !error;
+  return error ? "Could not erase this account. Try again." : null;
 }
 
 export async function purgeUser(fd: FormData) {
   const { admin, db, target } = await guardTarget(str(fd, "id"));
   if (!target.deleted_at) return;
-  if (!(await purge(db, target.id))) throw new Error("This tutor still owns courses. Reassign them to someone else first.");
+  const problem = await purge(db, target.id);
+  if (problem) throw new Error(problem);
   await audit(admin.id, "user.purge", { type: "user", id: target.id }, { name: target.full_name ?? "" });
   redirect("/admin/users?deleted=1");
 }
