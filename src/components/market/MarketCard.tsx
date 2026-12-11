@@ -32,7 +32,7 @@ export function MarketCard({ item, inApp = false }: { item: ExploreItem; inApp?:
       <Link href={inApp && item.type === "course" ? `/learn/browse/${item.slug}` : itemHref(item.type, item.slug)} className="et-mk-link" aria-label={item.title} />
       <div className="et-mk-panel" style={{ background: panel(item.title) }}>
         <div className="et-mk-top">
-          <span className="et-mk-date">{item.featured ? "Featured" : item.publishedAt ? day(item.publishedAt) : "New"}</span>
+          <span className="et-mk-date">{item.startsAt ? `Starts ${day(item.startsAt)}` : item.featured ? "Featured" : item.publishedAt ? day(item.publishedAt) : "New"}</span>
           <span className="et-mk-type" title={ITEM_TYPES[item.type].label}>
             <Icon size={14} />
           </span>
@@ -54,7 +54,7 @@ export function MarketCard({ item, inApp = false }: { item: ExploreItem; inApp?:
       <div className="et-mk-foot">
         <div>
           <b>
-            {item.priceMinor === 0 ? "Free" : formatPrice(item.priceMinor, item.currency)}
+            {item.priceMinor === 0 ? "Free" : `${item.payWhatYouWant ? "From " : ""}${formatPrice(item.priceMinor, item.currency)}`}
             {item.compareAtMinor && item.compareAtMinor > item.priceMinor ? <s>{formatPrice(item.compareAtMinor, item.currency)}</s> : null}
           </b>
           <small>

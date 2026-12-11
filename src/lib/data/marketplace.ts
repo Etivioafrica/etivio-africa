@@ -25,7 +25,7 @@ export async function getExploreItems(): Promise<ExploreItem[]> {
   "use cache";
   cacheLife("minutes");
   const db = createAdminClient();
-  const [{ data: courses }, { data: products }, { data: metrics }, { data: cats }, { data: access }, { data: files }, { data: items }] = await Promise.all([
+  const [{ data: courses }, { data: products }, { data: metrics }, { data: cats }, { data: access }, { data: files }, { data: items }, { data: intakes }] = await Promise.all([
     db
       .from("courses")
       .select("id, slug, title, summary, cover_url, price_minor, currency, category_id, level, skills, featured, published_at, instructor:profiles!courses_instructor_id_fkey(full_name, avatar_url)")
@@ -33,13 +33,15 @@ export async function getExploreItems(): Promise<ExploreItem[]> {
       .eq("marketplace_listed", true),
     db
       .from("products")
-      .select("id, kind, slug, title, summary, cover_url, price_minor, compare_at_minor, currency, category_id, tags, formats, featured, published_at, creator:profiles!products_creator_id_fkey(full_name, avatar_url)")
+      .select("id, kind, product_type, pay_what_you_want, slug, title, summary, cover_url, price_minor, compare_at_minor, currency, category_id, tags, formats, featured, published_at, creator:profiles!products_creator_id_fkey(full_name, avatar_url)")
       .eq("status", "published"),
     db.rpc("course_metrics"),
     db.from("course_categories").select("id, name"),
     db.from("product_access").select("product_id"),
     db.from("product_files").select("product_id"),
     db.from("bundle_items").select("bundle_id"),
+    // Intakes still on sale: open and not yet started.
+    db.from("cohorts").select("course_id, product_id, starts_at").eq("status", "open").gt("starts_at", new Date().toISOString()),
   ]);
   const courseIds = (courses ?? []).map((c) => c.id);
   const productIds = (products ?? []).map((p) => p.id);
@@ -62,6 +64,7 @@ export async function getExploreItems(): Promise<ExploreItem[]> {
   const fileCount = tally(files, "product_id");
   const bundleCount = tally(items, "bundle_id");
   const metric = new Map((metrics ?? []).map((m) => [m.course_id, m]));
+  const intakeStart = new Map((intakes ?? []).map((c) => [(c.course_id ?? c.product_id)!, c.starts_at]));
 
   return [
     ...(courses ?? []).map((c): ExploreItem => {
@@ -90,6 +93,9 @@ export async function getExploreItems(): Promise<ExploreItem[]> {
         tags: c.skills ?? [],
         featured: c.featured,
         publishedAt: c.published_at,
+        productType: null,
+        payWhatYouWant: false,
+        startsAt: intakeStart.get(c.id) ?? null,
       };
     }),
     ...(products ?? []).map(
@@ -117,6 +123,9 @@ export async function getExploreItems(): Promise<ExploreItem[]> {
         tags: p.tags,
         featured: p.featured,
         publishedAt: p.published_at,
+        productType: p.product_type,
+        payWhatYouWant: p.pay_what_you_want,
+        startsAt: intakeStart.get(p.id) ?? null,
       }),
     ),
   ];

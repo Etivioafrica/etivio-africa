@@ -9,6 +9,8 @@ const ICONS: Record<ItemType, typeof BookOpen> = { course: BookOpen, template: L
 // Enough learners to call it a bestseller on the card.
 const BESTSELLER = 20;
 
+const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
 function length(i: ExploreItem) {
   if (i.type === "course") return i.seconds ? formatDuration(i.seconds) : `${i.count} ${i.count === 1 ? "lesson" : "lessons"}`;
   if (i.type === "bundle") return `${i.count} ${i.count === 1 ? "item" : "items"}`;
@@ -20,7 +22,7 @@ export function ExploreCard({ item }: { item: ExploreItem }) {
   const Icon = ICONS[item.type];
   const course = item.type === "course";
   const badge = item.featured ? { label: "Featured", cls: "is-featured" } : item.popularity >= BESTSELLER ? { label: "Bestseller", cls: "is-best" } : null;
-  const price = formatPrice(item.priceMinor, item.currency);
+  const price = `${item.payWhatYouWant ? "from " : ""}${formatPrice(item.priceMinor, item.currency)}`;
   const people = `${item.popularity.toLocaleString()} ${course ? (item.popularity === 1 ? "student" : "students") : item.popularity === 1 ? "owner" : "owners"}`;
   return (
     <article className="et-xp-card">
@@ -45,7 +47,7 @@ export function ExploreCard({ item }: { item: ExploreItem }) {
             </span>
           )}
         </p>
-        <span className="et-xp-perk">{course ? "Earn a certificate" : ITEM_TYPES[item.type].label}</span>
+        <span className="et-xp-perk">{item.startsAt ? `Starts ${shortDate(item.startsAt)}` : course ? "Earn a certificate" : ITEM_TYPES[item.type].label}</span>
         <p className="et-xp-sum">{item.summary || `${ITEM_TYPES[item.type].label}${item.category ? ` in ${item.category}` : ""} by ${item.creator}.`}</p>
         <div className="et-xp-stats">
           <span>

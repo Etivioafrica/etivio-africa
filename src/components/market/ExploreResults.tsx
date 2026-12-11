@@ -4,44 +4,21 @@ import { Check } from "lucide-react";
 import { MarketCard } from "@/components/market/MarketCard";
 import { ExploreCard } from "@/components/market/ExploreCard";
 import { ITEM_TYPES, type ExploreItem, type ItemType } from "@/lib/marketplace";
+import { PRODUCT_TYPES, isProductType } from "@/lib/product-types";
+import { applyFilters, list, type ExploreSearch } from "@/lib/explore-filter";
 import { SortSelect } from "./ExploreFilters";
 
-// type and level hold comma-separated lists, so several boxes can be ticked at once.
-export type ExploreSearch = { q?: string; type?: string; level?: string; category?: string; price?: string; sort?: string };
+export type { ExploreSearch };
 
 const TYPES = Object.keys(ITEM_TYPES) as ItemType[];
 const LEVELS = ["beginner", "intermediate", "advanced"];
-const list = (v?: string) => (v ? v.split(",").filter(Boolean) : []);
-
-function applyFilters(items: ExploreItem[], s: ExploreSearch) {
-  const q = s.q?.trim().toLowerCase();
-  const types = list(s.type);
-  const levels = list(s.level);
-  const out = items.filter(
-    (i) =>
-      (!types.length || types.includes(i.type)) &&
-      (!levels.length || (i.level !== null && levels.includes(i.level))) &&
-      (!s.category || i.categoryId === s.category) &&
-      (s.price !== "free" || i.priceMinor === 0) &&
-      (s.price !== "paid" || i.priceMinor > 0) &&
-      (!q || [i.title, i.summary ?? "", i.creator, i.category ?? "", ...i.tags, ...i.formats].join(" ").toLowerCase().includes(q)),
-  );
-  const by = {
-    newest: (a: ExploreItem, b: ExploreItem) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""),
-    rating: (a: ExploreItem, b: ExploreItem) => (b.rating ?? 0) - (a.rating ?? 0) || b.reviews - a.reviews,
-    price_low: (a: ExploreItem, b: ExploreItem) => a.priceMinor - b.priceMinor,
-    price_high: (a: ExploreItem, b: ExploreItem) => b.priceMinor - a.priceMinor,
-    popular: (a: ExploreItem, b: ExploreItem) => Number(b.featured) - Number(a.featured) || b.popularity - a.popularity || (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""),
-  };
-  return [...out].sort(by[(s.sort as keyof typeof by) in by ? (s.sort as keyof typeof by) : "popular"]);
-}
 
 // The filter sidebar (type, level), result count, sort and grid. Shared by /explore and the in-app /learn/explore;
 // `base` keeps every link on the page it's shown on, `controls` sits beside Sort.
 // `v2`: the public /explore look (plain sidebar with price, white cards).
 export function ExploreResults({ items, s, base, controls, v2 = false }: { items: ExploreItem[]; s: ExploreSearch; base: string; controls?: ReactNode; v2?: boolean }) {
   const shown = applyFilters(items, s);
-  const filtered = !!(s.q || s.type || s.level || s.category || s.price);
+  const filtered = !!(s.q || s.type || s.format || s.level || s.category || s.price);
   // Ticks or unticks one value in a comma-separated filter, keeping everything else in the URL.
   const priceHref = (value: string) => {
     const p = new URLSearchParams(Object.entries({ ...s, price: s.price === value ? "" : value }).filter(([, v]) => v) as [string, string][]);
@@ -60,13 +37,23 @@ export function ExploreResults({ items, s, base, controls, v2 = false }: { items
     );
   };
   const levelCount = (l: string) => items.filter((i) => i.level === l).length;
-  const toggle = (key: "type" | "level", value: string) => {
+  // The finer product types that actually have something listed, most common first.
+  const formatCounts = new Map<string, number>();
+  for (const i of items) if (i.productType && isProductType(i.productType)) formatCounts.set(i.productType, (formatCounts.get(i.productType) ?? 0) + 1);
+  const formatList = [...formatCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const formatBoxes = formatList.length > 0 && (
+    <>
+      <h4>Format</h4>
+      <ul>{formatList.map(([id, n]) => box("format", id, PRODUCT_TYPES[id as keyof typeof PRODUCT_TYPES].label, n))}</ul>
+    </>
+  );
+  const toggle = (key: "type" | "format" | "level", value: string) => {
     const current = list(s[key]);
     const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
     const p = new URLSearchParams(Object.entries({ ...s, [key]: next.join(",") }).filter(([, v]) => v) as [string, string][]);
     return `${base}${p.size ? `?${p}` : ""}`;
   };
-  const box = (key: "type" | "level", value: string, label: string, count?: number) => {
+  const box = (key: "type" | "format" | "level", value: string, label: string, count?: number) => {
     const on = list(s[key]).includes(value);
     return (
       <li key={value}>
@@ -94,6 +81,7 @@ export function ExploreResults({ items, s, base, controls, v2 = false }: { items
               )}
             </div>
             <ul>{TYPES.map((t) => box("type", t, ITEM_TYPES[t].plural, items.filter((i) => i.type === t).length))}</ul>
+            {formatBoxes}
             <h4>Price</h4>
             <ul>
               {priceBox("free", "Free")}
@@ -109,6 +97,7 @@ export function ExploreResults({ items, s, base, controls, v2 = false }: { items
           <summary>Filters</summary>
           <h4>Type</h4>
           <ul>{TYPES.map((t) => box("type", t, ITEM_TYPES[t].plural, items.filter((i) => i.type === t).length))}</ul>
+          {formatBoxes}
           <h4>Level</h4>
           <ul>{LEVELS.map((l) => box("level", l, l.charAt(0).toUpperCase() + l.slice(1)))}</ul>
           {filtered && (

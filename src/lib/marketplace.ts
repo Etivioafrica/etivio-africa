@@ -43,4 +43,10 @@ export type ExploreItem = {
   tags: string[];
   featured: boolean;
   publishedAt: string | null;
+  // The seller's finer label for a product (workbook, playbook, ...); null for courses.
+  productType: string | null;
+  // The buyer chooses the price: priceMinor is the minimum.
+  payWhatYouWant: boolean;
+  // When the open intake starts, for a cohort pack with seats still on sale; otherwise null.
+  startsAt: string | null;
 };
