@@ -705,7 +705,7 @@ export async function updateCourseFull(courseId: string, input: EditCourseInput)
   // Content editors never publish, archive or unpublish: a live course keeps its status, anything else waits for approval.
   if (editor.contentEditor) {
     // A tutor's course keeps whatever status the tutor gave it: the tutor owns publishing.
-    if ((await handsToTutor(db, input.instructorId)) || before.status === "published" || input.status === "archived") input = { ...input, status: "keep" };
+    if ((await handsToTutor(db, input.instructorId)) || before.status === "published") input = { ...input, status: "keep" };
     else if (input.status === "published" || (input.status === "pending" && ["draft", "rejected"].includes(before.status))) input = { ...input, status: "pending" };
     else if (input.status === "pending") input = { ...input, status: "keep" };
   }

@@ -17,6 +17,7 @@ const ROLE_PERKS: Record<AppRole, string[]> = {
   editor: ["Blog posts and newsletters", "Dashboard announcements", "Admin overview and settings"],
   accountant: ["Payments, payouts and commission", "Coupons", "Admin overview and settings"],
   reviewer: ["The review queue for tutor courses and products", "Reported posts, messages and profiles"],
+  content_editor: ["Adds and edits courses, books and products for Etivio", "Etivio-owned items wait for admin approval", "A tutor's items go to the tutor to publish"],
   tutor: ["Creates courses (Etivio reviews the first publish)", "Sells templates, e-books and packs on the marketplace", "Earns from each sale and withdraws"],
   coach: ["Offers 1-on-1 sessions over video or phone", "Earns from sessions and withdraws"],
   event_manager: ["Hosts online and in-person events"],
