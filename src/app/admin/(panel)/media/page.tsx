@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin";
+import { canAccess } from "@/lib/roles";
 import { listObjects } from "@/lib/r2";
 import { imageUsage } from "./usage";
 import { MEDIA_FOLDERS } from "./folders";
@@ -21,7 +22,7 @@ export default function MediaPage({ searchParams }: Props) {
 }
 
 async function Content({ searchParams }: Props) {
-  const { db } = await requireAdmin("courses");
+  const { admin, db } = await requireAdmin(["courses", "content"]);
   const sp = await searchParams;
   const folder = MEDIA_FOLDERS.find((f) => f.id === sp.folder) ?? MEDIA_FOLDERS[0];
   const unusedOnly = sp.show === "unused";
@@ -59,7 +60,7 @@ async function Content({ searchParams }: Props) {
           </nav>
         </div>
         {items.length ? (
-          <MediaGrid items={items} deletable={folder.deletable} />
+          <MediaGrid items={items} deletable={folder.deletable && canAccess(admin.roles, "courses")} />
         ) : (
           <p className="et-empty">{unusedOnly ? "Every image in this folder is in use." : "No images in this folder yet."}</p>
         )}

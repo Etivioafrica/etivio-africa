@@ -96,6 +96,7 @@ const adminNav = (roles: AppRole[], badges: Record<string, number>): Group[] =>
               items: [
                 { label: "Courses", href: "/admin/courses", icon: BookOpen, area: "content", children: [{ label: "All courses", href: "/admin/courses" }, { label: "New course", href: "/admin/courses/new" }] },
                 { label: "Books and products", href: "/admin/marketplace", icon: Store, area: "content", children: [{ label: "All products", href: "/admin/marketplace" }, { label: "New product", href: "/admin/marketplace/new" }] },
+                { label: "Quizzes", href: "/admin/courses/quizzes", icon: ClipboardCheck, area: "content" },
                 { label: "Media", href: "/admin/media", icon: FileText, area: "content" },
               ],
             },
