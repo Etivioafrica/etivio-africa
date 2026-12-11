@@ -210,7 +210,7 @@ export function CourseList({ courses, categories, metrics, canManage = true }: {
                           <Link href={`/learn/course/${c.id}`} target="_blank" data-tip="Preview as a learner" aria-label="Preview">
                             <Eye size={14} />
                           </Link>
-                          <Link href={`/admin/courses/${c.id}`} data-tip="Edit" aria-label="Edit">
+                          <Link href={canManage ? `/admin/courses/${c.id}` : `/admin/courses/${c.id}/edit`} data-tip="Edit" aria-label="Edit">
                             <PenLine size={14} />
                           </Link>
                         </span>
