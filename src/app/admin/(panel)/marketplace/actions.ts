@@ -8,6 +8,8 @@ import { getInstructorOptions } from "../courses/instructors";
 import { handsToTutor } from "@/lib/data/content-owner";
 import { saveProduct, type ProductInput } from "@/lib/data/products-admin";
 import { deleteObject, keyFromUrl } from "@/lib/r2";
+import { cancelPreorder, markRefundsSent } from "@/lib/data/preorder-refunds";
+import { emailPreorderCancelled } from "@/lib/email/notify";
 
 type Result = { ok?: string; error?: string; id?: string; slug?: string };
 
@@ -127,4 +129,27 @@ export async function deleteProductReview(id: string): Promise<Result> {
   await audit(admin.id, "review.delete", { type: "product_review", id });
   refresh();
   return { ok: "Deleted." };
+}
+
+// Cancels a pre-order that can't be delivered: no new sales, every buyer refunded and told.
+export async function cancelPreorderAction(id: string, reason: string): Promise<Result> {
+  const { admin } = await requireAdmin("marketplace");
+  const res = await cancelPreorder(admin.id, id, reason);
+  if (res.error) return { error: res.error };
+  await audit(admin.id, "product.preorder_cancel", { type: "product", id }, { reason: reason.trim().slice(0, 300), refunded: res.refunded ?? 0 });
+  const buyers = res.buyers ?? [];
+  after(async () => {
+    for (const userId of buyers) await emailPreorderCancelled(userId, id, reason.trim().slice(0, 300)).catch(() => {});
+  });
+  refresh();
+  return { ok: res.refunded ? `Cancelled. ${res.refunded} ${res.refunded === 1 ? "buyer was" : "buyers were"} refunded and told. Refund the card parts in Paystack from the list below.` : "Cancelled. Nobody had bought it yet." };
+}
+
+// The card refunds in Paystack are done: tick the list off.
+export async function markPreorderRefundsSent(id: string): Promise<Result> {
+  const { admin } = await requireAdmin("marketplace");
+  const n = await markRefundsSent(id);
+  await audit(admin.id, "product.preorder_refunds_sent", { type: "product", id }, { count: n });
+  refresh();
+  return { ok: n ? `Marked ${n} ${n === 1 ? "refund" : "refunds"} as sent.` : "Nothing was waiting." };
 }

@@ -52,6 +52,23 @@ export function enrolledEmail({ name, course, instructor, courseId, access }: { 
   });
 }
 
+export function preorderCancelledEmail({ name, product, reason }: { name: string; product: string; reason: string }) {
+  return build(`Your pre-order was cancelled: ${product}`, {
+    preheader: `${product} won't be released, and you'll be refunded in full.`,
+    banner: "receipt",
+    heading: "Your pre-order was cancelled",
+    greeting: name,
+    blocks: [
+      { p: `We're sorry: ${product} can't be delivered, so we've cancelled your pre-order and you'll get your money back in full.` },
+      { p: `Why: ${reason}` },
+      { p: "The part you paid by card or bank goes back to the account you paid with, through Paystack. Paystack says refunds usually arrive within 3 to 10 working days. Any part you paid from your Etivio wallet is already back in your wallet." },
+    ],
+    info: { title: product, rows: [["Status", "Cancelled, refund on its way"]] },
+    cta: { label: "See my library", url: `${siteUrl()}/learn/library` },
+    reason: "You're getting this because you pre-ordered this product on Etivio.",
+  });
+}
+
 export function certificateEmail({ name, course, code }: { name: string; course: string; code: string }) {
   return build(`Your certificate for ${course}`, {
     preheader: `You finished ${course}. Your certificate is ready to share.`,
