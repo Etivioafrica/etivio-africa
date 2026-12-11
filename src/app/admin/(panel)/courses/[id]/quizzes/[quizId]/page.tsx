@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/admin";
+import { canAccess } from "@/lib/roles";
 import { QuizEditor } from "./QuizEditor";
 
 export const metadata = { title: "Edit quiz" };
@@ -19,7 +20,8 @@ export default function QuizPage({ params }: Props) {
 
 async function Content({ params }: Props) {
   const { id, quizId } = await params;
-  const { db } = await requireAdmin("courses");
+  const { admin, db } = await requireAdmin(["courses", "content"]);
+  const manage = canAccess(admin.roles, "courses");
   const [{ data: quiz }, { data: questions }, { data: attempts }] = await Promise.all([
     db.from("course_quizzes").select("id, title, pass_mark, course_id, course:courses(title), module:course_modules(title)").eq("id", quizId).eq("course_id", id).maybeSingle(),
     db.from("quiz_questions").select("prompt, options, correct_index, explanation").eq("quiz_id", quizId).order("position"),
@@ -30,6 +32,7 @@ async function Content({ params }: Props) {
   const passers = new Set((attempts ?? []).filter((a) => a.passed).map((a) => a.user_id));
   return (
     <QuizEditor
+      manage={manage}
       quizId={quiz.id}
       courseId={id}
       courseTitle={quiz.course?.title ?? "Course"}

@@ -640,7 +640,7 @@ export async function createQuiz(moduleId: string): Promise<Result> {
 }
 
 export async function saveQuiz(quizId: string, input: { title: string; passMark: number; questions: QuizQuestionInput[] }): Promise<Result> {
-  const { admin, db } = await requireAdmin("courses");
+  const { admin, db } = await requireAdmin(["courses", "content"]);
   const title = input.title.trim().slice(0, 120);
   if (!title) return { error: "Give the quiz a title." };
   const passMark = Math.min(100, Math.max(1, Math.round(input.passMark || 70)));
