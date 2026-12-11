@@ -33,6 +33,7 @@ import { Home2Nav } from "../Home2Nav";
 import { SiteFooter } from "../SiteFooter";
 import { hand, serif } from "../fonts";
 import { ApplyForm } from "./ApplyForm";
+import { CreatorWall } from "./CreatorWall";
 import "../home2.css";
 
 export const metadata: Metadata = {
@@ -155,6 +156,8 @@ export default function BecomeACreator() {
       <main className="et-ab et-tc">
         {/* Hero */}
         <section className="et-ab-hero et-h2-guided et-tc-hero">
+          <div className="et-cr-hero">
+          <div className="et-cr-hero-l">
           <span className="et-h2-mk">
             <i aria-hidden="true" /> Create on Etivio
           </span>
@@ -173,6 +176,9 @@ export default function BecomeACreator() {
             <a href="#paths" className="et-ab-btn">
               See what you can create
             </a>
+          </div>
+          </div>
+          <CreatorWall />
           </div>
           <Suspense fallback={null}>
             <Share />
