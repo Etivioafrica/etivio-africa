@@ -25,7 +25,8 @@ async function gate(feature: "course_writer" | "thumbnail", kind: Kind, note: st
   if (!aiConfigured()) return { error: "AI tools aren't available right now." } as const;
   if (!(await featureOn("ai_course_tools"))) return { error: "AI tools are turned off right now." } as const;
   const user = await getCurrentUser();
-  const isAdmin = user.roles.includes("super_admin");
+  // Content editors build courses and products for Etivio, so they get the same AI tools as admins.
+  const isAdmin = user.roles.includes("super_admin") || user.roles.includes("content_editor");
   if (!isAdmin && !user.roles.includes("tutor")) return { error: "AI tools are for tutors." } as const;
   const db = createAdminClient();
   if (courseId) {
