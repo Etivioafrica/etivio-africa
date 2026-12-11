@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { BookOpen, Layers, Plus } from "lucide-react";
 import { requireAdmin } from "@/lib/admin";
+import { canAccess } from "@/lib/roles";
 import { ITEM_TYPES } from "@/lib/marketplace";
 import { formatDate, formatPrice } from "@/lib/format";
 import { preorderFlag, showRelease } from "@/lib/preorder";
