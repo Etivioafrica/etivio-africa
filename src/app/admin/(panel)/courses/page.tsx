@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/admin";
+import { canAccess } from "@/lib/roles";
 import { getAdminCourses } from "@/lib/data/courses-admin";
 import { CourseList } from "./CourseList";
 
@@ -16,6 +17,6 @@ export default function AdminCourses() {
 }
 
 async function Content() {
-  await requireAdmin("courses");
-  return <CourseList {...await getAdminCourses()} />;
+  const { admin } = await requireAdmin(["courses", "content"]);
+  return <CourseList {...await getAdminCourses()} canManage={canAccess(admin.roles, "courses")} />;
 }

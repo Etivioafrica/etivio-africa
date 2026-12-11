@@ -107,6 +107,8 @@ export default async function Team() {
               <dd>{ROLE_BLURBS.super_admin}</dd>
               <dt>{ROLE_LABELS.editor}</dt>
               <dd>Blog, plus dashboard and own settings.</dd>
+              <dt>{ROLE_LABELS.content_editor}</dt>
+              <dd>Adds and edits courses, books and products for the admin. Cannot publish, price, archive or delete; the admin approves each one.</dd>
               <dt>{ROLE_LABELS.accountant}</dt>
               <dd>Financials, payments, and tutor payouts.</dd>
             </dl>

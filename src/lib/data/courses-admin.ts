@@ -30,7 +30,7 @@ export async function getAdminCourses() {
   const [courses, lessons, quizzes, categories, metrics] = await Promise.all([
     db
       .from("courses")
-      .select("id, title, slug, cover_url, status, featured, level, price_minor, currency, category_id, updated_at, published_at, instructor:profiles!courses_instructor_id_fkey(full_name)")
+      .select("id, title, slug, cover_url, status, featured, level, price_minor, currency, category_id, updated_at, published_at, created_by, instructor_id, instructor:profiles!courses_instructor_id_fkey(full_name)")
       .is("deleted_at", null)
       .order("updated_at", { ascending: false }),
     db.from("lessons").select("course_id"),
@@ -43,12 +43,17 @@ export async function getAdminCourses() {
     for (const r of rows ?? []) m[r.course_id] = (m[r.course_id] ?? 0) + 1;
     return m;
   };
+  // Who built each course, so the admin can see what a content editor added on their behalf.
+  const builderIds = [...new Set((courses.data ?? []).map((c) => c.created_by).filter((id): id is string => !!id))];
+  const { data: builders } = builderIds.length ? await db.from("profiles").select("id, full_name").in("id", builderIds) : { data: [] as { id: string; full_name: string | null }[] };
+  const builderName = new Map((builders ?? []).map((b) => [b.id, b.full_name]));
   const lessonsBy = tally(lessons.data);
   const quizzesBy = tally(quizzes.data);
   return {
     courses: (courses.data ?? []).map((c) => ({
       ...c,
       instructor: c.instructor?.full_name ?? null,
+      addedBy: c.created_by && c.created_by !== c.instructor_id ? (builderName.get(c.created_by) ?? "Staff") : null,
       lessons: lessonsBy[c.id] ?? 0,
       quizzes: quizzesBy[c.id] ?? 0,
     })),

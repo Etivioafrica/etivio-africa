@@ -3637,6 +3637,7 @@ export type Database = {
           compare_at_minor: number | null
           cover_url: string | null
           created_at: string
+          added_by: string | null
           creator_id: string
           currency: string
           description: string | null
@@ -3667,6 +3668,7 @@ export type Database = {
           compare_at_minor?: number | null
           cover_url?: string | null
           created_at?: string
+          added_by?: string | null
           creator_id: string
           currency?: string
           description?: string | null
@@ -3697,6 +3699,7 @@ export type Database = {
           compare_at_minor?: number | null
           cover_url?: string | null
           created_at?: string
+          added_by?: string | null
           creator_id?: string
           currency?: string
           description?: string | null
@@ -4692,7 +4695,7 @@ export type Database = {
     Enums: {
       account_status: "active" | "suspended"
       announcement_status: "draft" | "scheduled" | "published" | "archived"
-      app_role: "super_admin" | "editor" | "accountant" | "tutor" | "student" | "coach" | "event_manager" | "community_owner" | "reviewer"
+      app_role: "super_admin" | "editor" | "accountant" | "tutor" | "student" | "coach" | "event_manager" | "community_owner" | "reviewer" | "content_editor"
       application_status: "pending" | "approved" | "rejected"
       course_level: "beginner" | "intermediate" | "advanced"
       course_status: "draft" | "pending" | "published" | "rejected" | "archived"
@@ -4833,7 +4836,7 @@ export const Constants = {
     Enums: {
       account_status: ["active", "suspended"],
       announcement_status: ["draft", "scheduled", "published", "archived"],
-      app_role: ["super_admin", "editor", "accountant", "tutor", "student", "coach", "event_manager", "community_owner", "reviewer"],
+      app_role: ["super_admin", "editor", "accountant", "tutor", "student", "coach", "event_manager", "community_owner", "reviewer", "content_editor"],
       application_status: ["pending", "approved", "rejected"],
       course_level: ["beginner", "intermediate", "advanced"],
       course_status: ["draft", "pending", "published", "rejected", "archived"],

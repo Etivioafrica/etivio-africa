@@ -33,6 +33,8 @@ export function ProductEditor({
   backHref,
   onSave,
   ai = true,
+  contentEditor = false,
+  owners,
 }: {
   mode: "admin" | "tutor";
   initial?: Omit<ProductInput, "intent"> & { id: string };
@@ -44,6 +46,10 @@ export function ProductEditor({
   onSave: (input: ProductInput) => Promise<Result>;
   // AI writing and cover tools (Settings → Features).
   ai?: boolean;
+  // Content editors add on the admin's behalf: they submit for approval and cannot feature or re-link a product.
+  contentEditor?: boolean;
+  // Who can own a new product (admin and content-editor uploads). Etivio accounts are labelled as such.
+  owners?: { id: string; label: string }[];
 }) {
   const router = useRouter();
   const [toast, show] = useToast();
@@ -447,14 +453,28 @@ export function ProductEditor({
               <input id="pe-tags" className="et-input" value={f.tags} onChange={(e) => set({ tags: e.target.value })} placeholder="pitch deck, startup, investors" />
               <small>Help people find it in search. Separate with commas.</small>
             </div>
-            {mode === "admin" && initial && (
+            {mode === "admin" && !contentEditor && initial && (
               <div className="et-field">
                 <label htmlFor="pe-slug">Link</label>
                 <input id="pe-slug" className="et-input" value={f.slug} onChange={(e) => set({ slug: e.target.value })} />
                 <small>etivio.co/products/{f.slug || "…"}</small>
               </div>
             )}
-            {mode === "admin" && (
+            {owners && !initial && (
+              <div className="et-field">
+                <label htmlFor="pe-owner">Owner</label>
+                <Select id="pe-owner" className="et-select" value={f.ownerId ?? ""} onChange={(e) => set({ ownerId: e.target.value })}>
+                  <option value="">Choose the owner…</option>
+                  {owners.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.label}
+                    </option>
+                  ))}
+                </Select>
+                <small>Whoever owns it earns from its sales as usual. Pick an Etivio account to keep it as Etivio&apos;s.</small>
+              </div>
+            )}
+            {mode === "admin" && !contentEditor && (
               <label className="et-check">
                 <input type="checkbox" checked={f.featured} onChange={(e) => set({ featured: e.target.checked })} /> Feature on the marketplace
               </label>
@@ -486,7 +506,7 @@ export function ProductEditor({
 
           <section className="et-card et-card-pad et-pe-actions">
             {status && <p className="et-muted">Status: <b className="et-cap">{status}</b></p>}
-            {mode === "admin" ? (
+            {mode === "admin" && !contentEditor ? (
               <>
                 <button type="button" className="et-btn et-btn-success" disabled={busy} onClick={() => save("publish")}>
                   {busy ? "Saving…" : live ? "Save changes" : "Publish"}
@@ -500,12 +520,13 @@ export function ProductEditor({
             ) : (
               <>
                 <button type="button" className="et-btn et-btn-primary" disabled={busy} onClick={() => save("submit")}>
-                  {busy ? "Saving…" : live ? "Submit changes for review" : "Submit for review"}
+                  {busy ? "Saving…" : contentEditor ? "Save" : live ? "Submit changes for review" : "Submit for review"}
                 </button>
                 <button type="button" className="et-btn et-btn-ghost" disabled={busy} onClick={() => save("draft")}>
                   Save as draft
                 </button>
                 {live && <small className="et-muted">Editing a live product sends it back for a quick review.</small>}
+                {contentEditor && <small className="et-muted">Owned by a tutor: kept as a draft for them to publish. Owned by Etivio: sent to the admin for approval.</small>}
               </>
             )}
           </section>

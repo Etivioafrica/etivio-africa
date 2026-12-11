@@ -88,6 +88,19 @@ const account: Group = {
 const adminNav = (roles: AppRole[], badges: Record<string, number>): Group[] =>
   (
     [
+      // Content editors work from one short section; super admins already have the full Courses and Marketplace menus below.
+      ...(roles.includes("content_editor") && !roles.includes("super_admin")
+        ? ([
+            {
+              label: "Content",
+              items: [
+                { label: "Courses", href: "/admin/courses", icon: BookOpen, area: "content", children: [{ label: "All courses", href: "/admin/courses" }, { label: "New course", href: "/admin/courses/new" }] },
+                { label: "Books and products", href: "/admin/marketplace", icon: Store, area: "content", children: [{ label: "All products", href: "/admin/marketplace" }, { label: "New product", href: "/admin/marketplace/new" }] },
+                { label: "Media", href: "/admin/media", icon: FileText, area: "content" },
+              ],
+            },
+          ] satisfies Group[])
+        : []),
       {
         label: "Panel",
         items: [

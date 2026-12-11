@@ -22,7 +22,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 }
 
 async function AdminShell({ children }: { children: React.ReactNode }) {
-  const { admin, db } = await requireAdmin();
+  // The shell opens for anyone with a place to land (dashboard, review queue, or content); each page checks its own area.
+  const { admin, db } = await requireAdmin(["dashboard", "review", "content"]);
   const [{ count: chats }, { count: applications }] = admin.isSuper
     ? await Promise.all([
         db.from("support_threads").select("id", { count: "exact", head: true }).eq("staff_unread", true).neq("status", "closed"),

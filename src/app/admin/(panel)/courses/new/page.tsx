@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/admin";
+import { canAccess } from "@/lib/roles";
 import { getCourseCategories } from "@/lib/data/courses-admin";
 import { getInstructorOptions } from "../instructors";
 import { CourseWizard } from "./CourseWizard";
@@ -18,7 +19,7 @@ export default function NewCourse() {
 }
 
 async function Content() {
-  const { admin, db } = await requireAdmin("courses");
+  const { admin, db } = await requireAdmin(["courses", "content"]);
   const [instructors, categories] = await Promise.all([getInstructorOptions(db), getCourseCategories()]);
-  return <CourseWizard ai={await featureOn("ai_course_tools")} instructors={instructors} categories={categories} defaultInstructor={admin.id} />;
+  return <CourseWizard ai={await featureOn("ai_course_tools")} instructors={instructors} categories={categories} defaultInstructor={canAccess(admin.roles, "courses") ? admin.id : ""} />;
 }
