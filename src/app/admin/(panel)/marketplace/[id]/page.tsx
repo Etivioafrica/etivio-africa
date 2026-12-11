@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { ProductEditor } from "@/components/market/ProductEditor";
 import { requireAdmin } from "@/lib/admin";
+import { canAccess } from "@/lib/roles";
 import { getCategories } from "@/lib/data/marketplace";
 import { toFormValues } from "@/lib/data/product-form";
 import { bundleOptions, loadProductForEdit } from "@/lib/data/products-admin";
@@ -23,7 +24,8 @@ export default function EditProductPage({ params }: Props) {
 
 async function Edit({ params }: Props) {
   const { id } = await params;
-  const { admin, db } = await requireAdmin("marketplace");
+  const { admin, db } = await requireAdmin(["marketplace", "content"]);
+  const contentEditor = !canAccess(admin.roles, "marketplace");
   const loaded = /^[0-9a-f-]{36}$/i.test(id) ? await loadProductForEdit(id) : null;
   if (!loaded) notFound();
   const [categories, options, { data: creator }] = await Promise.all([
@@ -33,6 +35,7 @@ async function Edit({ params }: Props) {
   ]);
   return (
     <>
+      {!contentEditor && (
       <ProductReview
         id={id}
         status={loaded.product.status}
@@ -41,10 +44,12 @@ async function Edit({ params }: Props) {
         downloads={loaded.downloads}
         isOwn={loaded.product.creator_id === admin.id}
       />
+      )}
       <ProductEditor
         ai={await featureOn("ai_course_tools")}
         key={loaded.product.updated_at}
         mode="admin"
+        contentEditor={contentEditor}
         initial={toFormValues(loaded)}
         status={loaded.product.status}
         reviewNote={loaded.product.review_note}

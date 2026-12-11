@@ -44,8 +44,12 @@ export type ProductInput = {
   bundle: { type: "course" | "product"; id: string }[];
   // draft: keep as a draft. publish: admins only. submit: tutors send it for review.
   intent: "draft" | "publish" | "submit";
+  // Admin and content-editor uploads only: who owns (and earns from) a new product. Empty means the person adding it.
+  ownerId?: string;
 };
-export type Actor = { id: string; isAdmin: boolean };
+// contentEditor: staff who add and edit on the admin's behalf. They save like admins but nothing they add goes live without approval,
+// and they cannot feature a product or change the link of an existing one.
+export type Actor = { id: string; isAdmin: boolean; contentEditor?: boolean };
 type Result = { ok?: string; error?: string; id?: string; slug?: string };
 
 const list = (s: string, max: number) => [...new Set(s.split(",").map((t) => t.trim().slice(0, 40)).filter(Boolean))].slice(0, max);
@@ -121,7 +125,7 @@ export async function saveProduct(actor: Actor, input: ProductInput): Promise<Re
       ? "published"
       : input.intent === "submit"
         ? "pending"
-        : !actor.isAdmin && before?.status === "published"
+        : (!actor.isAdmin || actor.contentEditor) && before?.status === "published"
           ? "pending"
           : before && input.intent === "draft" && before.status === "published" && actor.isAdmin
             ? "published"
@@ -148,7 +152,7 @@ export async function saveProduct(actor: Actor, input: ProductInput): Promise<Re
     formats: list(input.formats, 8),
     tags: list(input.tags, 12),
     status,
-    ...(actor.isAdmin ? { featured: input.featured } : {}),
+    ...(actor.isAdmin && !actor.contentEditor ? { featured: input.featured } : {}),
     ...(status === "published" && !before?.published_at ? { published_at: new Date().toISOString() } : {}),
     ...(status === "pending" ? { review_note: null } : {}),
   } as const;
@@ -156,7 +160,7 @@ export async function saveProduct(actor: Actor, input: ProductInput): Promise<Re
   let id = before?.id ?? null;
   let slug = before?.slug ?? "";
   if (before) {
-    const wanted = actor.isAdmin && input.slug.trim() ? slugify(input.slug) : before.slug;
+    const wanted = actor.isAdmin && !actor.contentEditor && input.slug.trim() ? slugify(input.slug) : before.slug;
     const { error } = await db.from("products").update({ ...fields, slug: wanted }).eq("id", before.id);
     if (error) return { error: error.code === "23505" ? "That link is already used by another product." : "Could not save the product." };
     slug = wanted;
@@ -164,7 +168,7 @@ export async function saveProduct(actor: Actor, input: ProductInput): Promise<Re
     const base = slugify(input.slug || title) || "product";
     for (let attempt = 0; attempt < 4 && !id; attempt++) {
       const s = attempt === 0 ? base : `${base}-${Math.random().toString(36).slice(2, 6)}`;
-      const { data, error } = await db.from("products").insert({ ...fields, slug: s, creator_id: actor.id }).select("id, slug").single();
+      const { data, error } = await db.from("products").insert({ ...fields, slug: s, creator_id: input.ownerId || actor.id, ...(actor.contentEditor ? { added_by: actor.id } : {}) }).select("id, slug").single();
       if (data) [id, slug] = [data.id, data.slug];
       else if (error?.code !== "23505") return { error: "Could not create the product." };
     }

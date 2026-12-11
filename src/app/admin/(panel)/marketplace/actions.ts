@@ -3,15 +3,26 @@ import { refresh } from "next/cache";
 import { after } from "next/server";
 import { emailProductDecision, emailProductReviewReply } from "@/lib/email/notify";
 import { audit, requireAdmin } from "@/lib/admin";
+import { canAccess } from "@/lib/roles";
+import { getInstructorOptions } from "../courses/instructors";
 import { saveProduct, type ProductInput } from "@/lib/data/products-admin";
 import { deleteObject, keyFromUrl } from "@/lib/r2";
 
 type Result = { ok?: string; error?: string; id?: string; slug?: string };
 
 export async function adminSaveProduct(input: ProductInput): Promise<Result> {
-  const { admin } = await requireAdmin("marketplace");
-  const res = await saveProduct({ id: admin.id, isAdmin: true }, input);
-  if (res.id) await audit(admin.id, input.id ? "product.update" : "product.create", { type: "product", id: res.id }, { title: input.title, intent: input.intent });
+  const { admin, db } = await requireAdmin(["marketplace", "content"]);
+  // Content editors add and edit on the admin's behalf: what they save waits for approval, and a new product needs an owner.
+  const contentEditor = !canAccess(admin.roles, "marketplace");
+  let clean: ProductInput = input;
+  if (input.id) clean = { ...clean, ownerId: undefined };
+  else {
+    if (input.ownerId && !(await getInstructorOptions(db)).some((o) => o.id === input.ownerId)) return { error: "Pick the owner from the list." };
+    if (contentEditor && !input.ownerId) return { error: "Choose who owns this product." };
+  }
+  if (contentEditor && clean.intent === "publish") clean = { ...clean, intent: "submit" };
+  const res = await saveProduct({ id: admin.id, isAdmin: true, contentEditor }, clean);
+  if (res.id) await audit(admin.id, input.id ? "product.update" : "product.create", { type: "product", id: res.id }, { title: input.title, intent: clean.intent, ...(contentEditor ? { by: "content_editor", owner: input.ownerId ?? null } : {}) });
   refresh();
   return res;
 }

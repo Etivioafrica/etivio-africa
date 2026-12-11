@@ -43,9 +43,11 @@ export default function MarketplaceAdmin({ searchParams }: Props) {
 
 async function List({ searchParams }: Props) {
   const { status } = await searchParams;
-  const { db } = await requireAdmin("marketplace");
+  const { admin, db } = await requireAdmin(["marketplace", "content"]);
+  // Content editors see the products (and who added each) but not the course listing switches.
+  const manage = canAccess(admin.roles, "marketplace");
   const [{ data: products }, { data: owners }, { data: downloads }, { data: courses }] = await Promise.all([
-    db.from("products").select("id, kind, title, slug, cover_url, price_minor, currency, status, featured, updated_at, release_at, files:product_files(id), creator:profiles!products_creator_id_fkey(full_name)").order("updated_at", { ascending: false }),
+    db.from("products").select("id, added_by, kind, title, slug, cover_url, price_minor, currency, status, featured, updated_at, release_at, files:product_files(id), creator:profiles!products_creator_id_fkey(full_name)").order("updated_at", { ascending: false }),
     db.from("product_access").select("product_id"),
     db.from("product_downloads").select("product_id"),
     db
@@ -54,12 +56,15 @@ async function List({ searchParams }: Props) {
       .eq("status", "published")
       .order("published_at", { ascending: false }),
   ]);
+  const addedIds = [...new Set((products ?? []).map((p) => (p as { added_by?: string | null }).added_by).filter((id): id is string => !!id))];
+  const { data: adders } = addedIds.length ? await db.from("profiles").select("id, full_name").in("id", addedIds) : { data: [] as { id: string; full_name: string | null }[] };
+  const adderName = new Map((adders ?? []).map((a) => [a.id, a.full_name || "Staff"]));
   const tally = (rows: { product_id: string }[] | null) => rows?.reduce((m, r) => m.set(r.product_id, (m.get(r.product_id) ?? 0) + 1), new Map<string, number>()) ?? new Map();
   const ownersBy = tally(owners);
   const downloadsBy = tally(downloads);
   const all = products ?? [];
   const shown = status ? all.filter((p) => p.status === status) : all;
-  const count = (s: string) => (s === "courses" ? (courses ?? []).length : s ? all.filter((p) => p.status === s).length : all.length);
+  const count = (s: string) => (s === "courses" ? (manage ? (courses ?? []).length : 0) : s ? all.filter((p) => p.status === s).length : all.length);
 
   return (
     <section className="et-card">
@@ -72,7 +77,7 @@ async function List({ searchParams }: Props) {
           </Link>
         ))}
       </nav>
-      {status === "courses" ? (
+      {status === "courses" && manage ? (
         courses?.length ? (
           <div className="et-table-wrap">
             <table className="et-table">
@@ -150,6 +155,7 @@ async function List({ searchParams }: Props) {
                         <small>
                           {ITEM_TYPES[p.kind].label}
                           {p.featured ? " · Featured" : ""}
+                          {(p as { added_by?: string | null }).added_by ? ` · added by ${adderName.get((p as { added_by: string }).added_by) ?? "Staff"}` : ""}
                         </small>
                       </span>
                     </Link>

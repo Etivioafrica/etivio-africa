@@ -14,7 +14,8 @@ import { confirmDialog } from "@/components/dash/dialogs";
 
 type Filter = "all" | CourseStatus;
 
-export function CourseList({ courses, categories, metrics }: { courses: AdminCourse[]; categories: Category[]; metrics: Record<string, CourseMetric> }) {
+// canManage is false for content editors: they can add and edit, but publishing, featuring, archiving and trashing stay with the admin.
+export function CourseList({ courses, categories, metrics, canManage = true }: { courses: AdminCourse[]; categories: Category[]; metrics: Record<string, CourseMetric>; canManage?: boolean }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [cat, setCat] = useState("all");
   const [search, setSearch] = useState("");
@@ -67,9 +68,11 @@ export function CourseList({ courses, categories, metrics }: { courses: AdminCou
           <p>Every course on Etivio, from every instructor.</p>
         </div>
         <span className="et-inline">
-          <Link href="/admin/courses/trash" className="et-btn et-btn-ghost">
-            <Trash2 size={15} /> Trash
-          </Link>
+          {canManage && (
+            <Link href="/admin/courses/trash" className="et-btn et-btn-ghost">
+              <Trash2 size={15} /> Trash
+            </Link>
+          )}
           <Link href="/admin/courses/new" className="et-btn et-btn-primary">
             <Plus size={15} /> New course
           </Link>
@@ -102,7 +105,7 @@ export function CourseList({ courses, categories, metrics }: { courses: AdminCou
           </div>
         </div>
 
-        {picked.size > 0 && (
+        {canManage && picked.size > 0 && (
           <div className="et-bulk-bar">
             <b>{picked.size} selected</b>
             <button type="button" className="et-btn et-btn-ghost et-btn-sm" onClick={() => setPicked(new Set())} disabled={pending}>
@@ -143,12 +146,12 @@ export function CourseList({ courses, categories, metrics }: { courses: AdminCou
                         <input type="checkbox" checked={picked.has(c.id)} onChange={() => toggle(c.id)} aria-label={`Select ${c.title}`} />
                       </td>
                       <td>
-                        <Link href={`/admin/courses/${c.id}`} className="et-cell-main">
+                        <Link href={canManage ? `/admin/courses/${c.id}` : `/admin/courses/${c.id}/edit`} className="et-cell-main">
                           <Cover url={c.cover_url} small />
                           <span>
                             <b>{c.title}</b>
                             <small>
-                              {c.instructor ?? "No instructor"} · {c.lessons} {c.lessons === 1 ? "lesson" : "lessons"}
+                              {c.instructor ?? "No instructor"}{c.addedBy ? ` · added by ${c.addedBy}` : ""} · {c.lessons} {c.lessons === 1 ? "lesson" : "lessons"}
                               {c.quizzes ? ` · ${c.quizzes} ${c.quizzes === 1 ? "quiz" : "quizzes"}` : ""}
                               {catName(c.category_id) ? ` · ${catName(c.category_id)}` : ""}
                             </small>
@@ -176,6 +179,8 @@ export function CourseList({ courses, categories, metrics }: { courses: AdminCou
                       <td className="et-td-right et-money">{c.price_minor ? compactMoney(m?.revenue ?? 0) : "Free"}</td>
                       <td className="et-td-right">
                         <span className="et-row-actions">
+                          {canManage && (
+                            <>
                           <button
                             type="button"
                             className={c.featured ? "is-star" : ""}
@@ -199,6 +204,8 @@ export function CourseList({ courses, categories, metrics }: { courses: AdminCou
                             <button type="button" disabled={pending} onClick={() => run(() => setCourseStatus(c.id, "draft"))} data-tip="Back to draft" aria-label="Back to draft">
                               <Undo2 size={14} />
                             </button>
+                          )}
+                            </>
                           )}
                           <Link href={`/learn/course/${c.id}`} target="_blank" data-tip="Preview as a learner" aria-label="Preview">
                             <Eye size={14} />

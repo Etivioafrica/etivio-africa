@@ -149,3 +149,41 @@ describe("saveProduct: pay what you want", () => {
     expect(res.error).toMatch(/bundle/);
   });
 });
+
+describe("saveProduct: content editors (adding on the admin's behalf)", () => {
+  const EDITOR = { id: "c1", isAdmin: true, contentEditor: true };
+
+  it("records who added it and gives it to the chosen owner", async () => {
+    const db = created();
+    admin.mockReturnValue(db as never);
+    const res = await saveProduct(EDITOR, input({ ownerId: "tutor-9", intent: "submit" }));
+    expect(res.error).toBeUndefined();
+    expect(db.argsOf("products", "insert")[0][0]).toMatchObject({ creator_id: "tutor-9", added_by: "c1", status: "pending" });
+  });
+
+  it("never leaves a content editor's new product live", async () => {
+    const db = created();
+    admin.mockReturnValue(db as never);
+    await saveProduct(EDITOR, input({ ownerId: "tutor-9", intent: "draft" }));
+    expect(db.argsOf("products", "insert")[0][0]).toMatchObject({ status: "draft" });
+  });
+
+  it("sends a live product back for approval when a content editor changes it, and cannot feature it", async () => {
+    const row = { id: "p1", kind: "ebook", product_type: "workbook", creator_id: "tutor-9", slug: "b", status: "published", cover_url: null, gallery: [], published_at: "2026-01-01" };
+    const db = fakeClient({ products: [{ data: row }, { data: null }], product_files: [{ data: [] }] });
+    admin.mockReturnValue(db as never);
+    const res = await saveProduct(EDITOR, input({ id: "p1", intent: "draft", featured: true }));
+    expect(res.error).toBeUndefined();
+    const update = db.argsOf("products", "update")[0][0] as Record<string, unknown>;
+    expect(update.status).toBe("pending");
+    expect("featured" in update).toBe(false);
+  });
+
+  it("keeps the owner as the person adding it when an admin picks nobody", async () => {
+    const db = created();
+    admin.mockReturnValue(db as never);
+    await saveProduct(ADMIN, input({ intent: "publish" }));
+    expect(db.argsOf("products", "insert")[0][0]).toMatchObject({ creator_id: "a1" });
+    expect("added_by" in (db.argsOf("products", "insert")[0][0] as Record<string, unknown>)).toBe(false);
+  });
+});

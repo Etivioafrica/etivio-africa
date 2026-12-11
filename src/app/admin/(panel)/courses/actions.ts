@@ -417,14 +417,16 @@ async function wordCheck(editor: { staff: boolean; actorId: string }, input: { t
 async function courseEditor(courseId?: string) {
   const user = await getCurrentUser();
   const db = createAdminClient();
-  if (canAccess(user.roles, "courses")) return { actorId: user.id, db, staff: true, trusted: true };
+  if (canAccess(user.roles, "courses")) return { actorId: user.id, db, staff: true, trusted: true, contentEditor: false };
+  // Content editors add and edit on the admin's behalf like staff, but nothing they add goes live until the admin approves it.
+  if (canAccess(user.roles, "content")) return { actorId: user.id, db, staff: true, trusted: false, contentEditor: true };
   if (!canTeach(user.roles)) redirect("/teach");
   if (courseId) {
     const { data } = await db.from("courses").select("instructor_id").eq("id", courseId).maybeSingle();
     if (!data || data.instructor_id !== user.id) redirect("/teach/courses");
   }
   const { data: profile } = await db.from("profiles").select("trusted_tutor").eq("id", user.id).maybeSingle();
-  return { actorId: user.id, db, staff: false, trusted: !!profile?.trusted_tutor };
+  return { actorId: user.id, db, staff: false, trusted: !!profile?.trusted_tutor, contentEditor: false };
 }
 
 export async function createCourseFull(input: NewCourseInput): Promise<Result> {
@@ -482,7 +484,7 @@ export async function createCourseFull(input: NewCourseInput): Promise<Result> {
 
   const synced = await syncCurriculum(db, admin.id, id, modules.length ? modules : [{ title: "Getting started", lessons: [] }]);
   if ("error" in synced) return { error: synced.error, id };
-  if (editor.staff) await audit(admin.id, "course.create", { type: "course", id }, { title });
+  if (editor.staff) await audit(admin.id, "course.create", { type: "course", id }, { title, instructor: input.instructorId, ...(editor.contentEditor ? { by: "content_editor" } : {}) });
   if (submit) {
     const courseId = id;
     after(() => emailCourseSubmitted(courseId));
@@ -694,8 +696,14 @@ export async function updateCourseFull(courseId: string, input: EditCourseInput)
   const { data: before } = await db.from("courses").select("cover_url, status, published_at, price_minor").eq("id", courseId).maybeSingle();
   if (!before) return { error: "That course no longer exists." };
   // Once a course has gone live its price is Etivio's: authors keep the current one and ask for changes instead.
-  if (!editor.staff && before.published_at) input = { ...input, priceNaira: String(before.price_minor / 100) };
+  if ((!editor.staff || editor.contentEditor) && before.published_at) input = { ...input, priceNaira: String(before.price_minor / 100) };
   // Tutors: publishing a course that was never approved means submitting it for review instead.
+  // Content editors never publish, archive or unpublish: a live course keeps its status, anything else waits for approval.
+  if (editor.contentEditor) {
+    if (before.status === "published" || input.status === "archived") input = { ...input, status: "keep" };
+    else if (input.status === "published" || (input.status === "pending" && ["draft", "rejected"].includes(before.status))) input = { ...input, status: "pending" };
+    else if (input.status === "pending") input = { ...input, status: "keep" };
+  }
   if (!editor.staff) {
     if (input.status === "published" && !before.published_at && !editor.trusted) input = { ...input, status: "pending" };
     if (input.status === "pending" && !["draft", "rejected"].includes(before.status)) input = { ...input, status: "keep" };
@@ -747,7 +755,7 @@ export async function updateCourseFull(courseId: string, input: EditCourseInput)
   // The old cover stays in storage (Admin > Media) so it can be reused.
 
   if (!input.quiet) {
-    if (editor.staff) await audit(admin.id, "course.update", { type: "course", id: courseId }, { lessons: lessonCount });
+    if (editor.staff) await audit(admin.id, "course.update", { type: "course", id: courseId }, { lessons: lessonCount, ...(editor.contentEditor ? { by: "content_editor" } : {}) });
     refresh();
   }
   return { ok: nextStatus === "pending" && before.status !== "pending" ? "Submitted for review. We'll email you when it's approved." : "Course saved.", id: courseId, created: synced.created };
@@ -758,7 +766,7 @@ export async function updateCourseFull(courseId: string, input: EditCourseInput)
 export type LessonInput = { title: string; moduleId: string; kind: "video" | "reading"; videoUrl: string; minutes: string; content: string; isPreview: boolean };
 
 export async function saveLessonFull(lessonId: string, input: LessonInput): Promise<Result> {
-  const { db } = await requireAdmin("courses");
+  const { db } = await requireAdmin(["courses", "content"]);
   const title = input.title.trim().slice(0, 160);
   if (!title) return { error: "Give the lesson a title." };
   const video = input.kind === "video" ? safeUrl(input.videoUrl.trim()) : null;
@@ -788,7 +796,7 @@ export async function saveLessonFull(lessonId: string, input: LessonInput): Prom
 }
 
 export async function addLessonResource(lessonId: string, file: { url: string; key: string; name: string; size: number; type: string }, title: string): Promise<Result> {
-  const { admin, db } = await requireAdmin("courses");
+  const { admin, db } = await requireAdmin(["courses", "content"]);
   const { data: lesson } = await db.from("lessons").select("course_id").eq("id", lessonId).maybeSingle();
   if (!lesson) return { error: "That lesson no longer exists." };
   if (!keyFromUrl(file.url)) return { error: "Upload the file first." };
@@ -814,7 +822,7 @@ export async function addLessonResource(lessonId: string, file: { url: string; k
 }
 
 export async function removeLessonResource(docId: string): Promise<Result> {
-  const { db } = await requireAdmin("courses");
+  const { db } = await requireAdmin(["courses", "content"]);
   const { data } = await db.from("documents").select("file_url").eq("id", docId).maybeSingle();
   await db.from("documents").delete().eq("id", docId);
   await deleteObject(keyFromUrl(data?.file_url ?? null));
