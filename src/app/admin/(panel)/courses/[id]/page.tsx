@@ -14,6 +14,8 @@ import { adminAddLesson, adminAddModule, adminDeleteCourse, adminDeleteModule, a
 import { StudentsTable } from "../students/StudentsTable";
 import { ReviewsClient } from "../reviews/ReviewsClient";
 import { AddQuizButton } from "./QuizButton";
+import { CohortPanel } from "@/components/market/CohortPanel";
+import { listCohorts } from "@/lib/data/cohorts-admin";
 
 const TABS = [
   { id: "overview", label: "Overview" },
@@ -38,7 +40,7 @@ export default function AdminCourseEditor(props: Props) {
 async function CourseEditor({ params, searchParams }: Props) {
   const [{ id }, { tab: wanted }] = await Promise.all([params, searchParams]);
   const tab: Tab = TABS.find((t) => t.id === wanted)?.id ?? "overview";
-  const { db } = await requireAdmin("courses");
+  const { admin, db } = await requireAdmin("courses");
   const { data: course } = await db.from("courses").select("*, instructor:profiles!courses_instructor_id_fkey(full_name)").eq("id", id).maybeSingle();
   if (!course) notFound();
 
@@ -56,6 +58,7 @@ async function CourseEditor({ params, searchParams }: Props) {
     courseMetrics(),
     db.from("quiz_questions").select("quiz_id"),
   ]);
+  const cohorts = tab === "settings" ? await listCohorts({ id: admin.id, isAdmin: true }, { type: "course", id }) : [];
   const metrics = metricsAll[id] ?? { students: 0, completed: 0, revenue: 0, rating: null, reviews: 0, pendingReviews: 0 };
   const quizBy = new Map((quizzes ?? []).map((q) => [q.module_id, { ...q, questions: (questions ?? []).filter((x) => x.quiz_id === q.id).length }]));
   const tree = (modules ?? []).map((m) => ({ ...m, lessons: (lessons ?? []).filter((l) => l.module_id === m.id) }));
@@ -369,6 +372,7 @@ async function CourseEditor({ params, searchParams }: Props) {
               </form>
             )}
           </section>
+          <CohortPanel target={{ type: "course", id }} cohorts={cohorts} priceMinor={course.price_minor} />
         </div>
       )}
     </div>

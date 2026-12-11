@@ -1786,6 +1786,102 @@ export type Database = {
           },
         ]
       }
+      cohort_seats: {
+        Row: {
+          cohort_id: string
+          created_at: string
+          email: string
+          held_until: string
+          id: string
+          order_id: string
+          status: string
+          user_id: string | null
+        }
+        Insert: {
+          cohort_id: string
+          created_at?: string
+          email: string
+          held_until: string
+          id?: string
+          order_id: string
+          status?: string
+          user_id?: string | null
+        }
+        Update: {
+          cohort_id?: string
+          created_at?: string
+          email?: string
+          held_until?: string
+          id?: string
+          order_id?: string
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      cohort_waitlist: {
+        Row: {
+          cohort_id: string
+          created_at: string
+          email: string
+          id: string
+          notified_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          cohort_id: string
+          created_at?: string
+          email: string
+          id?: string
+          notified_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          cohort_id?: string
+          created_at?: string
+          email?: string
+          id?: string
+          notified_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      cohorts: {
+        Row: {
+          course_id: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string
+          product_id: string | null
+          seat_limit: number
+          starts_at: string
+          status: string
+        }
+        Insert: {
+          course_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name: string
+          product_id?: string | null
+          seat_limit: number
+          starts_at: string
+          status?: string
+        }
+        Update: {
+          course_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string
+          product_id?: string | null
+          seat_limit?: number
+          starts_at?: string
+          status?: string
+        }
+        Relationships: []
+      }
       coupons: {
         Row: {
           active: boolean
@@ -4666,6 +4762,22 @@ export type Database = {
       rls_auto_enable: {
         Args: never
         Returns: unknown
+      }
+      cohort_seats_taken: {
+        Args: { p_cohort: string; p_except?: string }
+        Returns: number
+      }
+      reserve_cohort_seat: {
+        Args: { p_cohort: string; p_order: string; p_email: string; p_user: string | null; p_hold_minutes?: number }
+        Returns: string
+      }
+      confirm_cohort_seats: {
+        Args: { p_order: string }
+        Returns: string[]
+      }
+      release_cohort_seats: {
+        Args: { p_order: string }
+        Returns: undefined
       }
       spend_wallet: {
         Args: { p_user: string; p_amount: number; p_order: string }

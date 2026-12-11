@@ -6,6 +6,7 @@ import { ShareButton } from "@/components/dash/ShareButton";
 import { Suspense } from "react";
 import { enrollFree, toggleSaved } from "@/app/(app)/learn/actions";
 import { AddToCart } from "./AddToCart";
+import { IntakeNote, WaitlistBox } from "./IntakeBox";
 import { GroupBuyBox } from "./GroupBuyBox";
 import { MessageTutorSlot } from "@/components/chat/MessageTutorSlot";
 import { PaymentNotice } from "./PaymentNotice";
@@ -37,7 +38,7 @@ export type CourseData = NonNullable<Awaited<ReturnType<typeof getCourseDetails>
 // Call connection() before rendering: the "New" badge depends on today's date.
 // `exploreBase` keeps the breadcrumb on the page's own marketplace: the public /explore, or /learn/explore inside the app.
 export function CourseView({ data, exploreBase = "/explore" }: { data: CourseData; exploreBase?: string }) {
-  const { course, instructor, modules, stats, reviews, enrolled, saved, signedIn, accessEnded, accessEndsAt } = data;
+  const { course, instructor, modules, stats, reviews, enrolled, saved, signedIn, accessEnded, accessEndsAt, cohort } = data;
   const publicPath = `/courses/${course.slug}`;
   const free = course.priceMinor === 0;
   const hasPreview = modules.some((m) => m.lessons.some((l) => l.preview));
@@ -53,6 +54,8 @@ export function CourseView({ data, exploreBase = "/explore" }: { data: CourseDat
     <Link href={`/learn/course/${course.id}`} className="et-btn et-btn-primary et-ud-cta">
       Go to course
     </Link>
+  ) : cohort && cohort.state !== "open" ? (
+    <WaitlistBox intake={cohort} signedIn={signedIn} next={publicPath} />
   ) : !free ? (
     <AddToCart item={cartItem} />
   ) : !signedIn ? (
@@ -130,6 +133,7 @@ export function CourseView({ data, exploreBase = "/explore" }: { data: CourseDat
               <div className="et-ud-card-body">
                 <p className="et-ud-price">{free ? "Free" : formatPrice(course.priceMinor, course.currency)}</p>
                 {accessEnded && <p className="et-ud-access-note">Your access to this course has ended. {free ? "Enroll again" : "Buy it again"} to pick up where you left off.</p>}
+                {cohort && !enrolled && <IntakeNote intake={cohort} />}
                 {cta}
                 {accessEndsAt && <p className="et-ud-access-note">Your access ends {formatDate(accessEndsAt)}.</p>}
                 {enrolled && (

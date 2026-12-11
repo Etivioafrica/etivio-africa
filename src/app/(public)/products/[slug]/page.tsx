@@ -15,6 +15,7 @@ import { sanitizeRichText } from "@/lib/sanitize";
 import { claimFreeProduct, toggleSavedProduct } from "../actions";
 import { PaymentNotice } from "@/components/market/PaymentNotice";
 import { AddToCart } from "@/components/market/AddToCart";
+import { IntakeNote, WaitlistBox } from "@/components/market/IntakeBox";
 import { ReviewCard } from "@/components/learn/ReviewCard";
 import { ReportButton } from "@/components/moderation/ReportButton";
 
@@ -79,7 +80,7 @@ async function Product({ params }: Props) {
 }
 
 function ProductView({ data }: { data: PublicProduct }) {
-  const { product: p, creator, files, bundle, owners, owned, saved, signedIn, rating, reviews, reviewCount, review } = data;
+  const { product: p, creator, files, bundle, owners, owned, saved, signedIn, rating, reviews, reviewCount, review, cohort } = data;
   const Icon = ICONS[p.kind];
   const free = p.priceMinor === 0;
   const path = `/products/${p.slug}`;
@@ -102,6 +103,8 @@ function ProductView({ data }: { data: PublicProduct }) {
     <span className="et-btn et-ud-cta et-ud-outline" aria-disabled="true">
       Not available right now
     </span>
+  ) : cohort && cohort.state !== "open" ? (
+    <WaitlistBox intake={cohort} signedIn={signedIn} next={path} />
   ) : !free ? (
     <AddToCart item={{ type: "product", id: p.id, slug: p.slug, title: p.title, kind: p.kind, priceMinor: p.priceMinor, currency: p.currency, coverUrl: p.coverUrl }} payWhatYouWant={p.payWhatYouWant ? { minMinor: p.priceMinor, suggestedMinor: p.suggestedMinor } : undefined} />
   ) : !signedIn ? (
@@ -197,6 +200,7 @@ function ProductView({ data }: { data: PublicProduct }) {
                   {p.compareAtMinor && p.compareAtMinor > p.priceMinor ? <s className="et-pd-was">{formatPrice(p.compareAtMinor, p.currency)}</s> : null}
                 </p>
                 {p.payWhatYouWant && !owned && <p className="et-muted" style={{ fontSize: 13, margin: "0 0 8px" }}>Pay what you want: choose your own price at or above the minimum.</p>}
+                {cohort && !owned && <IntakeNote intake={cohort} />}
                 {cta}
                 {upcoming && !owned && !stuck && <p className="et-muted" style={{ fontSize: 13, margin: "8px 0 0" }}>Pre-order: you pay now and can download from {showRelease(p.releaseAt!)}. We&apos;ll let you know when it&apos;s ready.</p>}
                 {signedIn && !owned && (

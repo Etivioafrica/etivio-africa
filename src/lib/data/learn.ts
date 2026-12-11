@@ -1,4 +1,5 @@
 import "server-only";
+import { publicCohort } from "@/lib/cohorts";
 import { cacheLife } from "next/cache";
 import { activeAccess, isExpired } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
@@ -330,7 +331,9 @@ export async function getCourseDetails(idOrSlug: string) {
 
   const all = lessons ?? [];
   const rated = reviews ?? [];
+  const cohort = await publicCohort({ type: "course", id: courseId }, user?.id ?? null);
   return {
+    cohort,
     course: {
       id: course.id,
       slug: course.slug,

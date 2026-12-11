@@ -1,4 +1,5 @@
 import "server-only";
+import { publicCohort } from "@/lib/cohorts";
 import { cacheLife } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -163,7 +164,9 @@ export async function getPublicProduct(slug: string) {
     return [];
   });
 
+  const cohort = await publicCohort({ type: "product", id: p.id }, user?.id ?? null);
   return {
+    cohort,
     product: {
       id: p.id,
       kind: p.kind,

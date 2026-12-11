@@ -26,6 +26,8 @@ async function payForGroup(userId: string, billing: Billing, courseId: string, g
   const [item] = await priceItems([{ type: "course", id: courseId }], userId);
   if (!item || item.problem === "unavailable") return { error: "This course isn't available right now." };
   if (item.problem === "owned") return { error: "You already have this course." };
+  // Seats are counted at checkout, so a course sold in intakes can't also be bought as a group.
+  if (item.cohort) return { error: "This course is sold in limited intakes, so group buying isn't available for it." };
   const priced = { ...item, priceMinor: group.unit_price_minor, problem: null };
   const wallet = Math.min(await walletBalance(userId), priced.priceMinor);
   if (wallet < priced.priceMinor && !paystackReady()) return { error: "Payments aren't available right now. Please try again later." };

@@ -1,8 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { sendDueReminders } from "@/lib/data/reminders";
 import { sendPreorderReleases } from "@/lib/data/preorders";
+import { sendWaitlistOffers } from "@/lib/data/waitlist";
 
-// Sends abandoned-checkout reminders that have come due, and tells pre-order buyers when their product is ready.
+// Sends abandoned-checkout reminders that have come due, tells pre-order buyers when their product is ready, and offers
+// freed cohort seats to the people waiting for them.
 // Called every 10 minutes by a scheduled job with "Authorization: Bearer <CRON_SECRET>".
 export async function GET(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
@@ -13,6 +15,11 @@ export async function GET(request: NextRequest) {
     await sendPreorderReleases();
   } catch (e) {
     console.error("[preorder-release]", e);
+  }
+  try {
+    await sendWaitlistOffers();
+  } catch (e) {
+    console.error("[waitlist-offers]", e);
   }
   return NextResponse.json({ sent });
 }

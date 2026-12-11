@@ -13,6 +13,9 @@ import { formatDuration, formatPrice } from "@/lib/format";
 import { addLesson, addModule, deleteCourse, deleteModule, setCourseStatus, updateCourse } from "../../actions";
 import { Select } from "@/components/dash/Select";
 import { featureOn } from "@/lib/data/features";
+import { CohortPanel } from "@/components/market/CohortPanel";
+import { listCohorts } from "@/lib/data/cohorts-admin";
+import { getCurrentUser } from "@/lib/auth";
 
 export const metadata = { title: "Edit course" };
 
@@ -21,6 +24,8 @@ export default async function CourseEditor({ params }: { params: Promise<{ id: s
   const data = await getCourseForEditing(id);
   if (!data) notFound();
   const { course, modules, lessonCount, studentCount } = data;
+  const viewer = await getCurrentUser();
+  const cohorts = await listCohorts({ id: viewer.id, isAdmin: viewer.roles.includes("super_admin") }, { type: "course", id: course.id });
   const isPublished = course.status === "published";
   const inReview = course.status === "pending";
   // First publish goes through review, unless Etivio marked this tutor as trusted. Read with the service role because
@@ -228,6 +233,7 @@ export default async function CourseEditor({ params }: { params: Promise<{ id: s
           )}
         </div>
       </div>
+      <CohortPanel target={{ type: "course", id: course.id }} cohorts={cohorts} priceMinor={course.price_minor} />
     </div>
   );
 }

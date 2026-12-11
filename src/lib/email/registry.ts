@@ -271,6 +271,23 @@ export const TEMPLATES: TemplateDef[] = [
     },
   },
   {
+    key: "waitlist_seat_open",
+    label: "Waitlist: a seat opened",
+    group: "app",
+    when: "A seat frees up on a full intake and the next person on its waitlist is offered it",
+    subject: "A seat opened: {{item}}",
+    placeholders: [name, P("item", "Course or product", "Product Design Bootcamp"), P("starts", "Start date", "15 March 2027"), P("url", "Link to book the seat", `${SITE()}/courses/product-design-bootcamp`), P("hours", "Hours the offer lasts", "24")],
+    starter: {
+      banner: "enrolled",
+      parts: [
+        { type: "heading", text: "A seat just opened up" },
+        { type: "text", html: "<p><strong>Hi {{name}},</strong></p><p>You asked us to tell you if a seat came free on {{item}} (starting {{starts}}). One has. Seats go to whoever pays first, and we've offered it to you for the next {{hours}} hours before we tell the next person in line.</p>" },
+        { type: "button", label: "Book my seat", href: "{{url}}" },
+      ],
+      footer: "You're getting this because you joined the waitlist for this intake on Etivio.",
+    },
+  },
+  {
     key: "product_approved",
     label: "Product approved",
     group: "app",

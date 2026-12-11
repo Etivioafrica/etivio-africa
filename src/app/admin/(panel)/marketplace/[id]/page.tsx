@@ -9,6 +9,8 @@ import { bundleOptions, loadProductForEdit } from "@/lib/data/products-admin";
 import { adminSaveProduct } from "../actions";
 import { ProductReview } from "./ProductReview";
 import { featureOn } from "@/lib/data/features";
+import { CohortPanel } from "@/components/market/CohortPanel";
+import { listCohorts } from "@/lib/data/cohorts-admin";
 
 export const metadata = { title: "Edit product" };
 
@@ -28,9 +30,10 @@ async function Edit({ params }: Props) {
   const contentEditor = !canAccess(admin.roles, "marketplace");
   const loaded = /^[0-9a-f-]{36}$/i.test(id) ? await loadProductForEdit(id) : null;
   if (!loaded) notFound();
-  const [categories, options, { data: creator }] = await Promise.all([
+  const [categories, options, cohorts, { data: creator }] = await Promise.all([
     getCategories(),
     bundleOptions({ id: admin.id, isAdmin: true }, id),
+    canAccess(admin.roles, "marketplace") ? listCohorts({ id: admin.id, isAdmin: true }, { type: "product", id }) : Promise.resolve([]),
     db.from("profiles").select("full_name").eq("id", loaded.product.creator_id).maybeSingle(),
   ]);
   return (
@@ -58,6 +61,7 @@ async function Edit({ params }: Props) {
         backHref="/admin/marketplace"
         onSave={adminSaveProduct}
       />
+      {!contentEditor && <CohortPanel target={{ type: "product", id }} cohorts={cohorts} priceMinor={loaded.product.price_minor} bundle={loaded.product.kind === "bundle"} />}
     </>
   );
 }

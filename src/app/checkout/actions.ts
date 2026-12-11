@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { sessionUser } from "@/lib/supabase/session";
 import { completeFreeOrder, createOrder, paystackCheckoutUrl, priceItems, type Billing, type CartRef, type PricedItem } from "@/lib/data/checkout";
+import { holdSeats } from "@/lib/cohorts";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { accountIdByEmail, isEmail } from "@/lib/data/guest";
 import { paystackReady } from "@/lib/paystack";
 import { walletBalance } from "@/lib/data/wallet";
@@ -84,6 +86,12 @@ export async function placeOrder(_prev: PlaceOrderState, fd: FormData): Promise<
   if (wallet < total && !paystackReady()) return { error: "Payments aren't available right now. Please try again later." };
   const order = await createOrder(viewer?.id ?? null, billing, items, { walletMinor: wallet, coupon });
   if (!order) return { error: "We couldn't start your order. Please try again." };
+  // Cohort packs: take the seats now, so two buyers can't pay for the last one. If one is gone, the order is cancelled.
+  const noSeat = await holdSeats(order.id, items, { email: billing.email, userId: viewer?.id ?? null });
+  if (noSeat.length) {
+    await createAdminClient().from("orders").delete().eq("id", order.id);
+    return { error: "The last seat was just taken, so we've taken it out of your cart.", drop: noSeat.map((r) => `${r.type}:${r.id}`) };
+  }
   if (order.total_minor === 0) {
     const done = await completeFreeOrder(order.id);
     if (!done.ok || !done.destination) return { error: wallet > 0 ? "We couldn't use your wallet just now. Please try again." : "We couldn't complete your order. Please try again." };

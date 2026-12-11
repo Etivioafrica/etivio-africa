@@ -13,6 +13,8 @@ const PROBLEMS: Record<NonNullable<PricedItem["problem"]>, string> = {
   owned: "You already have this. Remove it to continue.",
   unavailable: "No longer available. Remove it to continue.",
   free: "This is free now, so get it from its page instead.",
+  full: "All seats are taken. Remove it to continue; you can join the waitlist from its page.",
+  closed: "This intake has closed. Remove it to continue.",
 };
 
 export function CartView() {
@@ -41,7 +43,7 @@ export function CartView() {
           </h2>
         </div>
         <ul>
-          {(items ?? cart.items.map((i) => ({ ...i, href: "#", problem: null, sellerId: "", releaseAt: null }) as PricedItem)).map((i) => {
+          {(items ?? cart.items.map((i) => ({ ...i, href: "#", problem: null, sellerId: "", releaseAt: null, cohort: null }) as PricedItem)).map((i) => {
             const Icon = ICONS[i.kind] ?? BookOpen;
             return (
               <li key={cartKey(i)} className={i.problem ? "has-problem" : undefined}>

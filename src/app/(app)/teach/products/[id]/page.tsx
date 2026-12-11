@@ -7,6 +7,8 @@ import { toFormValues } from "@/lib/data/product-form";
 import { bundleOptions, loadProductForEdit } from "@/lib/data/products-admin";
 import { tutorSaveProduct } from "../actions";
 import { featureOn } from "@/lib/data/features";
+import { CohortPanel } from "@/components/market/CohortPanel";
+import { listCohorts } from "@/lib/data/cohorts-admin";
 
 export const metadata = { title: "Edit product" };
 
@@ -16,8 +18,9 @@ export default async function EditTutorProduct({ params }: { params: Promise<{ i
   const { id } = await params;
   const loaded = /^[0-9a-f-]{36}$/i.test(id) ? await loadProductForEdit(id) : null;
   if (!loaded || loaded.product.creator_id !== user.id) notFound();
-  const [categories, options] = await Promise.all([getCategories(), bundleOptions({ id: user.id, isAdmin: false }, id)]);
+  const [categories, options, cohorts] = await Promise.all([getCategories(), bundleOptions({ id: user.id, isAdmin: false }, id), listCohorts({ id: user.id, isAdmin: false }, { type: "product", id })]);
   return (
+    <>
     <ProductEditor
       ai={await featureOn("ai_course_tools")}
       key={loaded.product.updated_at}
@@ -30,5 +33,7 @@ export default async function EditTutorProduct({ params }: { params: Promise<{ i
       backHref="/teach/products"
       onSave={tutorSaveProduct}
     />
+    <CohortPanel target={{ type: "product", id }} cohorts={cohorts} priceMinor={loaded.product.price_minor} bundle={loaded.product.kind === "bundle"} />
+    </>
   );
 }

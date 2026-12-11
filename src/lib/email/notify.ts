@@ -8,7 +8,7 @@ import { everyone, recipient } from "./recipients";
 import { sendBatch, sendEmail, sentRecently, siteUrl, type Mail } from "./send";
 import { compose, fillStored, storedTemplate } from "./stored";
 import { announcementEmail, applicationEmail, applicationReceivedEmail, courseApprovedEmail, courseChangesEmail, courseSubmittedEmail, productApprovedEmail, productChangesEmail, productSubmittedEmail, receiptEmail, guestAccessEmail, authorAccessEmail, priceDecisionEmail, checkoutReminderEmail, certificateEmail, enrolledEmail, reviewReplyEmail, supportReplyEmail,
-  supportResolvedEmail, testEmail, welcomeEmail, adminMessageEmail } from "./templates";
+  supportResolvedEmail, seatOpenEmail, testEmail, welcomeEmail, adminMessageEmail } from "./templates";
 
 // Every email Etivio sends from the app. Callers run these inside after() so a slow mail API never delays a page.
 // Account emails (welcome, enrolment, certificates, application decisions) always send; the rest follow the
@@ -327,4 +327,14 @@ export async function emailCourseSubmitted(courseId: string) {
 
 export async function emailTest(to: string, userId: string) {
   return sendEmail({ to, userId, kind: "test", ref: null, ...(await compose("test", {}, testEmail)) });
+}
+
+// Tells one waitlisted person a seat opened on the intake they were waiting for.
+export async function emailSeatOpen(userId: string, cohortId: string, hours: number, link: { item: string; startsAt: string; path: string }) {
+  const r = await recipient(userId);
+  if (!r) return false;
+  const vars = { name: r.name, item: link.item, starts: link.startsAt, url: `${siteUrl()}${link.path}`, hours: String(hours) };
+  const email = await compose("waitlist_seat_open", vars, () => seatOpenEmail({ name: r.name, item: link.item, startsAt: link.startsAt, url: vars.url, hours }));
+  await sendEmail({ to: r.email, userId: r.userId, kind: "waitlist_seat_open", ref: cohortId, ...email });
+  return true;
 }

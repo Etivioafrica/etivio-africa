@@ -52,6 +52,20 @@ export function enrolledEmail({ name, course, instructor, courseId, access }: { 
   });
 }
 
+// `hours` is how long the buyer has before the offer moves on to the next person in line.
+export function seatOpenEmail({ name, item, startsAt, url, hours }: { name: string; item: string; startsAt: string; url: string; hours: number }) {
+  return build(`A seat opened: ${item}`, {
+    preheader: `A seat is free on ${item}. Book it before it goes.`,
+    banner: "enrolled",
+    heading: "A seat just opened up",
+    greeting: name,
+    blocks: [{ p: `You asked us to tell you if a seat came free. One has. Seats go to whoever pays first, and we've offered it to you for the next ${hours} hours before we tell the next person in line.` }],
+    info: { title: item, rows: [["Starts", startsAt]] },
+    cta: { label: "Book my seat", url },
+    reason: "You're getting this because you joined the waitlist for this intake on Etivio.",
+  });
+}
+
 export function certificateEmail({ name, course, code }: { name: string; course: string; code: string }) {
   return build(`Your certificate for ${course}`, {
     preheader: `You finished ${course}. Your certificate is ready to share.`,

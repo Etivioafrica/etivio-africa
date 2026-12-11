@@ -18,6 +18,7 @@ import { siteUrl } from "@/lib/email/site";
 import { isUpcoming } from "@/lib/preorder";
 import { isBook } from "@/lib/product-types";
 import { chooseAmount } from "@/lib/pricing";
+import { cohortsFor, confirmSeats } from "@/lib/cohorts";
 import { awardSellerBadges } from "./seller-badges";
 
 // Cart checkout. The buyer's items become one order with one Paystack payment; each item is also a row in payments
@@ -39,7 +40,9 @@ export type PricedItem = CartRef & {
   // A pre-order opens on this day (null for everything else).
   releaseAt: string | null;
   // Why it can't be bought right now, if it can't.
-  problem: "unavailable" | "free" | "owned" | null;
+  problem: "unavailable" | "free" | "owned" | "full" | "closed" | null;
+  // The intake this is sold for, if it is a cohort pack (a start date and a limited number of seats).
+  cohort: { id: string; name: string; startsAt: string; seatsLeft: number } | null;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -58,11 +61,12 @@ export async function priceItems(refs: CartRef[], ownerId: string | null): Promi
   const courseIds = clean.filter((r) => r.type === "course").map((r) => r.id);
   const productIds = clean.filter((r) => r.type === "product").map((r) => r.id);
   const db = createAdminClient();
-  const [{ data: courses }, { data: products }, { data: enrolled }, { data: owned }] = await Promise.all([
+  const [{ data: courses }, { data: products }, { data: enrolled }, { data: owned }, cohorts] = await Promise.all([
     courseIds.length ? db.from("courses").select("id, slug, title, price_minor, currency, status, cover_url, instructor_id").in("id", courseIds) : Promise.resolve({ data: [] }),
     productIds.length ? db.from("products").select("id, slug, title, kind, price_minor, currency, status, cover_url, creator_id, release_at, pay_what_you_want, suggested_minor").in("id", productIds) : Promise.resolve({ data: [] }),
     ownerId && courseIds.length ? db.from("enrollments").select("course_id").eq("user_id", ownerId).in("course_id", courseIds).or(activeAccess()) : Promise.resolve({ data: [] }),
     ownerId && productIds.length ? db.from("product_access").select("product_id").eq("user_id", ownerId).in("product_id", productIds) : Promise.resolve({ data: [] }),
+    cohortsFor(clean),
   ]);
   // Released products that were listed before their files were ready can't be sold until something can be downloaded.
   const released = (products ?? []).filter((p) => p.release_at && p.kind !== "bundle" && !isUpcoming(p.release_at)).map((p) => p.id);
@@ -74,7 +78,8 @@ export async function priceItems(refs: CartRef[], ownerId: string | null): Promi
     const c = isCourse ? (courses ?? []).find((x) => x.id === r.id) : null;
     const p = isCourse ? null : (products ?? []).find((x) => x.id === r.id);
     const row = c ?? p;
-    if (!row) return { ...r, slug: "", title: "This item is no longer available", kind: r.type, priceMinor: 0, currency: "NGN", coverUrl: null, sellerId: "", href: "/explore", releaseAt: null, problem: "unavailable" };
+    if (!row) return { ...r, slug: "", title: "This item is no longer available", kind: r.type, priceMinor: 0, currency: "NGN", coverUrl: null, sellerId: "", href: "/explore", releaseAt: null, problem: "unavailable", cohort: null };
+    const cohort = cohorts.get(`${r.type}:${r.id}`) ?? null;
     return {
       ...r,
       slug: row.slug,
@@ -87,7 +92,17 @@ export async function priceItems(refs: CartRef[], ownerId: string | null): Promi
       sellerId: c ? c.instructor_id : p!.creator_id,
       href: isCourse ? `/courses/${row.slug}` : `/products/${row.slug}`,
       releaseAt: p?.release_at ?? null,
-      problem: row.status !== "published" || (p && empty.has(p.id)) ? "unavailable" : row.price_minor <= 0 ? "free" : ownedSet.has(`${r.type}:${r.id}`) ? "owned" : null,
+      cohort: cohort ? { id: cohort.id, name: cohort.name, startsAt: cohort.startsAt, seatsLeft: cohort.seatsLeft } : null,
+      problem:
+        row.status !== "published" || (p && empty.has(p.id))
+          ? "unavailable"
+          : row.price_minor <= 0
+            ? "free"
+            : ownedSet.has(`${r.type}:${r.id}`)
+              ? "owned"
+              : cohort && cohort.state !== "open"
+                ? cohort.state
+                : null,
     };
   });
 }
@@ -201,6 +216,13 @@ export async function createOrder(
     return null;
   }
   return order;
+}
+
+// The courses and products behind cohorts whose seat was lost.
+async function lostItems(cohortIds: string[]): Promise<Set<string>> {
+  if (!cohortIds.length) return new Set();
+  const { data } = await createAdminClient().from("cohorts").select("course_id, product_id").in("id", cohortIds);
+  return new Set((data ?? []).map((c) => c.course_id ?? c.product_id ?? ""));
 }
 
 // Marks a verified Paystack charge as paid and grants every item. Safe to call more than once: only the call that
@@ -331,14 +353,27 @@ async function completeOrder(order: OrderRow, paidAt: string, destination: strin
     .from("payments")
     .update({ status: "success", paid_at: paidAt, user_id: userId })
     .eq("order_id", order.id)
-    .select("id, course_id, product_id, instructor_id");
+    .select("id, course_id, product_id, instructor_id, amount_minor");
+  // Cohort packs: make the held seats permanent. A buyer who paid after their hold ran out and the intake filled has no
+  // seat to give, so that item is refunded to their wallet instead of being granted.
+  const lost = await lostItems(await confirmSeats(order.id));
+  let refunded = 0;
   for (const item of items ?? []) {
+    if (lost.has(item.course_id ?? item.product_id ?? "")) {
+      refunded += item.amount_minor;
+      await db.from("payments").update({ status: "refunded", note: "Paid after the last seat was taken, refunded to wallet" }).eq("id", item.id);
+      continue;
+    }
     if (item.course_id && order.group_buy_id) await groupPaymentCleared(order.group_buy_id, userId, order.id);
     else if (item.course_id) {
       await db.from("enrollments").upsert({ user_id: userId, course_id: item.course_id }, { onConflict: "user_id,course_id", ignoreDuplicates: true });
       await renewAccess(userId, [item.course_id]);
     }
     if (item.product_id) await grantProduct(userId, item.product_id, item.id);
+  }
+  if (refunded > 0) {
+    await db.from("wallet_transactions").insert({ user_id: userId, amount_minor: refunded, currency: order.currency, kind: "seat_refund", order_id: order.id, note: "The last seat was taken before your payment arrived" });
+    await db.from("orders").update({ note: "Paid after the last seat on a cohort was taken. That item was refunded to the buyer's wallet." }).eq("id", order.id);
   }
   // A friend's first paid purchase earns the person who invited them (and the friend) wallet credit.
   await db.rpc("reward_referral", { p_order: order.id });
