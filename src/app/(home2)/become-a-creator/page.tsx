@@ -7,18 +7,18 @@ import {
   BadgeCheck,
   BarChart3,
   BookOpen,
-  BellRing,
   CalendarClock,
   Check,
   CheckCircle2,
   Clock,
   CloudUpload,
-  CreditCard,
   FileStack,
   Landmark,
   Layers,
   Megaphone,
   MessagesSquare,
+  Percent,
+  Rocket,
   Sparkles,
   Star,
   Tag,
@@ -319,18 +319,19 @@ async function Share() {
   return (
     <div className="et-tc-share">
       <div>
+        <i><Percent size={18} /></i>
         <b>Up to {100 - pct}%</b>
         <span>of every sale is yours</span>
       </div>
       <div>
+        <i><Rocket size={18} /></i>
         <b>₦0</b>
-        <span>to apply, build and publish</span>
+        <span>to start, build and publish</span>
       </div>
       <div>
-        <b>
-          <CreditCard size={30} strokeWidth={1.6} /> <BellRing size={30} strokeWidth={1.6} />
-        </b>
-        <span>Paid to your bank, notified on every sale</span>
+        <i><Landmark size={18} /></i>
+        <b>Weekly</b>
+        <span>payouts to your bank, with an alert on every sale</span>
       </div>
     </div>
   );
