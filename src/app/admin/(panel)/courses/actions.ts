@@ -625,7 +625,7 @@ export async function restoreCertificate(code: string): Promise<Result> {
 export type QuizQuestionInput = { prompt: string; options: string[]; correct: number; explanation: string };
 
 export async function createQuiz(moduleId: string): Promise<Result> {
-  const { admin, db } = await requireAdmin("courses");
+  const { admin, db } = await requireAdmin(["courses", "content"]);
   const { data: mod } = await db.from("course_modules").select("id, course_id, title").eq("id", moduleId).maybeSingle();
   if (!mod) return { error: "That module no longer exists." };
   const { data, error } = await db
