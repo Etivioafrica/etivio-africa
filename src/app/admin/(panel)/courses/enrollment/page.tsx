@@ -21,7 +21,7 @@ export default function EnrollmentPage() {
       <div className="et-page-head">
         <div>
           <h1>Enrollment</h1>
-          <p>Give one student a course by hand: someone you taught offline, or someone who paid but never got access.</p>
+          <p>Give students a course by hand: people you taught offline, or people who paid but never got access.</p>
         </div>
       </div>
       <Suspense fallback={<div className="et-skel" style={{ height: 520 }} />}>
