@@ -132,7 +132,7 @@ async function unpaidOrders(userId: string, email: string | null, courseId: stri
     }));
 }
 
-export const MAX_ENROL = 50;
+const MAX_ENROL = 50;
 
 // Enrols every picked student in one course. Each is done on its own: one failing (already enrolled, Paystack says
 // unpaid) doesn't stop the rest. `done` lists the ones that went through, so the form can clear them.
