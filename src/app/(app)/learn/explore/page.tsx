@@ -8,11 +8,11 @@ export const metadata = { title: "Explore" };
 type Props = { searchParams: Promise<ExploreSearch> };
 const BASE = "/learn/explore";
 
-// Explore inside the app: the marketplace with the same filters as the public /explore (type, level, category,
+// Explore inside the app: the same design (v2 cards and sidebar) and filters as the public /explore (type, level, category,
 // price, sort), so the Marketplace link doesn't leave the app for the public site.
 export default function ExploreTab({ searchParams }: Props) {
   return (
-    <div className="et-page">
+    <div className="et-page et-xp">
       <Suspense fallback={<div className="et-skel" style={{ height: 420 }} />}>
         <Results searchParams={searchParams} />
       </Suspense>
@@ -30,6 +30,7 @@ async function Results({ searchParams }: Props) {
         s={s}
         base={BASE}
         controls={<AppExploreFilters categories={categories.filter((c) => !c.parent_id)} base={BASE} />}
+        v2
       />
     </>
   );

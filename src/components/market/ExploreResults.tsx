@@ -66,8 +66,8 @@ export function ExploreResults({ items, s, base, controls, v2 = false }: { items
     const p = new URLSearchParams(Object.entries({ ...s, [key]: next.join(",") }).filter(([, v]) => v) as [string, string][]);
     return `${base}${p.size ? `?${p}` : ""}`;
   };
-  // "All" clears type and level but keeps the search, category, price and sort.
-  const allQuery = new URLSearchParams(Object.entries({ ...s, type: "", level: "" }).filter(([, v]) => v) as [string, string][]);
+  // "All" clears type, price and level but keeps the search, category and sort.
+  const allQuery = new URLSearchParams(Object.entries({ ...s, type: "", level: "", price: "" }).filter(([, v]) => v) as [string, string][]);
   const allHref = `${base}${allQuery.size ? `?${allQuery}` : ""}`;
   const box = (key: "type" | "level", value: string, label: string, count?: number) => {
     const on = list(s[key]).includes(value);
@@ -124,24 +124,27 @@ export function ExploreResults({ items, s, base, controls, v2 = false }: { items
       )}
 
       <div className="et-mk-main">
-        {!v2 && (
-          // Phone app only (see mobile-app.css): the sidebar filters become one row of chips.
-          <nav className="et-mx-chips et-mk-phone-chips" aria-label="Filter">
-            <Link href={allHref} className={s.type || s.level ? "" : "is-on"} scroll={false}>
-              All
+        {/* Phone app only (see mobile-app.css): the sidebar filters become one row of chips. */}
+        <nav className="et-mx-chips et-mk-phone-chips" aria-label="Filter">
+          <Link href={allHref} className={s.type || s.level || s.price ? "" : "is-on"} scroll={false}>
+            All
+          </Link>
+          {TYPES.filter((t) => items.some((i) => i.type === t)).map((t) => (
+            <Link key={t} href={toggle("type", t)} rel="nofollow" className={list(s.type).includes(t) ? "is-on" : ""} scroll={false}>
+              {ITEM_TYPES[t].plural}
             </Link>
-            {TYPES.filter((t) => items.some((i) => i.type === t)).map((t) => (
-              <Link key={t} href={toggle("type", t)} rel="nofollow" className={list(s.type).includes(t) ? "is-on" : ""} scroll={false}>
-                {ITEM_TYPES[t].plural}
-              </Link>
-            ))}
-            {LEVELS.map((l) => (
-              <Link key={l} href={toggle("level", l)} rel="nofollow" className={list(s.level).includes(l) ? "is-on" : ""} scroll={false}>
-                {l.charAt(0).toUpperCase() + l.slice(1)}
-              </Link>
-            ))}
+          ))}
+          {(["free", "paid"] as const).map((p) => (
+            <Link key={p} href={priceHref(p)} rel="nofollow" className={s.price === p ? "is-on" : ""} scroll={false}>
+              {p === "free" ? "Free" : "Paid"}
+            </Link>
+          ))}
+          {LEVELS.map((l) => (
+            <Link key={l} href={toggle("level", l)} rel="nofollow" className={list(s.level).includes(l) ? "is-on" : ""} scroll={false}>
+              {l.charAt(0).toUpperCase() + l.slice(1)}
+            </Link>
+          ))}
           </nav>
-        )}
         <div className="et-mk-head">
           <div className="et-mk-title">
             {v2 ? <h2>{s.q ? `Results for "${s.q}"` : "Recommended for you"}</h2> : <h1>{s.q ? `Results for "${s.q}"` : "Explore Etivio"}</h1>}

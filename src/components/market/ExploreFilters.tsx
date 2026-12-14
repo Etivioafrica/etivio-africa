@@ -107,7 +107,7 @@ export function ExploreHeroSearch({ categories, base = "/explore" }: { categorie
   );
 }
 
-// Inside the app: the search box on its own (filters stay in the URL), then category and price as pills.
+// Inside the app: the search box on its own (filters stay in the URL), then category as a pill (price is in the sidebar).
 export function AppExploreSearch({ base }: { base: string }) {
   const { params, set } = useSetParam(base);
   return (
@@ -133,12 +133,6 @@ export function AppExploreFilters({ categories, base }: { categories: Option[]; 
         <LayoutGrid size={15} />
         <Select className="et-select" value={params.get("category") ?? ""} onChange={(e) => set("category", e.target.value)} aria-label="Category">
           {CategoryOptions({ categories })}
-        </Select>
-      </label>
-      <label className="et-mk-sort">
-        <Tag size={15} />
-        <Select className="et-select" value={params.get("price") ?? ""} onChange={(e) => set("price", e.target.value)} aria-label="Price">
-          {PriceOptions()}
         </Select>
       </label>
     </>

@@ -90,13 +90,14 @@
   .et-app.is-phone-app .et-mk-side{display:none}
   .et-app.is-phone-app .et-mk-phone-chips{display:flex;margin:0 -16px 10px;padding:0 16px}
   .et-app.is-phone-app .et-mk-head{display:block;min-height:0;margin-bottom:14px}
-  .et-app.is-phone-app .et-mk-title h1{display:none}
+  .et-app.is-phone-app .et-mk-title :is(h1,h2){font-size:20px;margin:0 0 2px}
   .et-app.is-phone-app .et-mk-title p{margin:0 0 10px;font-size:13px;color:var(--a-muted)}
   .et-app.is-phone-app .et-mk-controls{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}
   .et-app.is-phone-app .et-mk-controls::-webkit-scrollbar{display:none}
   .et-app.is-phone-app .et-mk-controls .et-mk-sort{flex-shrink:0;width:auto;height:36px;padding:0 12px;font-size:13px}
   .et-app.is-phone-app .et-mk-controls .et-sel.et-select{min-width:0;height:34px}
   .et-app.is-phone-app .et-mk-grid{grid-template-columns:1fr;gap:14px}
+  .et-app.is-phone-app .et-xp{gap:0}
 }
 
 /* Phone Home (/learn): a blue band with greeting, inbox and search in place of the top bar and banner, then a rounded
