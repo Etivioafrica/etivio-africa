@@ -3812,3 +3812,11 @@ button.et-pl-box:hover{border-color:var(--accent)}
 .et-as-steps li b{color:var(--a-fg);display:block}
 .et-as-steps li>span{flex-shrink:0;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;font-size:12px;font-weight:700}
 .et-as-reach{display:flex;align-items:center;gap:8px;margin:0;padding:10px 14px;border-radius:10px;background:var(--a-panel-2);font-size:13.5px;font-weight:600;color:var(--a-fg)}
+/* New-course wizard: offer back a course that was being created when the page refreshed or closed */
+.et-wiz-restore{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px;padding:16px 18px;border-radius:12px;background:#2563eb;color:#fff}
+.et-wiz-restore b{display:block;font-size:14.5px;margin-bottom:2px}
+.et-wiz-restore span{font-size:13px;color:#dbe6ff}
+.et-wiz-restore-btns{display:flex;gap:8px}
+.et-wiz-restore .et-btn-primary{background:#fff;color:#1d4ed8;border-color:#fff}
+.et-wiz-restore .et-btn-ghost{color:#fff;border-color:#fff;background:#1d4ed8}
+.et-wiz-mod-actions{display:flex;gap:10px;flex-wrap:wrap}

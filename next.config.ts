@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
   // Don't advertise the framework in every response.
   poweredByHeader: false,
   cacheComponents: true,
+  // Saving a whole course (every module and lesson in one action) can pass Next's 1 MB default for a big course.
+  // Vercel's own limit is 4.5 MB.
+  experimental: { serverActions: { bodySizeLimit: "4mb" } },
   partialPrefetching: true,
   // The old-PWA kill switch must never be cached, so browsers pick it up on their next update check.
   // "Teach on Etivio" became "Become a creator"; old links and shares keep working.
