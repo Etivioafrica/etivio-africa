@@ -169,6 +169,21 @@
   .et-mteach-list em{font-style:normal;font-size:13px;font-weight:700;color:#1d4ed8}
   .et-mteach-list svg{flex-shrink:0;color:var(--a-faint)}
   .et-mteach-empty{padding:16px;border-radius:18px;background:var(--a-panel);border:1px solid var(--a-border);font-size:14px;color:var(--a-muted)}
+  /* Stat cards on phones: one grouped list (icon, label with its note, number on the right) instead of a squeezed
+     two-column grid. On Earnings the first one (available to withdraw) is a solid blue headline card. */
+  .et-app.is-phone-app .et-stats:has(> .et-statcard){display:flex;flex-direction:column;gap:0;border:1px solid var(--a-border);border-radius:18px;background:var(--a-panel);overflow:hidden}
+  .et-app.is-phone-app .et-stats > .et-statcard{grid-template-columns:auto 1fr auto;column-gap:12px;row-gap:2px;padding:14px 16px;border:0;border-radius:0;background:none;box-shadow:none}
+  .et-app.is-phone-app .et-stats > .et-statcard + .et-statcard{border-top:1px solid var(--a-border)}
+  .et-app.is-phone-app .et-stats > .et-statcard p{grid-column:2;grid-row:1;font-size:14px;font-weight:600;color:var(--a-fg)}
+  .et-app.is-phone-app .et-stats > .et-statcard strong{grid-column:3;grid-row:1/3;font-size:17px;text-align:right}
+  .et-app.is-phone-app .et-stats > .et-statcard .et-statstrip-hint{grid-column:2;grid-row:2;margin:0;font-size:12px;line-height:1.4}
+  .et-app.is-phone-app .et-earn-stats > .et-statcard:first-child{grid-template-columns:1fr;row-gap:4px;padding:20px 18px;background:#1d4ed8;color:#fff}
+  .et-app.is-phone-app .et-earn-stats > .et-statcard:first-child .et-statstrip-icon{display:none}
+  .et-app.is-phone-app .et-earn-stats > .et-statcard:first-child p{grid-column:1;grid-row:1;color:#dbeafe;font-weight:500}
+  .et-app.is-phone-app .et-earn-stats > .et-statcard:first-child strong{grid-column:1;grid-row:2;font-size:32px;text-align:left;color:#fff}
+  .et-app.is-phone-app .et-earn-stats > .et-statcard:first-child .et-statstrip-hint{grid-column:1;grid-row:3;color:#c7d2fe}
+  .et-app.is-phone-app .et-earn-stats > .et-statcard:first-child + .et-statcard{border-top:0}
+
   /* Teach › Students on phones: a list (photo, name, course, progress) instead of the table. */
   .et-app.is-phone-app .et-stu-card{padding:0;overflow:hidden}
   .et-app.is-phone-app .et-stu-card .et-table-wrap{display:none}

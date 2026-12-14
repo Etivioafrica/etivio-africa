@@ -57,7 +57,7 @@ export default async function Earnings() {
   return (
     <div className="et-page">
       <PageHead title="Earnings" sub={`You keep ${linkShare}% of sales through your own share link and ${share}% of sales Etivio brings in. Copy your link from any course in Courses. For books you keep ${bookShare}%, or ${bookLinkShare}% through your own link.`} />
-      <div className="et-stats">
+      <div className="et-stats et-earn-stats">
         <Stat label="Available to withdraw" value={compactMoney(availableMinor)} icon={HandCoins} hint="Group buys still filling and sessions not yet held aren't counted yet" />
         <Stat label="Held" value={compactMoney(heldMinor)} icon={Clock} hint="Product sales are held 7 days (and pre-orders until they are delivered), then move to available" />
         <Stat label="Total earned" value={compactMoney(earned)} icon={Wallet} />
