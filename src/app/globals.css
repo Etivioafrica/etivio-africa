@@ -56,8 +56,3 @@ html:has(.et-auth.is-light),html:has(.et-auth.is-light) body{background:#e9eef6}
   html .et-welcome { bottom: auto; height: 100lvh; }
   html .et-auth { min-height: 100lvh; }
 }
-  html .et-app.is-phone-app .et-mfab { bottom: calc(86px + max(8px, env(safe-area-inset-bottom) - 26px) - env(safe-area-inset-top)); }
-  html:has(.et-app.is-phone-app .et-mhome), html:has(.et-app.is-phone-app .et-mhome) body { background: #1d4ed8; }
-  html .et-welcome { bottom: auto; height: 100lvh; }
-  html .et-auth { min-height: 100lvh; }
-}
