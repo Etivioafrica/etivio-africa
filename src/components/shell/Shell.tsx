@@ -285,6 +285,7 @@ const teachNav = (canTeach: boolean, coach: boolean): Group[] => [
               children: [
                 { label: "All students", href: "/teach/students" },
                 { label: "Add students", href: "/teach/students/add" },
+                { label: "Enroll students", href: "/teach/students/enroll" },
               ],
             },
             { label: "Coupons", href: "/teach/coupons", icon: Tag },

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { requireSuperAdmin } from "@/lib/admin";
 import { formatDateTime, formatMoney } from "@/lib/format";
 import { EnrollmentForm } from "./EnrollmentForm";
+import { checkEnrolment, enrolStudent, findStudents, findStudentsByEmail } from "./actions";
 
 export const metadata = { title: "Enrollment" };
 
@@ -52,6 +53,7 @@ async function Content() {
   return (
     <>
       <EnrollmentForm
+        actions={{ find: findStudents, findByEmail: findStudentsByEmail, check: checkEnrolment, enrol: enrolStudent }}
         courses={all.map((c) => ({
           id: c.id,
           title: c.title,
