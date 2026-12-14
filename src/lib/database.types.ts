@@ -239,6 +239,51 @@ export type Database = {
           },
         ]
       }
+      feedback: {
+        Row: {
+          client_id: string | null
+          created_at: string
+          email: string | null
+          id: string
+          ip_hash: string | null
+          kind: string
+          message: string
+          page: string | null
+          rating: number | null
+          source: string
+          status: string
+          user_id: string | null
+        }
+        Insert: {
+          client_id?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          ip_hash?: string | null
+          kind?: string
+          message: string
+          page?: string | null
+          rating?: number | null
+          source?: string
+          status?: string
+          user_id?: string | null
+        }
+        Update: {
+          client_id?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          ip_hash?: string | null
+          kind?: string
+          message?: string
+          page?: string | null
+          rating?: number | null
+          source?: string
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       announcements: {
         Row: {
           author_id: string | null

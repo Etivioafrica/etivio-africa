@@ -7,6 +7,7 @@ export const FEATURES = {
   group_buy: { label: "Group buy", description: "Buy a course with friends at a discount. Turning it off hides the course-page box and group pages; open groups still finish.", initial: "on" },
   wallet: { label: "Wallet and top-ups", description: "Learners' wallet page and Paystack top-ups. Existing balances are still used at checkout when off.", initial: "on" },
   messages: { label: "Student-tutor messages", description: "Private chat between enrolled students and their tutor, and the Messages inboxes.", initial: "on" },
+  feedback_chat: { label: "Feedback chat box", description: "The floating chat on public and landing pages where visitors ask questions (answered from the Help centre) and leave feedback.", initial: "on" },
   ai_assistant: { label: "Etivio AI assistant", description: "The floating AI helper in the app.", initial: "on" },
   ai_course_tools: { label: "AI course tools", description: "AI suggestions while creating courses and products: outlines, descriptions, lesson notes and covers.", initial: "on" },
   ai_lesson: { label: "Ask AI in lessons", description: "The Ask AI tab in the course player.", initial: "on" },

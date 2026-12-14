@@ -25,6 +25,7 @@ import {
   Library,
   LogOut,
   Megaphone,
+  MessageSquareText,
   Menu,
   Moon,
   Presentation,
@@ -109,6 +110,7 @@ const adminNav = (roles: AppRole[], badges: Record<string, number>): Group[] =>
           { label: "Review queue", href: "/admin/review", icon: ClipboardCheck, area: "review", badge: badges.queue },
           { label: "Moderation", href: "/admin/moderation", icon: ShieldAlert, area: "moderation", badge: badges.moderation },
           { label: "Announcements", href: "/admin/announcements", icon: Megaphone, area: "announcements" },
+          { label: "Feedback", href: "/admin/feedback", icon: MessageSquareText, area: "feedback" },
           {
             label: "Blog",
             href: "/admin/blog",

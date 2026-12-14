@@ -3,6 +3,7 @@ import { siteUrl } from "@/lib/email/site";
 import { Suspense } from "react";
 import { VisitTracker } from "@/components/analytics/VisitTracker";
 import { RegisterServiceWorker } from "@/components/pwa/RegisterServiceWorker";
+import { FeedbackQueueFlusher } from "@/components/feedback/FeedbackQueueFlusher";
 import { DialogHost } from "@/components/dash/dialogs";
 import { MenuCloser } from "@/components/dash/MenuCloser";
 import { Geist, Geist_Mono } from "next/font/google";
@@ -60,6 +61,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         {children}
         <RegisterServiceWorker />
+        <FeedbackQueueFlusher />
         <DialogHost />
         <MenuCloser />
         <Suspense fallback={null}>

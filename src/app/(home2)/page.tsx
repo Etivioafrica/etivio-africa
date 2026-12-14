@@ -15,6 +15,7 @@ import { Capabilities } from "./Capabilities";
 import { Impact, Paths, Trust, Voices } from "./MoreSections";
 import { HeroCta } from "./HeroCta";
 import { SiteFooter } from "./SiteFooter";
+import { ChatGate } from "@/components/feedback/ChatGate";
 import { HeroReel } from "./HeroReel";
 import { Home2Nav } from "./Home2Nav";
 import { Showcase } from "./Showcase";
@@ -142,6 +143,9 @@ export default function Home2() {
       </main>
 
       <SiteFooter />
+      <Suspense fallback={null}>
+        <ChatGate />
+      </Suspense>
     </div>
   );
 }
