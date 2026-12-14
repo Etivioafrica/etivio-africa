@@ -280,6 +280,14 @@ export async function completeFreeOrder(orderId: string) {
   return completeOrder(order, new Date().toISOString(), `/checkout/complete?order=${order.reference}${order.user_id ? "" : `&email=${encodeURIComponent(maskEmail(order.email))}`}`);
 }
 
+// Admin › Courses › Enrollment: a payment Etivio staff have confirmed by hand (the money arrived but checkout never
+// finished, or it was paid outside Paystack). Completes the order exactly as a verified charge would.
+export async function completeOrderByHand(orderId: string, paidAt = new Date().toISOString()) {
+  const { data: order } = await createAdminClient().from("orders").select(ORDER_COLUMNS).eq("id", orderId).maybeSingle();
+  if (!order || order.purpose !== "purchase") return { ok: false as const };
+  return completeOrder(order, paidAt, "");
+}
+
 // Marks the order paid and grants every item (or adds the buyer to their group). Only the call that flips the order
 // from pending (or failed) to success does anything.
 async function completeOrder(order: OrderRow, paidAt: string, destination: string): Promise<{ ok: boolean; destination?: string; reason?: string }> {
