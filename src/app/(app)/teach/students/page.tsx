@@ -19,9 +19,14 @@ export default async function Students() {
   return (
     <div className="et-page">
       <PageHead title="Students" sub={`${unique} student${unique === 1 ? "" : "s"} across ${students.length} enrollment${students.length === 1 ? "" : "s"}.`}>
-        <Link href="/teach/students/add" className="et-btn et-btn-primary">
-          <UserPlus size={15} /> Add students
-        </Link>
+        <div className="et-inline">
+          <Link href="/teach/students/enroll" className="et-btn et-btn-ghost">
+            Enroll students
+          </Link>
+          <Link href="/teach/students/add" className="et-btn et-btn-primary">
+            <UserPlus size={15} /> Add students
+          </Link>
+        </div>
       </PageHead>
       <section className="et-card">
         {students.length ? (
