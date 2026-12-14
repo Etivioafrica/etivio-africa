@@ -3793,3 +3793,22 @@ button.et-pl-box:hover{border-color:var(--accent)}
 .et-pf-tags li{height:22px;padding:0 9px;border-radius:999px;display:inline-flex;align-items:center;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:#2563eb}
 .et-pf-tags li.is-author{background:#7c3aed}
 .et-pf-tags li.is-coach{background:#16a34a}
+
+/* Add students by email (Teach › Students › Add students, Admin › Courses › Students) */
+.et-as-form{display:flex;flex-direction:column;gap:18px}
+.et-as-form>.et-btn{align-self:flex-start}
+.et-as-form .et-check{align-items:flex-start;line-height:1.5}
+.et-as-form .et-check input{margin-top:2px;flex-shrink:0}
+.et-as-form .et-flash{display:flex;align-items:center;gap:8px;margin:0}
+.et-as-label{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.et-as-label label{margin:0}
+.et-as-form textarea{font-family:inherit}
+.et-as-resend{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap}
+.et-as-resend small{color:var(--a-muted);font-size:12.5px}
+.et-as-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:960px){.et-as-layout{grid-template-columns:minmax(0,1fr)}}
+.et-as-steps{display:flex;flex-direction:column;gap:14px;margin:0;padding:0;list-style:none}
+.et-as-steps li{display:flex;gap:12px;font-size:13.5px;line-height:1.5;color:var(--a-muted)}
+.et-as-steps li b{color:var(--a-fg);display:block}
+.et-as-steps li>span{flex-shrink:0;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;font-size:12px;font-weight:700}
+.et-as-reach{display:flex;align-items:center;gap:8px;margin:0;padding:10px 14px;border-radius:10px;background:var(--a-panel-2);font-size:13.5px;font-weight:600;color:var(--a-fg)}

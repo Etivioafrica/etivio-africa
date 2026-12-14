@@ -277,7 +277,16 @@ const teachNav = (canTeach: boolean, coach: boolean): Group[] => [
                 { label: "View marketplace", href: "/learn/explore" },
               ],
             },
-            { label: "Students", href: "/teach/students", icon: Users },
+            {
+              label: "Students",
+              href: "/teach/students",
+              icon: Users,
+              children: [
+                { label: "All students", href: "/teach/students" },
+                { label: "Add students", href: "/teach/students/add" },
+              ],
+            },
+            { label: "Coupons", href: "/teach/coupons", icon: Tag },
             { label: "Projects", href: "/teach/projects", icon: Hammer },
             { label: "Messages", href: "/teach/messages", icon: MessagesSquare, feature: "messages" as const },
           ],

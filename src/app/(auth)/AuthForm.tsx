@@ -64,6 +64,13 @@ export function AuthForm({ mode, invite }: { mode: Mode; invite?: Invite | null 
     () => "",
   );
 
+  // An invite email (a tutor adding their students) links here with ?email=, so the address is already filled in.
+  const presetEmail = useSyncExternalStore(
+    () => () => {},
+    () => (new URLSearchParams(window.location.search).get("email") ?? "").trim().slice(0, 200),
+    () => "",
+  );
+
   async function withGoogle() {
     setPending(true);
     setError(null);
@@ -206,7 +213,7 @@ export function AuthForm({ mode, invite }: { mode: Mode; invite?: Invite | null 
             {mode !== "reset" && (
               <label>
                 Email
-                <input name="email" type="email" autoComplete="email" placeholder="you@example.com" required />
+                <input key={presetEmail} name="email" type="email" autoComplete="email" placeholder="you@example.com" defaultValue={presetEmail} required />
               </label>
             )}
             {mode === "login" && <PasswordField name="password" label="Password" autoComplete="current-password" placeholder="Your password" />}

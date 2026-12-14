@@ -1786,6 +1786,45 @@ export type Database = {
           },
         ]
       }
+      course_invites: {
+        Row: {
+          claimed_at: string | null
+          claimed_by: string | null
+          course_id: string
+          created_at: string
+          email: string
+          emailed_at: string | null
+          emails_sent: number
+          id: string
+          invited_by: string | null
+          name: string | null
+        }
+        Insert: {
+          claimed_at?: string | null
+          claimed_by?: string | null
+          course_id: string
+          created_at?: string
+          email: string
+          emailed_at?: string | null
+          emails_sent?: number
+          id?: string
+          invited_by?: string | null
+          name?: string | null
+        }
+        Update: {
+          claimed_at?: string | null
+          claimed_by?: string | null
+          course_id?: string
+          created_at?: string
+          email?: string
+          emailed_at?: string | null
+          emails_sent?: number
+          id?: string
+          invited_by?: string | null
+          name?: string | null
+        }
+        Relationships: []
+      }
       coupons: {
         Row: {
           active: boolean
@@ -1802,6 +1841,7 @@ export type Database = {
           kind: string
           max_uses: number | null
           min_order_minor: number
+          owner_id: string | null
           per_person: number | null
           product_ids: string[]
           starts_at: string | null
@@ -1823,6 +1863,7 @@ export type Database = {
           kind: string
           max_uses?: number | null
           min_order_minor?: number
+          owner_id?: string | null
           per_person?: number | null
           product_ids?: string[]
           starts_at?: string | null
@@ -1844,6 +1885,7 @@ export type Database = {
           kind?: string
           max_uses?: number | null
           min_order_minor?: number
+          owner_id?: string | null
           per_person?: number | null
           product_ids?: string[]
           starts_at?: string | null
@@ -2356,6 +2398,47 @@ export type Database = {
           {
             foreignKeyName: "documents_uploaded_by_fkey"
             columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      email_broadcasts: {
+        Row: {
+          audience: string
+          audience_label: string
+          body: string
+          created_at: string
+          id: string
+          recipients: number
+          sent_by: string | null
+          subject: string
+        }
+        Insert: {
+          audience: string
+          audience_label: string
+          body: string
+          created_at?: string
+          id?: string
+          recipients?: number
+          sent_by?: string | null
+          subject: string
+        }
+        Update: {
+          audience?: string
+          audience_label?: string
+          body?: string
+          created_at?: string
+          id?: string
+          recipients?: number
+          sent_by?: string | null
+          subject?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_broadcasts_sent_by_fkey"
+            columns: ["sent_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -4670,6 +4753,10 @@ export type Database = {
       spend_wallet: {
         Args: { p_user: string; p_amount: number; p_order: string }
         Returns: boolean
+      }
+      claim_course_invites: {
+        Args: { p_user_id: string; p_email: string }
+        Returns: number
       }
       claim_referral: {
         Args: { p_user: string; p_code: string }
