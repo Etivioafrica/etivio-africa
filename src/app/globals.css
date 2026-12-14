@@ -44,13 +44,15 @@ html:has(.et-auth.is-light),html:has(.et-auth.is-light) body{background:#e9eef6}
   input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
 }
 
-/* Installed on an iPhone (see layout.tsx): a brand-blue strip behind the see-through status bar, the same blue as the
-   Home header so it flows straight into it. iOS can also report the screen short by the status bar's height in this
-   mode, which would float bottom-pinned bars above the real bottom edge; the large viewport height is the real one. */
+/* Installed on an iPhone (see layout.tsx) the page runs under a see-through status bar, and iOS shortens the page by
+   the status bar's height, leaving an empty band at the bottom. Bottom-pinned bars move down by that height (it is 0
+   on installs still using the solid status bar, so those don't move). On Home, the page colour behind everything is
+   the header blue, so the top edge iOS fades under the status bar is blue too. "html" outranks the page stylesheets,
+   which load after this one. */
 @media (display-mode: standalone) {
-  html::before { content: ""; position: fixed; z-index: 2147483647; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: #1d4ed8; pointer-events: none; }
-  /* "html" outranks the page stylesheets, which load after this one. */
-  html .et-app.is-phone-app .et-mdock, html .et-bottom-nav { bottom: min(0px, calc(100dvh - 100lvh)); }
+  html .et-app.is-phone-app .et-mdock, html .et-bottom-nav { bottom: calc(-1 * env(safe-area-inset-top)); }
+  html .et-app.is-phone-app .et-mfab { bottom: calc(86px + max(8px, env(safe-area-inset-bottom) - 26px) - env(safe-area-inset-top)); }
+  html:has(.et-app.is-phone-app .et-mhome), html:has(.et-app.is-phone-app .et-mhome) body { background: #1d4ed8; }
   html .et-welcome { bottom: auto; height: 100lvh; }
   html .et-auth { min-height: 100lvh; }
 }
