@@ -3839,7 +3839,7 @@ button.et-pl-box:hover{border-color:var(--accent)}
 .et-en-chosen b{font-size:14px}
 .et-en-chosen small{font-size:12px;color:var(--a-muted)}
 .et-en-icon{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;background:var(--accent);color:var(--accent-fg);flex-shrink:0}
-.et-en-avatar{width:34px;height:34px;border-radius:50%;object-fit:cover;flex-shrink:0;display:grid;place-items:center;background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:700}
+.et-en-avatar{flex:none;width:34px;height:34px;border-radius:50%;object-fit:cover;flex-shrink:0;display:grid;place-items:center;background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:700}
 .et-en-kinds{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(max-width:640px){.et-en-kinds{grid-template-columns:1fr}}
 .et-en-kind{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px;border-radius:10px;border:1px solid var(--a-border);background:var(--a-panel);color:var(--a-fg);text-align:left;cursor:pointer;font:inherit}
@@ -3859,7 +3859,7 @@ button.et-pl-box:hover{border-color:var(--accent)}
 @media(max-width:640px){.et-en-row{grid-template-columns:1fr}}
 .et-en-picked{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:340px;overflow:auto}
 .et-en-picked li{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--a-border);border-radius:10px;background:var(--a-panel-2)}
-.et-en-picked li>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.et-en-picked li>span:not(.et-en-avatar){flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .et-en-picked b{font-size:13.5px}
 .et-en-picked small{font-size:12px;color:var(--a-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .et-en-picked li.is-blocked{opacity:.6}
@@ -3871,7 +3871,7 @@ button.et-pl-box:hover{border-color:var(--accent)}
 .et-en-payments{display:flex;flex-direction:column;gap:12px}
 .et-en-payment{margin:0;padding:12px 14px 14px;border:1px solid var(--a-border);border-radius:12px;display:flex;flex-direction:column;gap:12px;min-width:0}
 .et-en-payment legend{display:flex;align-items:center;gap:10px;padding:0 6px;margin-left:-6px}
-.et-en-payment legend>span{display:flex;flex-direction:column;gap:1px}
+.et-en-payment legend>span:not(.et-en-avatar){display:flex;flex-direction:column;gap:1px}
 .et-en-payment legend b{font-size:13.5px}
 .et-en-payment legend small{font-size:12px;color:var(--a-muted)}
 .et-en-payment .et-en-avatar{width:28px;height:28px;font-size:12px}
