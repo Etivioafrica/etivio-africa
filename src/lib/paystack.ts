@@ -38,8 +38,8 @@ export function validSignature(rawBody: string, signature: string | null) {
   return expected.length === signature.length && timingSafeEqual(Buffer.from(expected), Buffer.from(signature));
 }
 
-// Transfers (tutor payouts). Paystack sends from the account's Paystack balance, so the balance must cover the amount,
-// and "Confirm transfers before sending" (OTP) must be off in Paystack → Settings → Preferences for API transfers.
+// Transfers (tutor payouts). Paystack sends from the account's Paystack balance, so the balance must cover the amount.
+// Each transfer is checked first by /api/paystack/webhook/transfer-approval (set as the approval URL in Paystack).
 export function createTransferRecipient(input: { name: string; accountNumber: string; bankCode: string }) {
   return call<{ recipient_code: string }>("/transferrecipient", {
     method: "POST",
