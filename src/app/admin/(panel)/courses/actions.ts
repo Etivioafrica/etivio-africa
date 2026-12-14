@@ -1,4 +1,5 @@
 "use server";
+import { readPlaylist, type Playlist } from "@/lib/youtube-playlist";
 import { redirect } from "next/navigation";
 import { onboardingBlock } from "@/lib/data/onboarding";
 import { parseSkills } from "@/lib/skills";
@@ -428,6 +429,17 @@ async function courseEditor(courseId?: string) {
   }
   const { data: profile } = await db.from("profiles").select("trusted_tutor").eq("id", user.id).maybeSingle();
   return { actorId: user.id, db, staff: false, trusted: !!profile?.trusted_tutor, contentEditor: false };
+}
+
+// "Import a YouTube playlist" in the course editor: the playlist's videos, to become lessons in the editor. Nothing
+// is saved here; the editor adds them to the course and saves as usual.
+export async function importYouTubePlaylist(link: string): Promise<{ playlist?: Playlist; error?: string }> {
+  await courseEditor();
+  try {
+    return { playlist: await readPlaylist(String(link).slice(0, 500)) };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Couldn't read that playlist." };
+  }
 }
 
 export async function createCourseFull(input: NewCourseInput): Promise<Result> {

@@ -3801,3 +3801,4 @@ button.et-pl-box:hover{border-color:var(--accent)}
 .et-wiz-restore-btns{display:flex;gap:8px}
 .et-wiz-restore .et-btn-primary{background:#fff;color:#1d4ed8;border-color:#fff}
 .et-wiz-restore .et-btn-ghost{color:#fff;border-color:#fff;background:#1d4ed8}
+.et-wiz-mod-actions{display:flex;gap:10px;flex-wrap:wrap}
