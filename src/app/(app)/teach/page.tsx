@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { COURSE_STATUS_LABEL } from "@/lib/course-status";
-import { BookOpen, Globe, Layers, Plus, Presentation, Users } from "lucide-react";
+import { BookOpen, Globe, Plus, Presentation, Users, Wallet } from "lucide-react";
 import { Empty, PageHead, Progress, Stat, Status } from "@/components/dash/ui";
 import { getCurrentUser } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { canTeach, isCoach, showsTeach } from "@/lib/roles";
 import { getMyStudents, getMyTeachingCourses } from "@/lib/data/teach";
-import { formatDate, formatPrice } from "@/lib/format";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { compactMoney, formatDate, formatPrice } from "@/lib/format";
 import { RoleApplication } from "../roles/RoleApplication";
 import { OnboardingBanner } from "@/components/onboarding/OnboardingBanner";
 import { MobileTeachHome } from "@/components/dash/MobileTeachHome";
@@ -21,10 +22,14 @@ export default async function TeachDashboard() {
     return <ApplicationStatus userId={user.id} />;
   }
 
-  const [courses, students] = await Promise.all([getMyTeachingCourses(), getMyStudents(8)]);
+  const [courses, students, { data: available }] = await Promise.all([
+    getMyTeachingCourses(),
+    getMyStudents(8),
+    createAdminClient().rpc("payout_available", { p_user: user.id }),
+  ]);
   const published = courses.filter((c) => c.status === "published").length;
   const totalStudents = courses.reduce((n, c) => n + c.studentCount, 0);
-  const totalLessons = courses.reduce((n, c) => n + c.lessonCount, 0);
+  const availableMinor = Math.max(0, Number(available ?? 0));
 
   return (
     <div className="et-page et-thome">
@@ -48,7 +53,7 @@ export default async function TeachDashboard() {
         <Stat label="Courses" value={courses.length} icon={BookOpen} href="/teach/courses" />
         <Stat label="Published" value={published} icon={Globe} href="/teach/courses" />
         <Stat label="Enrollments" value={totalStudents} icon={Users} href="/teach/students" />
-        <Stat label="Lessons" value={totalLessons} icon={Layers} />
+        <Stat label="Available to withdraw" value={compactMoney(availableMinor)} icon={Wallet} href="/teach/earnings" />
       </div>
 
       <div className="et-grid-2">
