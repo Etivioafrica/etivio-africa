@@ -190,6 +190,7 @@ const adminNav = (roles: AppRole[], badges: Record<string, number>): Group[] =>
             children: [
               { label: "Overview", href: "/admin/emails" },
               { label: "Templates", href: "/admin/emails/templates" },
+              { label: "From the CEO", href: "/admin/emails/templates?tab=ceo" },
             ],
           },
           { label: "Team", href: "/admin/team", icon: ShieldCheck, area: "team" },
