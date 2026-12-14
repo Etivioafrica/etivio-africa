@@ -287,6 +287,42 @@ export const TEMPLATES: TemplateDef[] = [
     },
   },
   {
+    key: "seller_sale",
+    label: "Tutor made a sale",
+    group: "app",
+    when: "A tutor's course or product is bought",
+    subject: "You made a sale: {{item}}",
+    placeholders: [name, P("item", "Course or product", "Pitching to Investors"), P("amount", "Price paid", "₦25,000"), P("earning", "Tutor's share", "₦20,000"), P("earnings_url", "Earnings link", `${SITE()}/teach/earnings`)],
+    starter: {
+      banner: "receipt",
+      parts: [
+        { type: "heading", text: "You made a sale!" },
+        { type: "text", html: "<p><strong>Hi {{name}},</strong></p><p>Someone just bought from you on Etivio. Your share has been added to your earnings and will be included in your next payout.</p>" },
+        { type: "box", html: "<p style=\"font-size:16px\"><strong>{{item}}</strong></p><p>Price paid: <strong>{{amount}}</strong><br>Your earning: <strong>{{earning}}</strong></p>" },
+        { type: "button", label: "See your earnings", href: "{{earnings_url}}" },
+      ],
+      footer: "You're getting this because you sell on Etivio.",
+    },
+  },
+  {
+    key: "payout_paid",
+    label: "Tutor payout sent",
+    group: "app",
+    when: "Admin marks a tutor's payout as paid",
+    subject: "You've been paid {{amount}}",
+    placeholders: [name, P("amount", "Payout amount", "₦150,000"), P("reference", "Transfer reference", "TRF-20261214"), P("earnings_url", "Earnings link", `${SITE()}/teach/earnings`)],
+    starter: {
+      banner: "receipt",
+      parts: [
+        { type: "heading", text: "You've been paid" },
+        { type: "text", html: "<p><strong>Hi {{name}},</strong></p><p>Etivio has sent your payout. It should reach your bank account shortly, depending on your bank.</p>" },
+        { type: "box", html: "<p>Amount: <strong>{{amount}}</strong><br>Reference: <strong>{{reference}}</strong></p>" },
+        { type: "button", label: "See your earnings", href: "{{earnings_url}}" },
+      ],
+      footer: "You're getting this because you sell on Etivio.",
+    },
+  },
+  {
     key: "product_approved",
     label: "Product approved",
     group: "app",

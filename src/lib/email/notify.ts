@@ -7,7 +7,7 @@ import { formatPrice } from "@/lib/format";
 import { everyone, recipient } from "./recipients";
 import { sendBatch, sendEmail, sentRecently, siteUrl, type Mail } from "./send";
 import { compose, fillStored, storedTemplate } from "./stored";
-import { announcementEmail, applicationEmail, applicationReceivedEmail, courseApprovedEmail, courseChangesEmail, courseSubmittedEmail, productApprovedEmail, productChangesEmail, productSubmittedEmail, receiptEmail, guestAccessEmail, authorAccessEmail, priceDecisionEmail, checkoutReminderEmail, certificateEmail, enrolledEmail, reviewReplyEmail, supportReplyEmail,
+import { announcementEmail, applicationEmail, applicationReceivedEmail, courseApprovedEmail, courseChangesEmail, courseSubmittedEmail, productApprovedEmail, saleEmail, payoutPaidEmail, productChangesEmail, productSubmittedEmail, receiptEmail, guestAccessEmail, authorAccessEmail, priceDecisionEmail, checkoutReminderEmail, certificateEmail, enrolledEmail, reviewReplyEmail, supportReplyEmail,
   supportResolvedEmail, preorderCancelledEmail, testEmail, welcomeEmail, adminMessageEmail } from "./templates";
 
 // Every email Etivio sends from the app. Callers run these inside after() so a slow mail API never delays a page.
@@ -290,6 +290,37 @@ export async function emailProductSubmitted(productId: string) {
 async function reviewerIds() {
   const { data } = await createAdminClient().from("user_roles").select("user_id").in("role", ["reviewer", "super_admin"]);
   return [...new Set((data ?? []).map((r) => r.user_id))];
+}
+
+// Tells each seller what just sold in a paid order and what they earned from it. Free items and zero shares
+// are skipped.
+export async function emailSellerSales(orderId: string) {
+  const { data: items } = await createAdminClient()
+    .from("payments")
+    .select("id, instructor_id, amount_minor, instructor_share_minor, currency, course:courses(title), product:products(title)")
+    .eq("order_id", orderId)
+    .eq("status", "success")
+    .not("instructor_id", "is", null);
+  for (const it of items ?? []) {
+    if (!it.instructor_id || it.amount_minor <= 0 || it.instructor_share_minor <= 0) continue;
+    const r = await recipient(it.instructor_id);
+    if (!r) continue;
+    const item = it.course?.title ?? it.product?.title ?? "Your item";
+    const vars = { name: r.name, item, amount: formatPrice(it.amount_minor, it.currency), earning: formatPrice(it.instructor_share_minor, it.currency), earnings_url: `${siteUrl()}/teach/earnings` };
+    const email = await compose("seller_sale", vars, () => saleEmail({ ...vars, url: vars.earnings_url }));
+    await sendEmail({ to: r.email, userId: r.userId, kind: "seller_sale", ref: it.id, ...email });
+  }
+}
+
+// Tells a tutor that a payout to them was marked paid.
+export async function emailPayoutPaid(payoutId: string) {
+  const { data: p } = await createAdminClient().from("payouts").select("instructor_id, amount_minor, currency, reference, status").eq("id", payoutId).maybeSingle();
+  if (!p || p.status !== "paid") return;
+  const r = await recipient(p.instructor_id);
+  if (!r) return;
+  const vars = { name: r.name, amount: formatPrice(p.amount_minor, p.currency), reference: p.reference ?? "", earnings_url: `${siteUrl()}/teach/earnings` };
+  const email = await compose("payout_paid", vars, () => payoutPaidEmail({ ...vars, url: vars.earnings_url }));
+  await sendEmail({ to: r.email, userId: r.userId, kind: "payout_paid", ref: payoutId, ...email });
 }
 
 // Tells the tutor their course was approved (now live) or needs changes (with the reviewer's note).

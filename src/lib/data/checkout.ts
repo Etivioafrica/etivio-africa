@@ -11,7 +11,7 @@ import { grantProduct } from "./grants";
 import { groupPaymentCleared } from "./group-buy";
 import { sessionPaid } from "./coaching";
 import { recordRedemption } from "./coupons";
-import { emailGuestAccess, emailOrderReceipt } from "@/lib/email/notify";
+import { emailGuestAccess, emailOrderReceipt, emailSellerSales } from "@/lib/email/notify";
 import { accountForGuest, maskEmail } from "./guest";
 import { initializeTransaction, type PaystackAuthorization, type VerifiedTransaction } from "@/lib/paystack";
 import { siteUrl } from "@/lib/email/site";
@@ -355,6 +355,8 @@ async function completeOrder(order: OrderRow, paidAt: string, destination: strin
   // Sellers whose sale just cleared may have reached a milestone.
   const sellers = [...new Set((items ?? []).map((i) => i.instructor_id).filter((id): id is string => !!id))];
   if (sellers.length) after(() => Promise.all(sellers.map((id) => awardSellerBadges(id))));
+  // Sellers hear about the sale and their share (free items and zero shares are skipped).
+  if (sellers.length) after(() => emailSellerSales(order.id));
   // New accounts get their login details; buyers who already had an account just sign in as usual.
   if (tempPassword) {
     const password = tempPassword;

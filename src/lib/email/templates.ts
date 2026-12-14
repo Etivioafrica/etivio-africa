@@ -307,6 +307,32 @@ export function checkoutReminderEmail({ name, items, total, resumeUrl, attempt }
   });
 }
 
+export function saleEmail({ name, item, amount, earning, url }: { name: string; item: string; amount: string; earning: string; url: string }) {
+  return build(`You made a sale: ${item}`, {
+    preheader: `Someone just bought ${item}. You earned ${earning}.`,
+    banner: "receipt",
+    heading: "You made a sale!",
+    greeting: name,
+    blocks: [{ p: "Someone just bought from you on Etivio. Your share has been added to your earnings and will be included in your next payout." }],
+    info: { title: item, rows: [["Price paid", amount], ["Your earning", earning]] },
+    cta: { label: "See your earnings", url },
+    reason: "You're getting this because you sell on Etivio.",
+  });
+}
+
+export function payoutPaidEmail({ name, amount, reference, url }: { name: string; amount: string; reference: string; url: string }) {
+  return build(`You've been paid ${amount}`, {
+    preheader: `Etivio just sent you ${amount}.`,
+    banner: "receipt",
+    heading: "You've been paid",
+    greeting: name,
+    blocks: [{ p: "Etivio has sent your payout. It should reach your bank account shortly, depending on your bank." }],
+    info: { title: "Payout", rows: [["Amount", amount], ...(reference ? ([["Reference", reference]] as [string, string][]) : [])] },
+    cta: { label: "See your earnings", url },
+    reason: "You're getting this because you sell on Etivio.",
+  });
+}
+
 export function productApprovedEmail({ name, product, url }: { name: string; product: string; url: string }) {
   return build(`Your product is live: ${product}`, {
     preheader: `${product} is now on the Etivio marketplace.`,

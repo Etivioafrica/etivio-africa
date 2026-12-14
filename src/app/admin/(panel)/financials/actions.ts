@@ -1,5 +1,7 @@
 "use server";
 import { refresh } from "next/cache";
+import { after } from "next/server";
+import { emailPayoutPaid } from "@/lib/email/notify";
 import { renewAccess } from "@/lib/data/access";
 import { audit, requireAdmin } from "@/lib/admin";
 import { nairaToMinor } from "@/lib/format";
@@ -74,7 +76,7 @@ export async function createPayout(_prev: FormState, fd: FormData): Promise<Form
   const amount = nairaToMinor(str(fd, "amount"));
   if (!instructorId || amount <= 0) return { error: "Enter an amount above zero." };
   const markPaid = fd.get("paid") === "on";
-  const { error } = await db.from("payouts").insert({
+  const { data: payout, error } = await db.from("payouts").insert({
     instructor_id: instructorId,
     amount_minor: amount,
     reference: str(fd, "reference") || null,
@@ -82,8 +84,9 @@ export async function createPayout(_prev: FormState, fd: FormData): Promise<Form
     status: markPaid ? "paid" : "pending",
     paid_at: markPaid ? new Date().toISOString() : null,
     created_by: admin.id,
-  });
-  if (error) return { error: "Could not record the payout." };
+  }).select("id").single();
+  if (error || !payout) return { error: "Could not record the payout." };
+  if (markPaid) after(() => emailPayoutPaid(payout.id));
   await audit(admin.id, "payout.create", { type: "instructor", id: instructorId }, { amount, paid: markPaid });
   refresh();
   return { ok: markPaid ? "Payout recorded as paid." : "Payout scheduled." };
@@ -94,11 +97,13 @@ export async function setPayoutStatus(fd: FormData) {
   const id = str(fd, "id");
   const status = str(fd, "status") === "paid" ? "paid" : "cancelled";
   const reference = str(fd, "reference").slice(0, 80);
-  await db
+  const { data: changed } = await db
     .from("payouts")
     .update({ status, paid_at: status === "paid" ? new Date().toISOString() : null, ...(status === "paid" && reference ? { reference } : {}) })
     .eq("id", id)
-    .eq("status", "pending");
+    .eq("status", "pending")
+    .select("id");
+  if (status === "paid" && changed?.length) after(() => emailPayoutPaid(id));
   await audit(admin.id, `payout.${status}`, { type: "payout", id });
   refresh();
 }

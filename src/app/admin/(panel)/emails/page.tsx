@@ -23,6 +23,8 @@ const KINDS: Record<string, string> = {
   broadcast: "Email to a group",
   receipt: "Receipt",
   product_approved: "Product approved",
+  seller_sale: "Tutor made a sale",
+  payout_paid: "Tutor payout sent",
   preorder_cancelled: "Pre-order cancelled",
   product_rejected: "Product needs changes",
   product_submitted: "Product to review",
