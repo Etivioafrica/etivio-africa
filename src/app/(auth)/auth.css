@@ -67,8 +67,8 @@
 .et-auth .et-auth-textbtn{padding:0;background:none;border:0;color:var(--accent);font:inherit;font-weight:600;cursor:pointer}
 .et-auth .et-auth-textbtn:hover{text-decoration:underline}
 /* Installed app: clear of the iPhone status bar (zero in browsers). */
-.et-auth-top{padding-top:calc(24px + env(safe-area-inset-top))}
-@media(max-width:600px){.et-auth-top{padding-top:calc(18px + env(safe-area-inset-top))}.et-auth-foot{padding-bottom:calc(18px + env(safe-area-inset-bottom))}}
+.et-auth-top{padding-top:calc(24px + var(--et-sat,env(safe-area-inset-top)))}
+@media(max-width:600px){.et-auth-top{padding-top:calc(18px + var(--et-sat,env(safe-area-inset-top)))}.et-auth-foot{padding-bottom:calc(18px + env(safe-area-inset-bottom))}}
 .et-auth-mlogo{display:none}
 @media(max-width:1023px){.et-auth-mlogo{display:block;margin-right:auto}.et-auth-mlogo img{display:block;height:24px;width:auto}.et-auth-top{gap:12px}}
 @media(max-width:600px){.et-auth-switch{font-size:13px}}
@@ -82,7 +82,7 @@
   .et-auth.is-compact{position:fixed;inset:0;min-height:0;overflow-y:auto;overscroll-behavior:none;-webkit-overflow-scrolling:touch}
   .et-auth.is-compact .et-auth-panel{min-height:100%}
   .et-auth.is-compact .et-auth-top,.et-auth.is-compact .et-auth-foot{display:none}
-  .et-auth-mtop{display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 16px) 24px 0}
+  .et-auth-mtop{display:flex;align-items:center;justify-content:space-between;padding:calc(var(--et-sat,env(safe-area-inset-top)) + 16px) 24px 0}
   .et-auth-mtop-logo{display:block;height:22px;width:auto}
   .et-auth:not(.is-light) .et-auth-mtop-logo{filter:brightness(0) invert(1)}
   .et-auth-faces{position:relative;width:132px;height:64px}

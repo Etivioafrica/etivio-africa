@@ -387,7 +387,7 @@ a.et-cps-name:hover{text-decoration:underline}
   .et-cps-mtrigger-text{flex:1;min-width:0;height:40px;padding:0 14px;border:0;border-radius:999px;background:var(--a-panel-2);color:var(--a-muted);font:inherit;font-size:16px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
   .et-cps-mtrigger-photo{display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;background:none;color:var(--accent);cursor:pointer}
   .et-cps-box.is-full{display:flex;flex-direction:column;padding:0;border:0;border-radius:0}
-  .et-cps-box-head{display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 8px) 14px 8px}
+  .et-cps-box-head{display:flex;align-items:center;justify-content:space-between;padding:calc(var(--et-sat,env(safe-area-inset-top)) + 8px) 14px 8px}
   .et-cps-box.is-full .et-cps-box-main{flex:1;overflow:auto;padding:6px 14px 16px}
   .et-cps-box.is-full .et-cps-toolbar{margin:0;padding:6px 12px calc(6px + env(safe-area-inset-bottom)) 18px;border-top:1px solid var(--a-border);background:var(--a-panel)}
   .et-cps-box.is-full .et-cps-emoji-grid{top:auto;bottom:calc(100% + 6px)}

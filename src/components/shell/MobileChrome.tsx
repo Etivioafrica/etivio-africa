@@ -220,6 +220,15 @@ export function MobileTopBar({
   const root = rootPaths.includes(pathname);
   const section = sections(features.messages !== false).find((s) => s.match(pathname));
 
+  // Home paints the page (and so the area under the status bar) blue; see globals.css.
+  useEffect(() => {
+    if (!home) return;
+    document.documentElement.dataset.phoneHome = "";
+    return () => {
+      delete document.documentElement.dataset.phoneHome;
+    };
+  }, [home]);
+
   useEffect(() => {
     const main = document.querySelector(".et-main");
     if (!main) return;

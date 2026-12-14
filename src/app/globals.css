@@ -51,8 +51,12 @@ html:has(.et-auth.is-light),html:has(.et-auth.is-light) body{background:#e9eef6}
    "html" outranks the page stylesheets, which load after this one. */
 @media (display-mode: standalone) {
   html { min-height: calc(100% + env(safe-area-inset-top)); scrollbar-width: none; }
+  /* That taller root also moves the whole screen up by the status bar height, so the top bars would sit under the
+     clock. Screens pad their top by --et-sat (status bar allowance), which is doubled here to win it back. */
+  html { --et-sat: calc(env(safe-area-inset-top) * 2); }
   html::-webkit-scrollbar, html *::-webkit-scrollbar { display: none; width: 0; height: 0; }
-  html:has(.et-app.is-phone-app .et-mhome), html:has(.et-app.is-phone-app .et-mhome) body { background: #1d4ed8; }
+  /* Set by the phone top bar only while Home is the open screen (Home stays mounted in the background elsewhere). */
+  html[data-phone-home]:has(.et-app.is-phone-app), html[data-phone-home]:has(.et-app.is-phone-app) body { background: #1d4ed8; }
   html .et-welcome { bottom: auto; height: 100lvh; }
   html .et-auth { min-height: 100lvh; }
 }

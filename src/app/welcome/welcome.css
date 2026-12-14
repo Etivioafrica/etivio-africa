@@ -5,7 +5,7 @@ html:has(.et-intro),html:has(.et-intro) body{background:#2563eb}
 
 /* App start screen (/welcome): character cards, a line per slide, Get started and log in. Light, solid colours. */
 .et-welcome{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden;background:#f4f5f7;color:#0f1115;font-family:var(--font-geist-sans),system-ui,sans-serif}
-.et-welcome-stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 24px) 0 8px}
+.et-welcome-stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(var(--et-sat,env(safe-area-inset-top)) + 24px) 0 8px}
 
 .et-welcome-cards{position:relative;width:300px;height:190px;margin-bottom:36px}
 .et-welcome-card{position:absolute;bottom:0;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;border-radius:22px;animation:et-card-in .7s cubic-bezier(.2,.8,.2,1) both}
