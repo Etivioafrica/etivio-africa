@@ -26,7 +26,7 @@ const manage = "<a href=\"{{settings_url}}\">Manage email preferences</a>";
 export const TEMPLATES: TemplateDef[] = [
   {
     key: "welcome",
-    label: "Welcome",
+    label: "Welcome Notes from the CEO",
     group: "app",
     when: "First time someone finishes or skips the welcome guide",
     subject: "A note from Nnamdi, welcome to Etivio",
