@@ -3,6 +3,8 @@ import { activeAccess } from "@/lib/access";
 import { renewAccess } from "@/lib/data/access";
 import { randomUUID } from "node:crypto";
 import { after } from "next/server";
+import { cookies } from "next/headers";
+import { BY_COOKIE, parseAuthorLinks } from "@/lib/author-link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isStaff } from "@/lib/roles";
 import { grantProduct } from "./grants";
@@ -13,12 +15,18 @@ import { emailGuestAccess, emailOrderReceipt } from "@/lib/email/notify";
 import { accountForGuest, maskEmail } from "./guest";
 import { initializeTransaction, type PaystackAuthorization, type VerifiedTransaction } from "@/lib/paystack";
 import { siteUrl } from "@/lib/email/site";
+import { isUpcoming } from "@/lib/preorder";
+import { isBook } from "@/lib/product-types";
+import { chooseAmount } from "@/lib/pricing";
+import { awardSellerBadges } from "./seller-badges";
 
 // Cart checkout. The buyer's items become one order with one Paystack payment; each item is also a row in payments
 // (with its own commission split). Nothing is granted until Paystack itself confirms the charge (callback or
 // webhook, whichever comes first) and the amount and currency match the order.
 
-export type CartRef = { type: "course" | "product"; id: string };
+// `amountMinor` is only used for pay-what-you-want products: what the buyer chose to pay. It is always checked again
+// against the product's minimum here, so a changed cart can't pay less.
+export type CartRef = { type: "course" | "product"; id: string; amountMinor?: number };
 export type PricedItem = CartRef & {
   slug: string;
   title: string;
@@ -28,6 +36,8 @@ export type PricedItem = CartRef & {
   coverUrl: string | null;
   sellerId: string;
   href: string;
+  // A pre-order opens on this day (null for everything else).
+  releaseAt: string | null;
   // Why it can't be bought right now, if it can't.
   problem: "unavailable" | "free" | "owned" | null;
 };
@@ -42,53 +52,85 @@ export async function priceItems(refs: CartRef[], ownerId: string | null): Promi
   const clean = refs
     .filter((r) => (r.type === "course" || r.type === "product") && UUID.test(r.id))
     .filter((r) => !seen.has(`${r.type}:${r.id}`) && !!seen.add(`${r.type}:${r.id}`))
-    .slice(0, MAX_CART);
+    .slice(0, MAX_CART)
+    // Only the fields we know; anything else in the browser's copy is dropped.
+    .map((r): CartRef => ({ type: r.type, id: r.id, ...(typeof r.amountMinor === "number" ? { amountMinor: r.amountMinor } : {}) }));
   const courseIds = clean.filter((r) => r.type === "course").map((r) => r.id);
   const productIds = clean.filter((r) => r.type === "product").map((r) => r.id);
   const db = createAdminClient();
   const [{ data: courses }, { data: products }, { data: enrolled }, { data: owned }] = await Promise.all([
     courseIds.length ? db.from("courses").select("id, slug, title, price_minor, currency, status, cover_url, instructor_id").in("id", courseIds) : Promise.resolve({ data: [] }),
-    productIds.length ? db.from("products").select("id, slug, title, kind, price_minor, currency, status, cover_url, creator_id").in("id", productIds) : Promise.resolve({ data: [] }),
+    productIds.length ? db.from("products").select("id, slug, title, kind, price_minor, currency, status, cover_url, creator_id, release_at, pay_what_you_want, suggested_minor").in("id", productIds) : Promise.resolve({ data: [] }),
     ownerId && courseIds.length ? db.from("enrollments").select("course_id").eq("user_id", ownerId).in("course_id", courseIds).or(activeAccess()) : Promise.resolve({ data: [] }),
     ownerId && productIds.length ? db.from("product_access").select("product_id").eq("user_id", ownerId).in("product_id", productIds) : Promise.resolve({ data: [] }),
   ]);
+  // Released products that were listed before their files were ready can't be sold until something can be downloaded.
+  const released = (products ?? []).filter((p) => p.release_at && p.kind !== "bundle" && !isUpcoming(p.release_at)).map((p) => p.id);
+  const { data: stocked } = released.length ? await db.from("product_files").select("product_id").in("product_id", released) : { data: [] as { product_id: string }[] };
+  const empty = new Set(released.filter((id) => !(stocked ?? []).some((f) => f.product_id === id)));
   const ownedSet = new Set([...(enrolled ?? []).map((e) => `course:${e.course_id}`), ...(owned ?? []).map((o) => `product:${o.product_id}`)]);
   return clean.map((r): PricedItem => {
     const isCourse = r.type === "course";
     const c = isCourse ? (courses ?? []).find((x) => x.id === r.id) : null;
     const p = isCourse ? null : (products ?? []).find((x) => x.id === r.id);
     const row = c ?? p;
-    if (!row) return { ...r, slug: "", title: "This item is no longer available", kind: r.type, priceMinor: 0, currency: "NGN", coverUrl: null, sellerId: "", href: "/explore", problem: "unavailable" };
+    if (!row) return { ...r, slug: "", title: "This item is no longer available", kind: r.type, priceMinor: 0, currency: "NGN", coverUrl: null, sellerId: "", href: "/explore", releaseAt: null, problem: "unavailable" };
     return {
       ...r,
       slug: row.slug,
       title: row.title,
       kind: p ? p.kind : "course",
-      priceMinor: row.price_minor,
+      // Pay what you want: the buyer's amount, never below the minimum (which is the stored price).
+      priceMinor: p?.pay_what_you_want ? chooseAmount({ minMinor: p.price_minor, suggestedMinor: p.suggested_minor, requested: r.amountMinor }) : row.price_minor,
       currency: row.currency,
       coverUrl: row.cover_url,
       sellerId: c ? c.instructor_id : p!.creator_id,
       href: isCourse ? `/courses/${row.slug}` : `/products/${row.slug}`,
-      problem: row.status !== "published" ? "unavailable" : row.price_minor <= 0 ? "free" : ownedSet.has(`${r.type}:${r.id}`) ? "owned" : null,
+      releaseAt: p?.release_at ?? null,
+      problem: row.status !== "published" || (p && empty.has(p.id)) ? "unavailable" : row.price_minor <= 0 ? "free" : ownedSet.has(`${r.type}:${r.id}`) ? "owned" : null,
     };
   });
 }
 
-// Tutors earn the price minus Etivio's commission. Items made by Etivio staff are all Etivio's.
-async function splits(items: PricedItem[]) {
+// Tutors earn the price minus Etivio's commission. Items made by Etivio staff are all Etivio's. The commission depends
+// on where the buyer came from: through the author's own share link (?by=<their code>, remembered 30 days) it's the
+// author-link rate, otherwise the Etivio rate. Authors buying their own items never count as author sales.
+async function splits(items: PricedItem[], buyerId: string | null, useLinks = true) {
   const db = createAdminClient();
   const sellers = [...new Set(items.map((i) => i.sellerId).filter(Boolean))];
-  const [{ data: roles }, { data: settings }] = await Promise.all([
+  const linkCodes = useLinks ? await authorLinkCodes() : [];
+  const productIds = items.filter((i) => i.type === "product").map((i) => i.id);
+  const [{ data: roles }, { data: settings }, { data: codes }, { data: kinds }] = await Promise.all([
     sellers.length ? db.from("user_roles").select("user_id, role").in("user_id", sellers) : Promise.resolve({ data: [] }),
-    db.from("platform_settings").select("commission_percent").maybeSingle(),
+    db.from("platform_settings").select("commission_percent, author_link_commission_percent, book_commission_percent, book_link_commission_percent").maybeSingle(),
+    sellers.length && linkCodes.length ? db.from("profiles").select("id, referral_code").in("id", sellers).in("referral_code", linkCodes) : Promise.resolve({ data: [] }),
+    productIds.length ? db.from("products").select("id, kind, product_type").in("id", productIds) : Promise.resolve({ data: [] }),
   ]);
-  const commission = Number(settings?.commission_percent ?? 20);
+  const bookIds = new Set((kinds ?? []).filter((k) => isBook(k.kind, k.product_type)).map((k) => k.id));
+  const bookRate = Number(settings?.book_commission_percent ?? 20);
+  const bookLinkRate = Number(settings?.book_link_commission_percent ?? 10);
+  const etivioRate = Number(settings?.commission_percent ?? 50);
+  const authorRate = Number(settings?.author_link_commission_percent ?? 20);
+  const linked = new Set((codes ?? []).map((c) => c.id));
   return items.map((item) => {
     const theirRoles = (roles ?? []).filter((r) => r.user_id === item.sellerId).map((r) => r.role);
-    if (isStaff(theirRoles)) return { instructorId: null, share: 0, fee: item.priceMinor };
+    if (isStaff(theirRoles)) return { instructorId: null, share: 0, fee: item.priceMinor, source: "etivio" as const };
+    const viaAuthor = linked.has(item.sellerId) && item.sellerId !== buyerId;
+    // Author-submitted books have their own rates; everything else keeps the course and product rates.
+    const isBookSale = item.type === "product" && bookIds.has(item.id);
+    const commission = isBookSale ? (viaAuthor ? bookLinkRate : bookRate) : viaAuthor ? authorRate : etivioRate;
     const share = Math.floor((item.priceMinor * (100 - commission)) / 100);
-    return { instructorId: item.sellerId, share, fee: item.priceMinor - share };
+    return { instructorId: item.sellerId, share, fee: item.priceMinor - share, source: viaAuthor ? ("author_link" as const) : ("etivio" as const) };
   });
+}
+
+// Author links this browser came through in the last 30 days. Empty outside a request (no cookies to read).
+async function authorLinkCodes() {
+  try {
+    return parseAuthorLinks((await cookies()).get(BY_COOKIE)?.value).map((s) => s.code);
+  } catch {
+    return [];
+  }
 }
 
 export type Billing = { firstName: string; lastName: string; email: string; phone: string; country: string; state: string };
@@ -96,12 +138,17 @@ export type Billing = { firstName: string; lastName: string; email: string; phon
 // Records a pending order and one pending payment row per item. Items must already be checked (no `problem`).
 // `coupon` takes its per-item discounts off first (each item is recorded at what the buyer pays for it, and the
 // tutor split is on that). `walletMinor` is paid from the buyer's wallet (taken when the order completes); Paystack
-// charges the rest.
+// charges the rest. `authorLinks: false` ignores the browser's author links (orders placed by Etivio staff for someone).
 export async function createOrder(
   userId: string | null,
   billing: Billing,
   items: PricedItem[],
-  { groupBuyId = null, walletMinor = 0, coupon = null }: { groupBuyId?: string | null; walletMinor?: number; coupon?: { id: string; discounts: number[] } | null } = {},
+  {
+    groupBuyId = null,
+    walletMinor = 0,
+    coupon = null,
+    authorLinks = true,
+  }: { groupBuyId?: string | null; walletMinor?: number; coupon?: { id: string; discounts: number[] } | null; authorLinks?: boolean } = {},
 ) {
   const db = createAdminClient();
   const reference = `ET${randomUUID().replace(/-/g, "").slice(0, 20).toUpperCase()}`;
@@ -130,7 +177,7 @@ export async function createOrder(
     .select("id, reference, total_minor, currency")
     .single();
   if (error || !order) return null;
-  const parts = await splits(paid);
+  const parts = await splits(paid, userId, authorLinks);
   const { error: itemsError } = await db.from("payments").insert(
     paid.map((item, i) => ({
       order_id: order.id,
@@ -143,6 +190,7 @@ export async function createOrder(
       instructor_id: parts[i].instructorId,
       instructor_share_minor: parts[i].share,
       platform_fee_minor: parts[i].fee,
+      sale_source: parts[i].source,
       provider: "paystack",
       reference: `${reference}-${i + 1}`,
       status: "pending" as const,
@@ -283,7 +331,7 @@ async function completeOrder(order: OrderRow, paidAt: string, destination: strin
     .from("payments")
     .update({ status: "success", paid_at: paidAt, user_id: userId })
     .eq("order_id", order.id)
-    .select("id, course_id, product_id");
+    .select("id, course_id, product_id, instructor_id");
   for (const item of items ?? []) {
     if (item.course_id && order.group_buy_id) await groupPaymentCleared(order.group_buy_id, userId, order.id);
     else if (item.course_id) {
@@ -295,6 +343,9 @@ async function completeOrder(order: OrderRow, paidAt: string, destination: strin
   // A friend's first paid purchase earns the person who invited them (and the friend) wallet credit.
   await db.rpc("reward_referral", { p_order: order.id });
   after(() => emailOrderReceipt(order.id));
+  // Sellers whose sale just cleared may have reached a milestone.
+  const sellers = [...new Set((items ?? []).map((i) => i.instructor_id).filter((id): id is string => !!id))];
+  if (sellers.length) after(() => Promise.all(sellers.map((id) => awardSellerBadges(id))));
   // New accounts get their login details; buyers who already had an account just sign in as usual.
   if (tempPassword) {
     const password = tempPassword;

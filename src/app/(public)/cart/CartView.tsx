@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, BookOpen, FileText, Layers, LayoutTemplate, Lock, Package, ShoppingCart, Trash2 } from "lucide-react";
 import { cartKey } from "@/lib/cart";
 import { formatPrice } from "@/lib/format";
+import { isUpcoming, showRelease } from "@/lib/preorder";
 import { useCartPrices } from "@/components/market/useCartPrices";
 import type { PricedItem } from "@/lib/data/checkout";
 
@@ -40,7 +41,7 @@ export function CartView() {
           </h2>
         </div>
         <ul>
-          {(items ?? cart.items.map((i) => ({ ...i, href: "#", problem: null, sellerId: "" }) as PricedItem)).map((i) => {
+          {(items ?? cart.items.map((i) => ({ ...i, href: "#", problem: null, sellerId: "", releaseAt: null }) as PricedItem)).map((i) => {
             const Icon = ICONS[i.kind] ?? BookOpen;
             return (
               <li key={cartKey(i)} className={i.problem ? "has-problem" : undefined}>
@@ -53,6 +54,7 @@ export function CartView() {
                   <Link href={i.href}>
                     <b>{i.title}</b>
                   </Link>
+                  {!i.problem && i.releaseAt && isUpcoming(i.releaseAt) && <p className="et-muted" style={{ fontSize: 13, margin: 0 }}>Pre-order: you pay now and can download from {showRelease(i.releaseAt)}.</p>}
                   {i.problem && <p className="et-cart-problem">{PROBLEMS[i.problem]}</p>}
                 </div>
                 <b className="et-cart-price">{items ? formatPrice(i.priceMinor, i.currency) : <span className="et-skel" style={{ display: "inline-block", width: 60, height: 16 }} />}</b>

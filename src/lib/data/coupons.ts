@@ -3,7 +3,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { formatMoney } from "@/lib/format";
 import type { PricedItem } from "./checkout";
 
-// Coupons (migration 0045): discount codes made in Admin › Coupons. A code is checked against the priced cart here,
+// Coupons (migrations 0045, 0077): discount codes made in Admin › Coupons, or by a tutor in Teach › Coupons for their own
+// courses and products. A code is checked against the priced cart here,
 // both when the buyer applies it and again when they pay, and the discount is split across the items it covers.
 // A use is only recorded (coupon_redemptions) when the payment clears.
 
@@ -24,6 +25,8 @@ export type CouponRow = {
   starts_at: string | null;
   ends_at: string | null;
   active: boolean;
+  // Set on a tutor's coupon: it only covers items that tutor sells. Null for Etivio's own coupons.
+  owner_id: string | null;
 };
 
 export type CouponResult =
@@ -37,10 +40,11 @@ export function couponLabel(c: Pick<CouponRow, "kind" | "value" | "currency">) {
 }
 
 const covers = (c: CouponRow, item: PricedItem) =>
-  c.applies_to === "all" ||
+  (!c.owner_id || item.sellerId === c.owner_id) &&
+  (c.applies_to === "all" ||
   (c.applies_to === "courses" && item.type === "course") ||
   (c.applies_to === "products" && item.type === "product") ||
-  (c.applies_to === "selected" && (item.type === "course" ? c.course_ids : c.product_ids).includes(item.id));
+  (c.applies_to === "selected" && (item.type === "course" ? c.course_ids : c.product_ids).includes(item.id)));
 
 // Where a coupon stands right now, for the status pill.
 export function couponState(c: Pick<CouponRow, "active" | "starts_at" | "ends_at" | "max_uses">, uses: number) {

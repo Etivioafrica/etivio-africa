@@ -271,6 +271,22 @@ export const TEMPLATES: TemplateDef[] = [
     },
   },
   {
+    key: "preorder_cancelled",
+    label: "Pre-order cancelled",
+    group: "app",
+    when: "An admin cancels a pre-order that can't be delivered and refunds its buyers",
+    subject: "Your pre-order was cancelled: {{product}}",
+    placeholders: [name, P("product", "Product title", "Startup Pitch Deck Template"), P("reason", "Why it was cancelled", "The author couldn't finish it.")],
+    starter: {
+      banner: "receipt",
+      parts: [
+        { type: "heading", text: "Your pre-order was cancelled" },
+        { type: "text", html: "<p><strong>Hi {{name}},</strong></p><p>We're sorry: {{product}} can't be delivered, so we've cancelled your pre-order and you'll get your money back in full.</p><p>Why: {{reason}}</p><p>The part you paid by card or bank goes back to the account you paid with, through Paystack. Paystack says refunds usually arrive within 3 to 10 working days. Any part you paid from your Etivio wallet is already back in your wallet.</p>" },
+      ],
+      footer: "You're getting this because you pre-ordered this product on Etivio.",
+    },
+  },
+  {
     key: "product_approved",
     label: "Product approved",
     group: "app",

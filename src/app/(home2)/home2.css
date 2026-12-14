@@ -150,7 +150,7 @@ html:has(.et-h2),html:has(.et-h2) body{background:#ffffff}
 @media (max-width:1100px){.et-h2-courses{grid-template-columns:repeat(2,1fr)}}
 .et-h2-course{display:flex;flex-direction:column;border-radius:0;background:#fff;border:1px solid var(--h2-line);overflow:hidden;transition:transform .2s,border-color .2s}
 .et-h2-course:hover{transform:translateY(-4px);border-color:var(--h2-ink)}
-.et-h2-course-cover{position:relative;aspect-ratio:16/10;background:var(--h2-blue);color:#fff;display:grid;place-items:center;overflow:hidden}
+.et-h2-course-cover{position:relative;aspect-ratio:16/9;background:var(--h2-blue);color:#fff;display:grid;place-items:center;overflow:hidden}
 .et-h2-course-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .et-h2-course-cover span{position:absolute;left:12px;top:12px;padding:5px 10px;border-radius:0;background:#fff;color:var(--h2-ink);font-size:11.5px;font-weight:700;text-transform:capitalize}
 .et-h2-course-body{display:flex;flex-direction:column;gap:6px;flex:1;padding:18px}
@@ -895,12 +895,12 @@ a.et-h2-coach:hover{transform:translateY(-4px);border-color:var(--h2-ink)}
 /* Teach on Etivio page (builds on the About page styles) */
 .et-tc-sub{margin-top:20px;max-width:640px;font-size:clamp(16px,1.3vw,19px);line-height:1.6;color:var(--h2-muted)}
 .et-tc-hero h1{max-width:16ch}
-.et-tc-share{display:grid;grid-template-columns:repeat(3,1fr);margin-top:clamp(48px,6vw,88px);border-top:1px solid var(--h2-line);border-bottom:1px solid var(--h2-line)}
-.et-tc-share>div{display:flex;flex-direction:column;gap:8px;padding:clamp(22px,2.6vw,40px) clamp(14px,2vw,28px) clamp(22px,2.6vw,40px) 0}
-.et-tc-share>div+div{border-left:1px solid var(--h2-line);padding-left:clamp(14px,2vw,28px)}
-.et-tc-share b{display:flex;align-items:center;gap:10px;min-height:56px;font-family:var(--h2-serif),Georgia,serif;font-weight:400;font-size:clamp(40px,4.4vw,68px);line-height:1;letter-spacing:-.02em;color:var(--h2-ink)}
-.et-tc-share b svg{color:var(--h2-blue)}
-.et-tc-share span{font-size:15px;color:var(--h2-muted)}
+.et-tc-share{--g:clamp(12px,1.2vw,24px);display:grid;grid-template-columns:repeat(3,1fr);margin:clamp(48px,6vw,88px) calc(var(--g)*-1) calc(clamp(56px,7vw,112px)*-1);border-top:1px dashed #e4e6eb}
+.et-tc-share>div{display:flex;flex-direction:column;gap:10px;padding:clamp(28px,3vw,44px) var(--g)}
+.et-tc-share>div+div{border-left:1px dashed #e4e6eb}
+.et-tc-share i{display:grid;place-items:center;width:38px;height:38px;margin-bottom:6px;border-radius:10px;background:var(--h2-blue);color:#fff}
+.et-tc-share b{font-family:var(--h2-serif),Georgia,serif;font-weight:400;font-size:clamp(40px,4.2vw,64px);line-height:1;letter-spacing:-.02em;color:var(--h2-ink)}
+.et-tc-share span{font-size:15px;line-height:1.5;color:var(--h2-muted)}
 .et-tc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin-top:clamp(32px,4vw,56px);background:var(--h2-line);border:1px solid var(--h2-line)}
 .et-tc-grid article{display:flex;flex-direction:column;gap:10px;padding:clamp(22px,2.4vw,36px);background:#fff}
 .et-tc-grid article>span{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:var(--h2-blue);color:#fff;margin-bottom:clamp(18px,3vw,40px)}
@@ -944,5 +944,58 @@ a.et-h2-coach:hover{transform:translateY(-4px);border-color:var(--h2-ink)}
 @media(max-width:640px){
   .et-tc-grid,.et-tc-steps,.et-tc-share{grid-template-columns:1fr}
   .et-tc-steps li+li{border-left:0;border-top:1px solid #26262b}
-  .et-tc-share>div+div{border-left:0;padding-left:0;border-top:1px solid var(--h2-line)}
+  .et-tc-share>div+div{border-left:0;border-top:1px dashed #e4e6eb}
 }
+
+/* Cart icon in the nav (shows once the cart has items) */
+.et-h2-nav .et-cart-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:9px;color:var(--h2-ink)}
+.et-h2-nav .et-cart-btn:hover{background:var(--h2-tint)}
+.et-h2-nav .et-cart-count{position:absolute;top:3px;right:2px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--h2-blue);color:#fff;font-size:10.5px;font-weight:700;line-height:17px;text-align:center}
+/* Become a creator: what a creator can do. */
+.et-cr-paths{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin-top:clamp(32px,4vw,56px);background:var(--h2-line);border:1px solid var(--h2-line)}
+.et-cr-paths article{display:flex;flex-direction:column;padding:clamp(24px,2.4vw,36px);background:#fff}
+.et-cr-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
+.et-cr-head span{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:var(--h2-blue);color:#fff}
+.et-cr-head em{font-style:normal;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:5px 11px;border-radius:999px;border:1px solid var(--h2-line);color:var(--h2-muted)}
+.et-h2 .et-cr-paths h3{margin:0;font-size:clamp(22px,1.8vw,27px)}
+.et-h2 .et-cr-make{margin:10px 0 0;font-size:15.5px;line-height:1.6;color:var(--h2-muted)}
+.et-cr-list{list-style:none;margin:22px 0 0;padding:20px 0 0;border-top:1px dashed var(--h2-line);display:flex;flex-direction:column;gap:11px}
+.et-cr-list li{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--h2-ink-2)}
+.et-cr-list svg{flex:none;color:var(--h2-blue)}
+.et-h2 .et-cr-earn{display:flex;align-items:flex-start;gap:10px;margin:auto 0 0;padding-top:22px;font-size:15px;line-height:1.5;font-weight:600;color:var(--h2-ink)}
+.et-cr-list+.et-cr-earn{margin-top:auto}
+.et-cr-earn svg{flex:none;margin-top:2px;color:var(--h2-green)}
+.et-cr-paths article .et-cr-list{margin-bottom:24px}
+.et-h2 .et-cr-all{margin:0;padding:clamp(18px,1.8vw,24px) clamp(22px,2.4vw,36px);border:1px solid var(--h2-line);border-top:0;background:#fff;font-size:16px;line-height:1.65;color:var(--h2-muted);max-width:none}
+.et-h2 .et-cr-all b{color:var(--h2-ink);font-weight:700}
+@media (max-width:1100px){.et-cr-paths{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:640px){.et-cr-paths{grid-template-columns:1fr}}
+
+/* One continuous pair of guide lines on the guided pages: down from the header, through every section, into the footer */
+.et-h2.is-guided{position:relative}
+.et-h2.is-guided:before,.et-h2.is-guided:after,.et-h2.is-guided .et-h2-nav:before,.et-h2.is-guided .et-h2-nav:after{content:"";position:absolute;top:0;bottom:0;border-left:1px dashed #e4e6eb;pointer-events:none;z-index:1}
+.et-h2.is-guided:before,.et-h2.is-guided .et-h2-nav:before{left:var(--h2-pad)}
+.et-h2.is-guided:after,.et-h2.is-guided .et-h2-nav:after{right:var(--h2-pad)}
+.et-h2.is-guided .et-h2-nav{border-bottom:1px dashed #e4e6eb}
+.et-h2.is-guided .et-ft{z-index:2}
+.et-h2.is-guided .et-h2-nav:before,.et-h2.is-guided .et-h2-nav:after{z-index:-1}
+.et-h2.is-guided .et-h2-guided.is-dark{z-index:2}
+.et-h2.is-guided .et-h2-reel{position:relative;z-index:2}
+
+/* Become a creator hero: copy on the left, drifting wall of creator portraits on the right */
+.et-cr-hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(32px,4vw,72px);align-items:center}
+.et-cw{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(12px,1.4vw,22px);height:clamp(480px,46vw,640px);overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent)}
+.et-cw-col{overflow:hidden}
+.et-cw-track{display:flex;flex-direction:column;gap:clamp(12px,1.4vw,22px);animation:et-cw-up 38s linear infinite}
+.et-cw-col.is-1 .et-cw-track{animation-name:et-cw-down;animation-duration:44s}
+.et-cw-col.is-2 .et-cw-track{animation-duration:34s}
+.et-cw img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;background:var(--h2-tint)}
+.et-cw img.is-a{border-radius:28px}
+.et-cw img.is-b{border-radius:50% 50% 28px 28px}
+.et-cw img.is-c{border-radius:28px 28px 50% 50%}
+.et-cw img.is-d{border-radius:28px 50% 28px 50%}
+.et-cw:hover .et-cw-track{animation-play-state:paused}
+@keyframes et-cw-up{to{transform:translateY(calc(-50% - clamp(6px,.7vw,11px)))}}
+@keyframes et-cw-down{from{transform:translateY(calc(-50% - clamp(6px,.7vw,11px)))}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.et-cw-track{animation:none}}
+@media (max-width:900px){.et-cr-hero{grid-template-columns:1fr}.et-cw{display:none}}

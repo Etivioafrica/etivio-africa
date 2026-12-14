@@ -47,12 +47,12 @@ async function Queue({ searchParams }: Props) {
   const [{ data: courses }, { data: products }, { data: lessons }, { count: decided }] = await Promise.all([
     db
       .from("courses")
-      .select("id, title, cover_url, price_minor, currency, submitted_at, updated_at, instructor:profiles!courses_instructor_id_fkey(full_name)")
+      .select("id, title, cover_url, price_minor, currency, submitted_at, updated_at, created_by, instructor_id, instructor:profiles!courses_instructor_id_fkey(full_name)")
       .eq("status", "pending")
       .order("submitted_at", { ascending: true, nullsFirst: false }),
     db
       .from("products")
-      .select("id, kind, title, cover_url, price_minor, currency, updated_at, creator:profiles!products_creator_id_fkey(full_name)")
+      .select("id, kind, title, cover_url, price_minor, currency, updated_at, added_by, creator:profiles!products_creator_id_fkey(full_name)")
       .eq("status", "pending")
       .order("updated_at", { ascending: true }),
     db.from("lessons").select("course_id, courses!inner(status)").eq("courses.status", "pending"),
@@ -63,6 +63,10 @@ async function Queue({ searchParams }: Props) {
 
   const cs = courses ?? [];
   const ps = products ?? [];
+  // Items a content editor added on the admin's behalf say so, so nothing arrives unnoticed.
+  const adderIds = [...new Set([...cs.map((c) => (c.created_by !== c.instructor_id ? c.created_by : null)), ...ps.map((p) => (p as { added_by?: string | null }).added_by)].filter((id): id is string => !!id))];
+  const { data: adders } = adderIds.length ? await db.from("profiles").select("id, full_name").in("id", adderIds) : { data: [] as { id: string; full_name: string | null }[] };
+  const adder = new Map((adders ?? []).map((a) => [a.id, a.full_name || "Staff"]));
   const active = tab === "products" ? "products" : "courses";
   const oldest = [...cs.map((c) => c.submitted_at ?? c.updated_at), ...ps.map((p) => p.updated_at)].sort()[0] ?? null;
 
@@ -116,7 +120,10 @@ async function Queue({ searchParams }: Props) {
                           </span>
                         </Link>
                       </td>
-                      <td>{c.instructor?.full_name || "Unknown"}</td>
+                      <td>
+                        {c.instructor?.full_name || "Unknown"}
+                        {c.created_by && c.created_by !== c.instructor_id && adder.get(c.created_by) ? <small className="et-muted" style={{ display: "block" }}>Added by {adder.get(c.created_by)}</small> : null}
+                      </td>
                       <td className="et-td-right">{lessonCount.get(c.id) ?? 0}</td>
                       <td>{c.price_minor ? formatPrice(c.price_minor, c.currency) : "Free"}</td>
                       <td className="et-muted">{waiting(c.submitted_at ?? c.updated_at, now)}</td>
@@ -160,7 +167,10 @@ async function Queue({ searchParams }: Props) {
                         </span>
                       </Link>
                     </td>
-                    <td>{p.creator?.full_name || "Unknown"}</td>
+                    <td>
+                      {p.creator?.full_name || "Unknown"}
+                      {(p as { added_by?: string | null }).added_by && adder.get((p as { added_by: string }).added_by) ? <small className="et-muted" style={{ display: "block" }}>Added by {adder.get((p as { added_by: string }).added_by)}</small> : null}
+                    </td>
                     <td>{p.price_minor ? formatPrice(p.price_minor, p.currency) : "Free"}</td>
                     <td className="et-muted">{waiting(p.updated_at, now)}</td>
                     <td className="et-td-right">

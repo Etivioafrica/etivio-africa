@@ -28,22 +28,23 @@ export const metadata: Metadata = {
   openGraph: { siteName: "Etivio", locale: "en_NG", type: "website" },
   twitter: { card: "summary_large_image" },
   manifest: "/manifest.webmanifest",
-  // Added to the iPhone home screen, Etivio opens like an app. A solid black status bar (as in ZARN): with the
-  // translucent one, iOS shortens the page by the status bar height and leaves an empty band under the tab bar.
-  appleWebApp: { capable: true, title: "Etivio", statusBarStyle: "black" },
+  // Added to the iPhone home screen, Etivio opens like an app. A solid status bar (never the translucent one: iOS
+  // shortens the page by the status bar height and leaves an empty band under the tab bar). "default" is white with
+  // dark text, matching the app's white header.
+  appleWebApp: { capable: true, title: "Etivio", statusBarStyle: "default" },
   icons: {
     icon: [
       { url: "/favicon.ico" },
-      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      { url: "/icons/v2/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/v2/icon-512.png", sizes: "512x512", type: "image/png" },
     ],
-    apple: "/icons/apple-touch-icon.png",
+    apple: "/icons/v2/apple-touch-icon.png",
   },
   formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#2563eb",
+  themeColor: "#ffffff",
   width: "device-width",
   initialScale: 1,
   // Lets pages run under the notch and home bar; layouts pad with env(safe-area-inset-*).

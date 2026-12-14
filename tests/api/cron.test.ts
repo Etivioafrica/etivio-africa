@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { json, req } from "../helpers/request";
 
 vi.mock("@/lib/data/reminders", () => ({ sendDueReminders: vi.fn() }));
+vi.mock("@/lib/data/preorders", () => ({ sendPreorderReleases: vi.fn() }));
 vi.mock("@/lib/email/coaching", () => ({ sendSessionReminders: vi.fn() }));
 
 import { sendDueReminders } from "@/lib/data/reminders";

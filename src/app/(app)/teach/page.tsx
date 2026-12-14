@@ -8,14 +8,15 @@ import { canTeach, isCoach, showsTeach } from "@/lib/roles";
 import { getMyStudents, getMyTeachingCourses } from "@/lib/data/teach";
 import { formatDate, formatPrice } from "@/lib/format";
 import { RoleApplication } from "../roles/RoleApplication";
+import { OnboardingBanner } from "@/components/onboarding/OnboardingBanner";
 
-export const metadata = { title: "Teach" };
+export const metadata = { title: "Creator dashboard" };
 
 export default async function TeachDashboard() {
   const user = await getCurrentUser();
   if (!canTeach(user.roles)) {
     if (isCoach(user.roles)) redirect("/teach/coaching");
-    if (!showsTeach(user.roles, user.tutorApplication)) redirect("/teach-on-etivio");
+    if (!showsTeach(user.roles, user.tutorApplication)) redirect("/start-creating");
     return <ApplicationStatus userId={user.id} />;
   }
 
@@ -26,12 +27,14 @@ export default async function TeachDashboard() {
 
   return (
     <div className="et-page">
-      <PageHead title="Teaching dashboard" sub="Your courses and students at a glance.">
+      <PageHead title="Creator dashboard" sub="Your courses, books and students at a glance.">
         <Link href="/teach/courses/new" className="et-btn et-btn-primary">
           <Plus size={15} />
           New course
         </Link>
       </PageHead>
+
+      {user.roles.includes("tutor") && <OnboardingBanner userId={user.id} role="tutor" />}
 
       <div className="et-stats">
         <Stat label="Courses" value={courses.length} icon={BookOpen} href="/teach/courses" />

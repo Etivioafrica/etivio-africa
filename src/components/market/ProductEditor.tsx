@@ -2,26 +2,25 @@
 import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FileText, ImagePlus, Layers, LayoutTemplate, Package, Paperclip, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { BookOpen, Briefcase, Headphones, ImagePlus, Layers, Paperclip, Plus, Sparkles, Trash2, Wrench, X } from "lucide-react";
 import { aiCover, aiProductCopy, aiProductDescription } from "@/app/(app)/teach/ai-actions";
 import { CropUpload, type CropUploadHandle } from "@/components/dash/CropUpload";
 import { RichTextEditor } from "@/components/dash/RichTextEditor";
 import { Uploader } from "@/components/dash/Uploader";
 import { useToast } from "@/components/dash/useToast";
-import { formatBytes, formatPrice } from "@/lib/format";
-import { ITEM_TYPES, PRODUCT_KINDS, type ProductKind } from "@/lib/marketplace";
+import { formatBytes, formatPrice, nairaToMinor } from "@/lib/format";
+import { ITEM_TYPES, type ProductKind } from "@/lib/marketplace";
+import { MAX_PREORDER_DAYS, lagosDate } from "@/lib/preorder";
+import { LEVELS, LIMITS, MAX_HIGHLIGHTS, PRODUCT_GROUPS, PRODUCT_TYPES, emptyDetails, isProductType, needsPreview, typesInGroup, type ProductGroupId, type ProductTypeId } from "@/lib/product-types";
 import type { ProductFileInput, ProductInput } from "@/lib/data/products-admin";
 import { Select } from "@/components/dash/Select";
 
 type BundleOption = { type: "course" | "product"; id: string; title: string; priceMinor: number; kind: string };
 type Result = { ok?: string; error?: string; id?: string; slug?: string };
 
-const KIND_INFO: Record<ProductKind, { icon: typeof Layers; hint: string }> = {
-  template: { icon: LayoutTemplate, hint: "Figma, Canva, Notion, spreadsheets, docs" },
-  ebook: { icon: FileText, hint: "PDF books and written guides" },
-  resource_pack: { icon: Package, hint: "Icons, fonts, photos, mockups" },
-  bundle: { icon: Layers, hint: "Courses and products sold together" },
-};
+const GROUP_ICON: Record<ProductGroupId, typeof Layers> = { books: BookOpen, tools: Wrench, toolkits: Briefcase, media: Headphones, bundle: Layers };
+// Products listed before types existed only have a kind. This picks the group to show for them.
+const KIND_GROUP: Record<ProductKind, ProductGroupId> = { ebook: "books", template: "toolkits", resource_pack: "toolkits", bundle: "bundle" };
 
 // Create or edit a marketplace product. Admins publish directly; tutors submit for review.
 export function ProductEditor({
@@ -34,6 +33,8 @@ export function ProductEditor({
   backHref,
   onSave,
   ai = true,
+  contentEditor = false,
+  owners,
 }: {
   mode: "admin" | "tutor";
   initial?: Omit<ProductInput, "intent"> & { id: string };
@@ -45,14 +46,24 @@ export function ProductEditor({
   onSave: (input: ProductInput) => Promise<Result>;
   // AI writing and cover tools (Settings → Features).
   ai?: boolean;
+  // Content editors add on the admin's behalf: they submit for approval and cannot feature or re-link a product.
+  contentEditor?: boolean;
+  // Who can own a new product (admin and content-editor uploads). Etivio accounts are labelled as such.
+  owners?: { id: string; label: string }[];
 }) {
   const router = useRouter();
   const [toast, show] = useToast();
   const [busy, start] = useTransition();
   const cover = useRef<CropUploadHandle>(null);
   const [f, setF] = useState<Omit<ProductInput, "intent">>(
-    initial ?? { kind: "template", title: "", slug: "", summary: "", description: "", coverUrl: "", gallery: [], priceNaira: "", compareAtNaira: "", categoryId: "", formats: "", tags: "", featured: false, files: [], bundle: [] },
+    initial ?? { kind: "ebook", productType: "", details: emptyDetails(), title: "", slug: "", summary: "", description: "", coverUrl: "", gallery: [], priceNaira: "", compareAtNaira: "", payWhatYouWant: false, suggestedNaira: "", categoryId: "", formats: "", tags: "", featured: false, releaseDate: "", downloadLimit: "", files: [], bundle: [] },
   );
+  const [group, setGroup] = useState<ProductGroupId>(isProductType(f.productType) ? PRODUCT_TYPES[f.productType].group : KIND_GROUP[f.kind]);
+  const type = isProductType(f.productType) ? PRODUCT_TYPES[f.productType] : null;
+  const pickType = (id: ProductTypeId) => set({ productType: id, kind: PRODUCT_TYPES[id].kind });
+  const setDetail = (patch: Partial<typeof f.details>) => setF((x) => ({ ...x, details: { ...x.details, ...patch } }));
+  // Pre-order dates run from tomorrow to six months out, in Nigerian time.
+  const [{ tomorrow, latest }] = useState(() => ({ tomorrow: lagosDate(new Date(Date.now() + 86_400_000)), latest: lagosDate(new Date(Date.now() + MAX_PREORDER_DAYS * 86_400_000)) }));
   const [fileKey, setFileKey] = useState(0);
   const [galleryKey, setGalleryKey] = useState(0);
   const [pick, setPick] = useState("");
@@ -139,17 +150,43 @@ export function ProductEditor({
           <section className="et-card et-card-pad et-form">
             <span className="et-pe-label">What are you selling?</span>
             <div className="et-pe-kinds">
-              {PRODUCT_KINDS.map((k) => {
-                const Icon = KIND_INFO[k].icon;
+              {PRODUCT_GROUPS.map((g) => {
+                const Icon = GROUP_ICON[g.id];
+                // Once saved, a bundle stays a bundle and a product that holds files stays one.
+                const locked = !!initial && (g.id === "bundle") !== (f.kind === "bundle");
                 return (
-                  <button key={k} type="button" className={f.kind === k ? "is-on" : ""} onClick={() => set({ kind: k })} disabled={!!initial && f.kind !== k && (k === "bundle" || f.kind === "bundle")}>
+                  <button
+                    key={g.id}
+                    type="button"
+                    className={group === g.id ? "is-on" : ""}
+                    disabled={locked}
+                    onClick={() => {
+                      setGroup(g.id);
+                      if (g.id === "bundle") pickType("bundle");
+                      else if (type?.group !== g.id) set({ productType: "" });
+                    }}
+                  >
                     <Icon size={18} />
-                    <b>{ITEM_TYPES[k].label}</b>
-                    <small>{KIND_INFO[k].hint}</small>
+                    <b>{g.label}</b>
+                    <small>{g.hint}</small>
                   </button>
                 );
               })}
             </div>
+            {group !== "bundle" && (
+              <div className="et-field">
+                <label htmlFor="pe-type">Type</label>
+                <Select id="pe-type" className="et-select" value={f.productType} onChange={(e) => e.target.value && isProductType(e.target.value) && pickType(e.target.value)}>
+                  <option value="">{initial && !f.productType ? "Choose a type (optional for older listings)" : "Choose a type…"}</option>
+                  {typesInGroup(group).map((t) => (
+                    <option key={t} value={t}>
+                      {PRODUCT_TYPES[t].label}
+                    </option>
+                  ))}
+                </Select>
+                {type && <small>{type.hint}</small>}
+              </div>
+            )}
             <div className="et-field">
               <label htmlFor="pe-title">Title</label>
               <input id="pe-title" className="et-input" value={f.title} onChange={(e) => set({ title: e.target.value })} maxLength={140} placeholder="e.g. Startup Pitch Deck Template" aria-describedby="pe-title-count" />
@@ -179,6 +216,46 @@ export function ProductEditor({
               <RichTextEditor value={f.description} onChange={(html) => set({ description: html })} />
             </div>
           </section>
+
+          {type && (
+            <section className="et-card et-card-pad et-form">
+              <div className="et-pe-head">
+                <h2>Details buyers look for</h2>
+                <small>Shown on the product page. Leave out what doesn&apos;t apply.</small>
+              </div>
+              <div className="et-form-grid">
+                {type.fields.map((field) => (
+                  <div className="et-field" key={field}>
+                    <label htmlFor={`pe-${field}`}>{LIMITS[field].noun}</label>
+                    <input id={`pe-${field}`} className="et-input" inputMode="numeric" value={f.details[field]} onChange={(e) => setDetail({ [field]: e.target.value.replace(/\D/g, "").slice(0, 5) })} placeholder={`Up to ${LIMITS[field].max.toLocaleString("en")}`} />
+                  </div>
+                ))}
+                <div className="et-field">
+                  <label htmlFor="pe-level">Level</label>
+                  <Select id="pe-level" className="et-select" value={f.details.level} onChange={(e) => setDetail({ level: e.target.value })}>
+                    <option value="">Any</option>
+                    {LEVELS.map((l) => (
+                      <option key={l.value} value={l.value}>
+                        {l.label}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div className="et-field">
+                  <label htmlFor="pe-lang">Language</label>
+                  <input id="pe-lang" className="et-input" value={f.details.language} maxLength={30} onChange={(e) => setDetail({ language: e.target.value })} placeholder="English" />
+                </div>
+              </div>
+              <div className="et-field">
+                <label htmlFor="pe-audience">Who it&apos;s for</label>
+                <input id="pe-audience" className="et-input" value={f.details.audience} maxLength={160} onChange={(e) => setDetail({ audience: e.target.value })} placeholder="e.g. First-time founders in Nigeria" />
+              </div>
+              <div className="et-field">
+                <label htmlFor="pe-highlights">What&apos;s inside</label>
+                <textarea id="pe-highlights" className="et-input" rows={4} value={f.details.highlights} onChange={(e) => setDetail({ highlights: e.target.value })} placeholder={"One point per line, up to " + MAX_HIGHLIGHTS + "\n12 ready-to-edit slides\nInvestor FAQ answers"} />
+              </div>
+            </section>
+          )}
 
           {f.kind === "bundle" ? (
             <section className="et-card et-card-pad">
@@ -258,7 +335,7 @@ export function ProductEditor({
           <section className="et-card et-card-pad">
             <div className="et-pe-head">
               <h2>Preview images</h2>
-              <small>Optional. Show what&apos;s inside: pages, screens, samples.</small>
+              <small>{needsPreview(f.productType) ? "Required for this type. Show what buyers get: pages, screens, samples." : "Optional. Show what's inside: pages, screens, samples."}</small>
             </div>
             {f.gallery.length > 0 && (
               <div className="et-pe-gallery">
@@ -323,14 +400,36 @@ export function ProductEditor({
             )}
             <div className="et-form-grid">
               <div className="et-field">
-                <label htmlFor="pe-price">Price (₦)</label>
-                <input id="pe-price" className="et-input" inputMode="decimal" value={f.priceNaira} onChange={(e) => set({ priceNaira: e.target.value })} placeholder="0 for free" />
+                <label htmlFor="pe-price">{f.payWhatYouWant ? "Minimum price (₦)" : "Price (₦)"}</label>
+                <input id="pe-price" className="et-input" inputMode="decimal" value={f.priceNaira} onChange={(e) => set({ priceNaira: e.target.value })} placeholder={f.payWhatYouWant ? "At least 100" : "0 for free"} />
+                {f.kind === "bundle" && bundleValue > 0 && (
+                  <small>
+                    {nairaToMinor(f.priceNaira || "0") > 0 && nairaToMinor(f.priceNaira) < bundleValue
+                      ? `Buyers save ${formatPrice(bundleValue - nairaToMinor(f.priceNaira))} (${Math.round((1 - nairaToMinor(f.priceNaira) / bundleValue) * 100)}%) compared with buying the items separately.`
+                      : `The items are worth ${formatPrice(bundleValue)} separately. Price the kit below that so buyers see a saving.`}
+                  </small>
+                )}
               </div>
               <div className="et-field">
                 <label htmlFor="pe-was">&quot;Was&quot; price (₦)</label>
                 <input id="pe-was" className="et-input" inputMode="decimal" value={f.compareAtNaira} onChange={(e) => set({ compareAtNaira: e.target.value })} placeholder="Optional" />
               </div>
             </div>
+            {f.kind !== "bundle" && (
+              <div className="et-field">
+                <label className="et-check">
+                  <input type="checkbox" checked={f.payWhatYouWant} onChange={(e) => set({ payWhatYouWant: e.target.checked, ...(e.target.checked ? { compareAtNaira: "" } : { suggestedNaira: "" }) })} />
+                  Let buyers choose the price
+                </label>
+                <small>The price above becomes the minimum. Buyers can pay that or more.</small>
+                {f.payWhatYouWant && (
+                  <>
+                    <label htmlFor="pe-suggested">Suggested price (₦)</label>
+                    <input id="pe-suggested" className="et-input" inputMode="decimal" value={f.suggestedNaira} onChange={(e) => set({ suggestedNaira: e.target.value })} placeholder="Optional, at or above the minimum" />
+                  </>
+                )}
+              </div>
+            )}
             <div className="et-field">
               <label htmlFor="pe-cat">Category</label>
               <Select id="pe-cat" className="et-select" value={f.categoryId} onChange={(e) => set({ categoryId: e.target.value })}>
@@ -354,23 +453,60 @@ export function ProductEditor({
               <input id="pe-tags" className="et-input" value={f.tags} onChange={(e) => set({ tags: e.target.value })} placeholder="pitch deck, startup, investors" />
               <small>Help people find it in search. Separate with commas.</small>
             </div>
-            {mode === "admin" && initial && (
+            {mode === "admin" && !contentEditor && initial && (
               <div className="et-field">
                 <label htmlFor="pe-slug">Link</label>
                 <input id="pe-slug" className="et-input" value={f.slug} onChange={(e) => set({ slug: e.target.value })} />
                 <small>etivio.co/products/{f.slug || "…"}</small>
               </div>
             )}
-            {mode === "admin" && (
+            {owners && !initial && (
+              <div className="et-field">
+                <label htmlFor="pe-owner">Owner</label>
+                <Select id="pe-owner" className="et-select" value={f.ownerId ?? ""} onChange={(e) => set({ ownerId: e.target.value })}>
+                  <option value="">Choose the owner…</option>
+                  {owners.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.label}
+                    </option>
+                  ))}
+                </Select>
+                <small>Whoever owns it earns from its sales as usual. Pick an Etivio account to keep it as Etivio&apos;s.</small>
+              </div>
+            )}
+            {mode === "admin" && !contentEditor && (
               <label className="et-check">
                 <input type="checkbox" checked={f.featured} onChange={(e) => set({ featured: e.target.checked })} /> Feature on the marketplace
               </label>
             )}
           </section>
 
+          <section className="et-card et-card-pad et-form">
+            <span className="et-pe-label">Selling rules</span>
+            {f.kind !== "bundle" && (
+              <div className="et-field">
+                <label htmlFor="pe-release">Pre-order until (optional)</label>
+                <input id="pe-release" className="et-input" type="date" value={f.releaseDate} min={tomorrow} max={latest} onChange={(e) => set({ releaseDate: e.target.value })} />
+                <small>
+                  {f.releaseDate
+                    ? "People can buy now and download from this day. You can list it before your files are ready, but the money from these sales is held until the day arrives and the files are added."
+                    : "Leave empty to sell it as soon as it is published."}
+                </small>
+              </div>
+            )}
+            {f.kind !== "bundle" && (
+              <div className="et-field">
+                <label htmlFor="pe-limit">Downloads allowed per file (optional)</label>
+                <input id="pe-limit" className="et-input" inputMode="numeric" value={f.downloadLimit} onChange={(e) => set({ downloadLimit: e.target.value.replace(/\D/g, "").slice(0, 2) })} placeholder="No limit" />
+                <small>{f.downloadLimit ? "Each buyer can download each file this many times, 1 to 50." : "Buyers can download as often as they like."}</small>
+              </div>
+            )}
+            {f.kind === "bundle" && <small className="et-muted">Bundles open as soon as they are published, and follow the rules of the items inside.</small>}
+          </section>
+
           <section className="et-card et-card-pad et-pe-actions">
             {status && <p className="et-muted">Status: <b className="et-cap">{status}</b></p>}
-            {mode === "admin" ? (
+            {mode === "admin" && !contentEditor ? (
               <>
                 <button type="button" className="et-btn et-btn-success" disabled={busy} onClick={() => save("publish")}>
                   {busy ? "Saving…" : live ? "Save changes" : "Publish"}
@@ -384,12 +520,13 @@ export function ProductEditor({
             ) : (
               <>
                 <button type="button" className="et-btn et-btn-primary" disabled={busy} onClick={() => save("submit")}>
-                  {busy ? "Saving…" : live ? "Submit changes for review" : "Submit for review"}
+                  {busy ? "Saving…" : contentEditor ? "Save" : live ? "Submit changes for review" : "Submit for review"}
                 </button>
                 <button type="button" className="et-btn et-btn-ghost" disabled={busy} onClick={() => save("draft")}>
                   Save as draft
                 </button>
                 {live && <small className="et-muted">Editing a live product sends it back for a quick review.</small>}
+                {contentEditor && <small className="et-muted">Owned by a tutor: kept as a draft for them to publish. Owned by Etivio: sent to the admin for approval.</small>}
               </>
             )}
           </section>

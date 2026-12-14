@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { CartButton } from "@/components/market/CartButton";
 import {
   ArrowRight,
   BadgeCheck,
@@ -48,7 +49,7 @@ const MENUS: Mega[] = [
         items: [
           { href: "/tutors", icon: GraduationCap, title: "Tutors", body: "Meet the people who teach on Etivio and see what they offer." },
           { href: "/certificate", icon: BadgeCheck, title: "Certificates", body: "Every certificate has an ID anyone can check in seconds." },
-          { href: "/teach-on-etivio", icon: Wallet, title: "Teach and earn", body: "Sell courses, templates and e-books, and get paid out to your bank." },
+          { href: "/become-a-creator", icon: Wallet, title: "Teach and earn", body: "Sell courses, templates and e-books, and get paid out to your bank." },
         ],
       },
     ],
@@ -88,7 +89,7 @@ const MENUS: Mega[] = [
       body: "Build a course with our tools, set your price and reach learners across Africa.",
       title: "Know something worth teaching? Get paid for it.",
       tone: "is-amber",
-      href: "/teach-on-etivio",
+      href: "/become-a-creator",
       cta: "Start teaching",
     },
   },
@@ -113,7 +114,7 @@ const ICON_COLORS: Record<string, string> = {
 
 const LINKS = [
   { href: "/explore", label: "Courses" },
-  { href: "/teach-on-etivio", label: "Teach" },
+  { href: "/start-creating", label: "Create" },
 ];
 
 // Sticky header for Home 2 with mega menus. Menus open on hover or click; on phones everything folds into a sheet.
@@ -179,6 +180,7 @@ export function Home2Nav() {
           ))}
         </nav>
         <div className="et-h2-nav-cta">
+          <CartButton />
           <Link href="/login" className="et-h2-btn is-ghost">
             Log in
           </Link>

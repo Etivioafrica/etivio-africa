@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { Banknote, Clock, HandCoins, Wallet } from "lucide-react";
+import { Banknote, Clock, HandCoins, Link2, Wallet } from "lucide-react";
 import { PageHead, Stat, Status } from "@/components/dash/ui";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -11,6 +11,8 @@ import { compactMoney, formatDate, formatMoney } from "@/lib/format";
 import { MIN_WITHDRAWAL_MINOR } from "@/lib/payouts";
 import { WithdrawForm } from "./WithdrawForm";
 import { featureOn } from "@/lib/data/features";
+import { awardSellerBadges, getSellerProgress } from "@/lib/data/seller-badges";
+import { SellerBadges } from "./SellerBadges";
 
 export const metadata = { title: "Earnings" };
 
@@ -18,21 +20,27 @@ export default async function Earnings() {
   const user = await getCurrentUser();
   if (!canEarn(user.roles)) redirect("/teach");
   const supabase = await createClient();
+  // Catches up on any badge earned before badges existed (does nothing when there's nothing new).
+  await awardSellerBadges(user.id);
+  const progress = await getSellerProgress(user.id);
   // Sales of their own courses and products. Product tables aren't readable by tutors directly, so this goes through
   // the server, filtered to this tutor.
   const db = createAdminClient();
-  const [{ data: sales }, { data: payouts }, { data: settings }, { data: available }, { data: account }] = await Promise.all([
+  const [{ data: sales }, { data: payouts }, { data: settings }, { data: available }, { data: account }, { data: held }, { data: nextAt }] = await Promise.all([
     createAdminClient()
       .from("payments")
-      .select("id, amount_minor, instructor_share_minor, currency, status, paid_at, created_at, coach_booking_id, course:courses(title), product:products(title, kind)")
+      .select("id, amount_minor, instructor_share_minor, currency, status, paid_at, created_at, coach_booking_id, sale_source, course:courses(title), product:products(title, kind)")
       .eq("instructor_id", user.id)
       .order("created_at", { ascending: false })
       .limit(100),
     supabase.from("payouts").select("id, amount_minor, status, reference, paid_at, created_at").eq("instructor_id", user.id).order("created_at", { ascending: false }),
-    supabase.from("platform_settings").select("commission_percent").single(),
+    supabase.from("platform_settings").select("commission_percent, author_link_commission_percent, book_commission_percent, book_link_commission_percent").single(),
     db.rpc("payout_available", { p_user: user.id }),
     db.from("payout_accounts").select("bank_name, account_number, verified_at").eq("user_id", user.id).maybeSingle(),
+    db.rpc("payout_held", { p_user: user.id }),
+    db.rpc("next_withdrawal_at", { p_user: user.id }),
   ]);
+  const heldMinor = Math.max(0, Number(held ?? 0));
   const availableMinor = Math.max(0, Number(available ?? 0));
   const canWithdraw = await featureOn("withdrawals");
 
@@ -40,21 +48,28 @@ export default async function Earnings() {
   const earned = ok.reduce((n, s) => n + s.instructor_share_minor, 0);
   const paid = (payouts ?? []).filter((p) => p.status === "paid").reduce((n, p) => n + p.amount_minor, 0);
   const scheduled = (payouts ?? []).filter((p) => p.status === "pending").reduce((n, p) => n + p.amount_minor, 0);
-  const share = 100 - Number(settings?.commission_percent ?? 20);
+  const share = 100 - Number(settings?.commission_percent ?? 50);
+  const linkShare = 100 - Number(settings?.author_link_commission_percent ?? 20);
+  const bookShare = 100 - Number(settings?.book_commission_percent ?? 20);
+  const bookLinkShare = 100 - Number(settings?.book_link_commission_percent ?? 10);
+  const viaLink = ok.filter((s) => s.sale_source === "author_link");
 
   return (
     <div className="et-page">
-      <PageHead title="Earnings" sub={`You keep ${share}% of every sale. Etivio pays out what you're owed.`} />
+      <PageHead title="Earnings" sub={`You keep ${linkShare}% of sales through your own share link and ${share}% of sales Etivio brings in. Copy your link from any course in Courses. For books you keep ${bookShare}%, or ${bookLinkShare}% through your own link.`} />
       <div className="et-stats">
         <Stat label="Available to withdraw" value={compactMoney(availableMinor)} icon={HandCoins} hint="Group buys still filling and sessions not yet held aren't counted yet" />
+        <Stat label="Held" value={compactMoney(heldMinor)} icon={Clock} hint="Product sales are held 7 days (and pre-orders until they are delivered), then move to available" />
         <Stat label="Total earned" value={compactMoney(earned)} icon={Wallet} />
         <Stat label="Waiting to be paid" value={compactMoney(scheduled)} icon={Clock} />
         <Stat label="Paid to you" value={compactMoney(paid)} icon={Banknote} />
+        <Stat label="Sales from your link" value={String(viaLink.length)} icon={Link2} hint={`Earned ${compactMoney(viaLink.reduce((n, s) => n + s.instructor_share_minor, 0))} at ${linkShare}%`} />
       </div>
+      <SellerBadges progress={progress} defaultName={user.name} />
       {canWithdraw && (
       <section className="et-card et-card-pad et-wd-card">
         {account?.verified_at ? (
-          <WithdrawForm availableMinor={availableMinor} minMinor={MIN_WITHDRAWAL_MINOR} bank={`${account.bank_name} (••••${account.account_number.slice(-4)})`} />
+          <WithdrawForm availableMinor={availableMinor} minMinor={MIN_WITHDRAWAL_MINOR} bank={`${account.bank_name} (••••${account.account_number.slice(-4)})`} nextAt={nextAt ? String(nextAt) : null} />
         ) : (
           <div className="et-wd-setup">
             <b>Add your bank account to withdraw</b>
@@ -82,6 +97,7 @@ export default async function Earnings() {
                       <small>
                         {s.product ? `${ITEM_TYPES[s.product.kind].label} · ` : s.coach_booking_id ? "1-on-1 · " : "Course · "}
                         {formatDate(s.paid_at ?? s.created_at)} · sold for {formatMoney(s.amount_minor, s.currency)}
+                        {s.sale_source === "author_link" ? ` · Your link, ${linkShare}%` : s.sale_source === "etivio" ? ` · Etivio, ${share}%` : ""}
                       </small>
                     </td>
                     <td className="et-td-right et-money">{formatMoney(s.instructor_share_minor, s.currency)}</td>

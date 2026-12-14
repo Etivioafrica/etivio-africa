@@ -1,4 +1,5 @@
 "use server";
+import { isCountry } from "@/lib/countries";
 import { PROFILE_LIMITS } from "@/lib/profile-limits";
 import { BILLING_NAME_MAX } from "@/lib/field-limits";
 import { redirect } from "next/navigation";
@@ -65,6 +66,9 @@ export async function updateProfile(_prev: FormState, fd: FormData): Promise<For
     if (over > 0) return { error: `${label} is ${over} character${over === 1 ? "" : "s"} over the ${max}-character limit. Please shorten it.` };
   }
 
+  const country = text(fd, "country", 60);
+  if (country && !isCountry(country)) return { error: "Pick a country from the list." };
+
   const website = cleanUrl(text(fd, "website_url"));
   if (website === null) return { error: "That website link doesn't look right." };
   const linkedin = cleanUrl(text(fd, "linkedin_url"), "linkedin.com");
@@ -90,6 +94,7 @@ export async function updateProfile(_prev: FormState, fd: FormData): Promise<For
       full_name: text(fd, "full_name", L.name) || null,
       headline: text(fd, "headline", L.headline) || null,
       location: text(fd, "location", L.location) || null,
+      country: country || null,
       bio: text(fd, "bio", L.bio) || null,
       website_url: website || null,
       linkedin_url: linkedin || null,
@@ -285,6 +290,17 @@ export async function saveBillingDetails(_prev: FormState, fd: FormData): Promis
   if (error) return { error: "Could not save your billing details." };
   refresh();
   return { ok: "Billing details saved." };
+}
+
+// Live lookup for the payout form: the account holder's name as the bank has it, so people don't type it.
+export async function lookupAccountName(accountNumber: string, bankCode: string): Promise<{ name?: string; error?: string; unavailable?: boolean }> {
+  const user = await getCurrentUser();
+  if (!canEarn(user.roles)) return { error: "Only tutors and coaches can add a payout account." };
+  const number = String(accountNumber).replace(/\D/g, "");
+  if (number.length !== 10 || !bankName(String(bankCode))) return { error: "Pick your bank and enter the 10-digit account number." };
+  if (!process.env.PAYSTACK_SECRET_KEY) return { unavailable: true };
+  const name = await resolveAccount(number, String(bankCode));
+  return name ? { name } : { error: "We couldn't find that account. Check the number and bank." };
 }
 
 // Confirms the account holder's name with Paystack when a secret key is configured.

@@ -43,18 +43,20 @@ export async function getExploreItems(): Promise<ExploreItem[]> {
   const courseIds = (courses ?? []).map((c) => c.id);
   const productIds = (products ?? []).map((p) => p.id);
   const [{ data: lessons }, { data: ratings }] = await Promise.all([
-    courseIds.length ? db.from("lessons").select("course_id").in("course_id", courseIds) : Promise.resolve({ data: [] }),
+    courseIds.length ? db.from("lessons").select("course_id, duration_seconds").in("course_id", courseIds) : Promise.resolve({ data: [] }),
     productIds.length ? db.rpc("product_ratings", { p_product_ids: productIds }) : Promise.resolve({ data: [] }),
   ]);
   const productRating = new Map((ratings ?? []).map((r) => [r.product_id, r]));
 
   const catName = new Map((cats ?? []).map((c) => [c.id, c.name]));
-  const tally = (rows: { [k: string]: string }[] | null, key: string) => {
+  const tally = (rows: Record<string, unknown>[] | null, key: string) => {
     const m = new Map<string, number>();
-    for (const r of rows ?? []) m.set(r[key], (m.get(r[key]) ?? 0) + 1);
+    for (const r of rows ?? []) m.set(String(r[key]), (m.get(String(r[key])) ?? 0) + 1);
     return m;
   };
   const lessonCount = tally(lessons, "course_id");
+  const courseSeconds = new Map<string, number>();
+  for (const l of lessons ?? []) courseSeconds.set(l.course_id, (courseSeconds.get(l.course_id) ?? 0) + (l.duration_seconds ?? 0));
   const owners = tally(access, "product_id");
   const fileCount = tally(files, "product_id");
   const bundleCount = tally(items, "bundle_id");
@@ -82,6 +84,7 @@ export async function getExploreItems(): Promise<ExploreItem[]> {
         reviews: m?.reviews ?? 0,
         popularity: m?.students ?? 0,
         count: lessonCount.get(c.id) ?? 0,
+        seconds: courseSeconds.get(c.id) ?? 0,
         formats: [],
         tags: c.skills ?? [],
         featured: c.featured,
@@ -108,6 +111,7 @@ export async function getExploreItems(): Promise<ExploreItem[]> {
         reviews: productRating.get(p.id)?.reviews ?? 0,
         popularity: owners.get(p.id) ?? 0,
         count: p.kind === "bundle" ? (bundleCount.get(p.id) ?? 0) : (fileCount.get(p.id) ?? 0),
+        seconds: 0,
         formats: p.formats,
         tags: p.tags,
         featured: p.featured,
@@ -127,7 +131,7 @@ export async function getPublicProduct(slug: string) {
   const { data: p } = await db
     .from("products")
     .select(
-      "id, kind, slug, title, summary, description, cover_url, gallery, price_minor, compare_at_minor, currency, category_id, tags, formats, featured, status, published_at, updated_at, creator_id, creator:profiles!products_creator_id_fkey(full_name, avatar_url, headline, bio, username, profile_public)",
+      "id, kind, product_type, details, release_at, download_limit, pay_what_you_want, suggested_minor, slug, title, summary, description, cover_url, gallery, price_minor, compare_at_minor, currency, category_id, tags, formats, featured, status, published_at, updated_at, creator_id, creator:profiles!products_creator_id_fkey(full_name, avatar_url, headline, bio, username, profile_public)",
     )
     .eq("slug", slug)
     .maybeSingle();
@@ -163,6 +167,12 @@ export async function getPublicProduct(slug: string) {
     product: {
       id: p.id,
       kind: p.kind,
+      productType: p.product_type,
+      details: p.details,
+      releaseAt: p.release_at,
+      downloadLimit: p.download_limit,
+      payWhatYouWant: p.pay_what_you_want,
+      suggestedMinor: p.suggested_minor,
       slug: p.slug,
       title: p.title,
       summary: p.summary,
@@ -218,12 +228,18 @@ export async function getLibrary(userId: string) {
   const db = createAdminClient();
   const { data } = await db
     .from("product_access")
-    .select("granted_at, product:products(id, kind, slug, title, summary, cover_url, formats, status, creator:profiles!products_creator_id_fkey(full_name))")
+    .select("granted_at, product:products(id, kind, slug, title, summary, cover_url, formats, status, release_at, download_limit, creator:profiles!products_creator_id_fkey(full_name))")
     .eq("user_id", userId)
     .order("granted_at", { ascending: false });
   const owned = (data ?? []).filter((r) => r.product);
   const ids = owned.map((r) => r.product!.id);
   const { data: files } = ids.length ? await db.from("product_files").select("id, product_id, file_name, file_size").in("product_id", ids).order("position") : { data: [] };
+  // How many times this person has downloaded each file, for products that limit downloads.
+  const limited = new Set(owned.filter((r) => r.product!.download_limit).map((r) => r.product!.id));
+  const fileIds = (files ?? []).filter((f) => limited.has(f.product_id)).map((f) => f.id);
+  const { data: logged } = fileIds.length ? await db.from("product_downloads").select("file_id").eq("user_id", userId).in("file_id", fileIds) : { data: [] };
+  const used = new Map<string, number>();
+  for (const d of logged ?? []) if (d.file_id) used.set(d.file_id, (used.get(d.file_id) ?? 0) + 1);
   return owned.map((r) => {
     const p = r.product!;
     return {
@@ -238,7 +254,9 @@ export async function getLibrary(userId: string) {
       // Still downloadable after it's unpublished: they own it.
       live: p.status === "published",
       grantedAt: r.granted_at,
-      files: (files ?? []).filter((f) => f.product_id === p.id).map((f) => ({ id: f.id, name: f.file_name, size: f.file_size })),
+      releaseAt: p.release_at,
+      downloadLimit: p.download_limit,
+      files: (files ?? []).filter((f) => f.product_id === p.id).map((f) => ({ id: f.id, name: f.file_name, size: f.file_size, used: used.get(f.id) ?? 0 })),
     };
   });
 }

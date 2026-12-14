@@ -47,8 +47,8 @@ export async function requireAdmin(area: AdminArea | AdminArea[] = "dashboard") 
   const admin = await getAdminUser();
   if (!admin) redirect("/admin/login");
   if (![area].flat().some((a) => canAccess(admin.roles, a))) {
-    // Reviewers have no dashboard; send them to their queue instead of back to a page they can't open.
-    redirect(canAccess(admin.roles, "dashboard") ? "/admin?denied=1" : "/admin/review");
+    // Reviewers and content editors have no dashboard; send them to their own area instead of back to a page they can't open.
+    redirect(canAccess(admin.roles, "dashboard") ? "/admin?denied=1" : canAccess(admin.roles, "content") ? "/admin/courses" : "/admin/review");
   }
   return { admin, db: createAdminClient() };
 }

@@ -3,15 +3,34 @@ import { refresh } from "next/cache";
 import { after } from "next/server";
 import { emailProductDecision, emailProductReviewReply } from "@/lib/email/notify";
 import { audit, requireAdmin } from "@/lib/admin";
+import { canAccess } from "@/lib/roles";
+import { getInstructorOptions } from "../courses/instructors";
+import { handsToTutor } from "@/lib/data/content-owner";
 import { saveProduct, type ProductInput } from "@/lib/data/products-admin";
 import { deleteObject, keyFromUrl } from "@/lib/r2";
+import { cancelPreorder, markRefundsSent } from "@/lib/data/preorder-refunds";
+import { emailPreorderCancelled } from "@/lib/email/notify";
 
 type Result = { ok?: string; error?: string; id?: string; slug?: string };
 
 export async function adminSaveProduct(input: ProductInput): Promise<Result> {
-  const { admin } = await requireAdmin("marketplace");
-  const res = await saveProduct({ id: admin.id, isAdmin: true }, input);
-  if (res.id) await audit(admin.id, input.id ? "product.update" : "product.create", { type: "product", id: res.id }, { title: input.title, intent: input.intent });
+  const { admin, db } = await requireAdmin(["marketplace", "content"]);
+  // Content editors add and edit on the admin's behalf: what they save waits for approval, and a new product needs an owner.
+  const contentEditor = !canAccess(admin.roles, "marketplace");
+  let clean: ProductInput = input;
+  if (input.id) clean = { ...clean, ownerId: undefined };
+  else {
+    if (input.ownerId && !(await getInstructorOptions(db)).some((o) => o.id === input.ownerId)) return { error: "Pick the owner from the list." };
+    if (contentEditor && !input.ownerId) return { error: "Choose who owns this product." };
+  }
+  if (contentEditor && clean.intent === "publish") clean = { ...clean, intent: "submit" };
+  // A tutor's product is handed over as a draft: the tutor publishes it themselves. Etivio-owned ones go to the admin for approval.
+  if (contentEditor) {
+    const owner = input.id ? (await db.from("products").select("creator_id").eq("id", input.id).maybeSingle()).data?.creator_id : input.ownerId;
+    if (await handsToTutor(db, owner)) clean = { ...clean, intent: "draft" };
+  }
+  const res = await saveProduct({ id: admin.id, isAdmin: true, contentEditor }, clean);
+  if (res.id) await audit(admin.id, input.id ? "product.update" : "product.create", { type: "product", id: res.id }, { title: input.title, intent: clean.intent, ...(contentEditor ? { by: "content_editor", owner: input.ownerId ?? null } : {}) });
   refresh();
   return res;
 }
@@ -110,4 +129,27 @@ export async function deleteProductReview(id: string): Promise<Result> {
   await audit(admin.id, "review.delete", { type: "product_review", id });
   refresh();
   return { ok: "Deleted." };
+}
+
+// Cancels a pre-order that can't be delivered: no new sales, every buyer refunded and told.
+export async function cancelPreorderAction(id: string, reason: string): Promise<Result> {
+  const { admin } = await requireAdmin("marketplace");
+  const res = await cancelPreorder(admin.id, id, reason);
+  if (res.error) return { error: res.error };
+  await audit(admin.id, "product.preorder_cancel", { type: "product", id }, { reason: reason.trim().slice(0, 300), refunded: res.refunded ?? 0 });
+  const buyers = res.buyers ?? [];
+  after(async () => {
+    for (const userId of buyers) await emailPreorderCancelled(userId, id, reason.trim().slice(0, 300)).catch(() => {});
+  });
+  refresh();
+  return { ok: res.refunded ? `Cancelled. ${res.refunded} ${res.refunded === 1 ? "buyer was" : "buyers were"} refunded and told. Refund the card parts in Paystack from the list below.` : "Cancelled. Nobody had bought it yet." };
+}
+
+// The card refunds in Paystack are done: tick the list off.
+export async function markPreorderRefundsSent(id: string): Promise<Result> {
+  const { admin } = await requireAdmin("marketplace");
+  const n = await markRefundsSent(id);
+  await audit(admin.id, "product.preorder_refunds_sent", { type: "product", id }, { count: n });
+  refresh();
+  return { ok: n ? `Marked ${n} ${n === 1 ? "refund" : "refunds"} as sent.` : "Nothing was waiting." };
 }

@@ -4,7 +4,7 @@ import { useFormStatus } from "react-dom";
 import Link from "next/link";
 import { BookOpen, Lock, Mail, ShieldCheck, ShoppingCart, Tag, X } from "lucide-react";
 import { placeOrder, previewCoupon, type CouponPreview, type PlaceOrderState } from "@/app/checkout/actions";
-import { cartKey } from "@/lib/cart";
+import { cartKey, cartRefs } from "@/lib/cart";
 import { formatPrice } from "@/lib/format";
 import { Select } from "@/components/dash/Select";
 import { PaymentNotice } from "@/components/market/PaymentNotice";
@@ -27,8 +27,8 @@ export function CheckoutForm({ prefill, walletMinor = 0, initialCoupon = "" }: {
   }, null);
   const [couponError, setCouponError] = useState("");
   const [applying, startApply] = useTransition();
-  const refs = cart.items.map((i) => ({ type: i.type, id: i.id }));
-  const signature = refs.map((r) => `${r.type}:${r.id}`).join(",");
+  const refs = cartRefs(cart.items);
+  const signature = JSON.stringify(refs);
 
   function applyCoupon(code: string) {
     if (!code.trim()) return;

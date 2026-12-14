@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { siteUrl } from "@/lib/email/site";
 
-const STATIC = ["", "/explore", "/about", "/tutors", "/blog", "/help", "/contact", "/teach-on-etivio", "/certificate", "/privacy", "/terms", "/refund-policy"];
+const STATIC = ["", "/explore", "/about", "/tutors", "/blog", "/help", "/contact", "/become-a-creator", "/certificate", "/privacy", "/terms", "/refund-policy"];
 
 // Every public page: the fixed ones plus live courses, products, blog posts and public profiles.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

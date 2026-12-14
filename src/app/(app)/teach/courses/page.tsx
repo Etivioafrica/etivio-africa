@@ -7,13 +7,16 @@ import { getCurrentUser } from "@/lib/auth";
 import { canTeach } from "@/lib/roles";
 import { getMyTeachingCourses } from "@/lib/data/teach";
 import { formatDate, formatPrice } from "@/lib/format";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { CopyLink } from "@/components/dash/CopyLink";
 
 export const metadata = { title: "Courses" };
 
 export default async function TeachCourses() {
   const user = await getCurrentUser();
   if (!canTeach(user.roles)) redirect("/teach");
-  const courses = await getMyTeachingCourses();
+  const [courses, { data: me }] = await Promise.all([getMyTeachingCourses(), createAdminClient().from("profiles").select("referral_code").eq("id", user.id).maybeSingle()]);
+  const code = me?.referral_code;
 
   return (
     <div className="et-page">
@@ -23,6 +26,11 @@ export default async function TeachCourses() {
           New course
         </Link>
       </PageHead>
+      {code && courses.some((c) => c.status === "published") && (
+        <p className="et-muted" style={{ margin: "0 0 12px" }}>
+          Share your own link for a course and you keep the bigger share of every sale it brings in (within 30 days of the click). Sales Etivio brings in are split at the standard rate.
+        </p>
+      )}
       <section className="et-card">
         {courses.length ? (
           <div className="et-table-wrap">
@@ -59,6 +67,7 @@ export default async function TeachCourses() {
                     <td className="et-hide-sm">{formatDate(c.updated_at)}</td>
                     <td>
                       <div className="et-row-actions">
+                        {code && c.status === "published" && <CopyLink path={`/courses/${c.slug}?by=${code}`} label="My link" />}
                         <Link href={`/teach/courses/${c.id}`} aria-label="Edit course" data-tip="Edit">
                           <Pencil size={15} />
                         </Link>

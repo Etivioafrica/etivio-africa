@@ -6,6 +6,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { LEARNER_CANCEL_HOURS, myCoachProfile, sessionsFor } from "@/lib/data/coaching";
 import { formatMoney } from "@/lib/format";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { OnboardingBanner } from "@/components/onboarding/OnboardingBanner";
 
 export const metadata = { title: "Coaching" };
 
@@ -28,6 +29,8 @@ export default async function CoachingPage() {
           </Link>
         )}
       </PageHead>
+
+      <OnboardingBanner userId={user.id} role="coach" />
 
       {!profile ? (
         <section className="et-card et-card-pad et-cb-setup">

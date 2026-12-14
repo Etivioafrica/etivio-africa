@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/proxy";
 import { REF_COOKIE, cleanRefCode, refCookieOptions } from "@/lib/referral";
+import { BY_COOKIE, addAuthorLink, byCookieOptions } from "@/lib/author-link";
 
 export async function proxy(request: NextRequest) {
   // One address for Google: www.etivio.co redirects permanently to etivio.co.
@@ -16,6 +17,9 @@ export async function proxy(request: NextRequest) {
   // Any page shared with ?ref=<code> counts as an invite, like etivio.co/r/<code>.
   const ref = cleanRefCode(request.nextUrl.searchParams.get("ref"));
   if (ref) response.cookies.set(REF_COOKIE, ref, refCookieOptions);
+  // An author's own share link (?by=<code>): their sales from it within 30 days earn them the author rate.
+  const by = cleanRefCode(request.nextUrl.searchParams.get("by"));
+  if (by) response.cookies.set(BY_COOKIE, addAuthorLink(request.cookies.get(BY_COOKIE)?.value, by), byCookieOptions);
   return response;
 }
 

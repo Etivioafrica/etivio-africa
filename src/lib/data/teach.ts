@@ -16,6 +16,7 @@ export async function getMyTeachingCourses(): Promise<TeachCourse[]> {
     .from("courses")
     .select("*")
     .eq("instructor_id", user.id)
+    .is("deleted_at", null)
     .order("updated_at", { ascending: false });
 
   const list = courses ?? [];

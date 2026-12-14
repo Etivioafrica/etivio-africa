@@ -91,6 +91,8 @@ export async function sendBatch(mails: Mail[]) {
   if (!mails.length) return;
   if (!emailConfigured()) return log(mails.map((m) => ({ m, status: "skipped" as const, error: "RESEND_API_KEY is not set" })));
   for (let i = 0; i < mails.length; i += 100) {
+    // Resend allows a few requests a second; a short pause keeps big sends (announcements, group emails) under it.
+    if (i) await new Promise((r) => setTimeout(r, 600));
     const chunk = mails.slice(i, i + 100);
     try {
       const { ok, json } = await post("/emails/batch", chunk.map(payload));

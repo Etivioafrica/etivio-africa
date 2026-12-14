@@ -53,11 +53,16 @@ export async function recordPayment(_prev: FormState, fd: FormData): Promise<For
 export async function refundPayment(fd: FormData) {
   const { admin, db } = await requireAdmin("financials");
   const id = str(fd, "id");
-  const { data: p } = await db.from("payments").select("user_id, course_id, status").eq("id", id).single();
+  const { data: p } = await db.from("payments").select("user_id, course_id, product_id, status").eq("id", id).single();
   if (!p || p.status !== "success") return;
   await db.from("payments").update({ status: "refunded" }).eq("id", id);
   if (fd.get("revoke") === "on" && p.user_id && p.course_id) {
     await db.from("enrollments").delete().eq("user_id", p.user_id).eq("course_id", p.course_id);
+  }
+  // A refunded product is taken back too, so the buyer can't keep the files. The seller's earning drops out of
+  // their balance because only successful payments count.
+  if (fd.get("revoke") === "on" && p.user_id && p.product_id) {
+    await db.from("product_access").delete().eq("user_id", p.user_id).eq("product_id", p.product_id);
   }
   await audit(admin.id, "payment.refund", { type: "payment", id });
   refresh();

@@ -824,6 +824,180 @@ export type Database = {
           },
         ]
       }
+      campus_team_links: {
+        Row: {
+          added_by: string | null
+          created_at: string
+          id: string
+          team_id: string
+          title: string
+          url: string
+        }
+        Insert: {
+          added_by?: string | null
+          created_at?: string
+          id?: string
+          team_id: string
+          title: string
+          url: string
+        }
+        Update: {
+          added_by?: string | null
+          created_at?: string
+          id?: string
+          team_id?: string
+          title?: string
+          url?: string
+        }
+        Relationships: []
+      }
+      campus_team_members: {
+        Row: {
+          created_at: string
+          joined_at: string | null
+          message: string
+          role: string
+          status: string
+          team_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          joined_at?: string | null
+          message?: string
+          role?: string
+          status?: string
+          team_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          joined_at?: string | null
+          message?: string
+          role?: string
+          status?: string
+          team_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      campus_team_posts: {
+        Row: {
+          author_id: string
+          body: string
+          created_at: string
+          hidden: boolean
+          id: string
+          team_id: string
+        }
+        Insert: {
+          author_id: string
+          body: string
+          created_at?: string
+          hidden?: boolean
+          id?: string
+          team_id: string
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          created_at?: string
+          hidden?: boolean
+          id?: string
+          team_id?: string
+        }
+        Relationships: []
+      }
+      campus_team_tasks: {
+        Row: {
+          assignee_id: string | null
+          created_at: string
+          created_by: string | null
+          done: boolean
+          done_at: string | null
+          done_by: string | null
+          id: string
+          team_id: string
+          title: string
+        }
+        Insert: {
+          assignee_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          done?: boolean
+          done_at?: string | null
+          done_by?: string | null
+          id?: string
+          team_id: string
+          title: string
+        }
+        Update: {
+          assignee_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          done?: boolean
+          done_at?: string | null
+          done_by?: string | null
+          id?: string
+          team_id?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      campus_teams: {
+        Row: {
+          course_id: string | null
+          created_at: string
+          done_at: string | null
+          goal: string
+          hidden: boolean
+          id: string
+          kind: string
+          looking_for: string
+          max_members: number
+          owner_id: string
+          project_id: string | null
+          skills: string[]
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          course_id?: string | null
+          created_at?: string
+          done_at?: string | null
+          goal?: string
+          hidden?: boolean
+          id?: string
+          kind?: string
+          looking_for?: string
+          max_members?: number
+          owner_id: string
+          project_id?: string | null
+          skills?: string[]
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          course_id?: string | null
+          created_at?: string
+          done_at?: string | null
+          goal?: string
+          hidden?: boolean
+          id?: string
+          kind?: string
+          looking_for?: string
+          max_members?: number
+          owner_id?: string
+          project_id?: string | null
+          skills?: string[]
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       campus_posts: {
         Row: {
           author_id: string
@@ -1612,6 +1786,45 @@ export type Database = {
           },
         ]
       }
+      course_invites: {
+        Row: {
+          claimed_at: string | null
+          claimed_by: string | null
+          course_id: string
+          created_at: string
+          email: string
+          emailed_at: string | null
+          emails_sent: number
+          id: string
+          invited_by: string | null
+          name: string | null
+        }
+        Insert: {
+          claimed_at?: string | null
+          claimed_by?: string | null
+          course_id: string
+          created_at?: string
+          email: string
+          emailed_at?: string | null
+          emails_sent?: number
+          id?: string
+          invited_by?: string | null
+          name?: string | null
+        }
+        Update: {
+          claimed_at?: string | null
+          claimed_by?: string | null
+          course_id?: string
+          created_at?: string
+          email?: string
+          emailed_at?: string | null
+          emails_sent?: number
+          id?: string
+          invited_by?: string | null
+          name?: string | null
+        }
+        Relationships: []
+      }
       coupons: {
         Row: {
           active: boolean
@@ -1628,6 +1841,7 @@ export type Database = {
           kind: string
           max_uses: number | null
           min_order_minor: number
+          owner_id: string | null
           per_person: number | null
           product_ids: string[]
           starts_at: string | null
@@ -1649,6 +1863,7 @@ export type Database = {
           kind: string
           max_uses?: number | null
           min_order_minor?: number
+          owner_id?: string | null
           per_person?: number | null
           product_ids?: string[]
           starts_at?: string | null
@@ -1670,6 +1885,7 @@ export type Database = {
           kind?: string
           max_uses?: number | null
           min_order_minor?: number
+          owner_id?: string | null
           per_person?: number | null
           product_ids?: string[]
           starts_at?: string | null
@@ -1746,6 +1962,63 @@ export type Database = {
             columns: ["course_id"]
             isOneToOne: false
             referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      course_price_requests: {
+        Row: {
+          course_id: string
+          created_at: string
+          current_minor: number
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          id: string
+          reason: string | null
+          requested_by: string
+          requested_minor: number
+          status: string
+        }
+        Insert: {
+          course_id: string
+          created_at?: string
+          current_minor: number
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          id?: string
+          reason?: string | null
+          requested_by: string
+          requested_minor: number
+          status?: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          current_minor?: number
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          id?: string
+          reason?: string | null
+          requested_by?: string
+          requested_minor?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_price_requests_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "course_price_requests_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -1846,8 +2119,86 @@ export type Database = {
           },
         ]
       }
+      creator_onboarding: {
+        Row: {
+          user_id: string
+          role: Database["public"]["Enums"]["app_role"]
+          required: boolean
+          expertise: string[]
+          years_experience: number | null
+          qualifications: string | null
+          phone: string | null
+          address: string | null
+          tin: string | null
+          profile_done_at: string | null
+          payout_done_at: string | null
+          signed_name: string | null
+          signature_key: string | null
+          agreement_version: number | null
+          agreement_text: string | null
+          signed_at: string | null
+          signed_ip: string | null
+          signed_ua: string | null
+          training_done_at: string | null
+          completed_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          user_id: string
+          role: Database["public"]["Enums"]["app_role"]
+          required?: boolean
+          expertise?: string[]
+          years_experience?: number | null
+          qualifications?: string | null
+          phone?: string | null
+          address?: string | null
+          tin?: string | null
+          profile_done_at?: string | null
+          payout_done_at?: string | null
+          signed_name?: string | null
+          signature_key?: string | null
+          agreement_version?: number | null
+          agreement_text?: string | null
+          signed_at?: string | null
+          signed_ip?: string | null
+          signed_ua?: string | null
+          training_done_at?: string | null
+          completed_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          user_id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          required?: boolean
+          expertise?: string[]
+          years_experience?: number | null
+          qualifications?: string | null
+          phone?: string | null
+          address?: string | null
+          tin?: string | null
+          profile_done_at?: string | null
+          payout_done_at?: string | null
+          signed_name?: string | null
+          signature_key?: string | null
+          agreement_version?: number | null
+          agreement_text?: string | null
+          signed_at?: string | null
+          signed_ip?: string | null
+          signed_ua?: string | null
+          training_done_at?: string | null
+          completed_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       courses: {
         Row: {
+          deleted_at: string | null
+          deleted_by: string | null
+          trashed_status: Database["public"]["Enums"]["course_status"] | null
           access_days: number | null
           category: string | null
           category_id: string | null
@@ -1876,8 +2227,12 @@ export type Database = {
           summary: string | null
           title: string
           updated_at: string
+          created_by: string | null
         }
         Insert: {
+          deleted_at?: string | null
+          deleted_by?: string | null
+          trashed_status?: Database["public"]["Enums"]["course_status"] | null
           access_days?: number | null
           category?: string | null
           category_id?: string | null
@@ -1906,8 +2261,12 @@ export type Database = {
           summary?: string | null
           title: string
           updated_at?: string
+          created_by?: string | null
         }
         Update: {
+          deleted_at?: string | null
+          deleted_by?: string | null
+          trashed_status?: Database["public"]["Enums"]["course_status"] | null
           access_days?: number | null
           category?: string | null
           category_id?: string | null
@@ -1936,6 +2295,7 @@ export type Database = {
           summary?: string | null
           title?: string
           updated_at?: string
+          created_by?: string | null
         }
         Relationships: [
           {
@@ -1943,6 +2303,13 @@ export type Database = {
             columns: ["category_id"]
             isOneToOne: false
             referencedRelation: "course_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "courses_deleted_by_fkey"
+            columns: ["deleted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
@@ -2031,6 +2398,47 @@ export type Database = {
           {
             foreignKeyName: "documents_uploaded_by_fkey"
             columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      email_broadcasts: {
+        Row: {
+          audience: string
+          audience_label: string
+          body: string
+          created_at: string
+          id: string
+          recipients: number
+          sent_by: string | null
+          subject: string
+        }
+        Insert: {
+          audience: string
+          audience_label: string
+          body: string
+          created_at?: string
+          id?: string
+          recipients?: number
+          sent_by?: string | null
+          subject: string
+        }
+        Update: {
+          audience?: string
+          audience_label?: string
+          body?: string
+          created_at?: string
+          id?: string
+          recipients?: number
+          sent_by?: string | null
+          subject?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_broadcasts_sent_by_fkey"
+            columns: ["sent_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -2727,6 +3135,7 @@ export type Database = {
           reference: string
           status: Database["public"]["Enums"]["payment_status"]
           user_id: string | null
+          sale_source: string | null
         }
         Insert: {
           amount_minor: number
@@ -2747,6 +3156,7 @@ export type Database = {
           reference: string
           status?: Database["public"]["Enums"]["payment_status"]
           user_id?: string | null
+          sale_source?: string | null
         }
         Update: {
           amount_minor?: number
@@ -2767,6 +3177,7 @@ export type Database = {
           reference?: string
           status?: Database["public"]["Enums"]["payment_status"]
           user_id?: string | null
+          sale_source?: string | null
         }
         Relationships: [
           {
@@ -2844,6 +3255,86 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "payout_accounts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      seller_badges: {
+        Row: {
+          earned_at: string
+          milestone: number
+          user_id: string
+        }
+        Insert: {
+          earned_at?: string
+          milestone: number
+          user_id: string
+        }
+        Update: {
+          earned_at?: string
+          milestone?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      seller_rewards: {
+        Row: {
+          address: string | null
+          city: string | null
+          country: string | null
+          created_at: string
+          id: string
+          milestone: number
+          note: string | null
+          phone: string | null
+          recipient_name: string | null
+          reward: string
+          shipped_at: string | null
+          ships: boolean
+          state: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          address?: string | null
+          city?: string | null
+          country?: string | null
+          created_at?: string
+          id?: string
+          milestone: number
+          note?: string | null
+          phone?: string | null
+          recipient_name?: string | null
+          reward: string
+          shipped_at?: string | null
+          ships?: boolean
+          state?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          address?: string | null
+          city?: string | null
+          country?: string | null
+          created_at?: string
+          id?: string
+          milestone?: number
+          note?: string | null
+          phone?: string | null
+          recipient_name?: string | null
+          reward?: string
+          shipped_at?: string | null
+          ships?: boolean
+          state?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seller_rewards_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -2934,8 +3425,22 @@ export type Database = {
           support_email: string | null
           support_whatsapp: string | null
           tutor_applications_open: boolean
+          auto_approve_creators: boolean
+          company_rc_number: string | null
+          company_address: string | null
+          agreement_signer_name: string | null
+          agreement_signer_title: string | null
+          tutor_agreement: string | null
+          tutor_agreement_version: number
+          coach_agreement: string | null
+          coach_agreement_version: number
+          tutor_onboarding_video: string | null
+          coach_onboarding_video: string | null
           updated_at: string
           updated_by: string | null
+          author_link_commission_percent: number
+          book_commission_percent: number
+          book_link_commission_percent: number
         }
         Insert: {
           announcement_active?: boolean
@@ -2959,8 +3464,22 @@ export type Database = {
           support_email?: string | null
           support_whatsapp?: string | null
           tutor_applications_open?: boolean
+          auto_approve_creators?: boolean
+          company_rc_number?: string | null
+          company_address?: string | null
+          agreement_signer_name?: string | null
+          agreement_signer_title?: string | null
+          tutor_agreement?: string | null
+          tutor_agreement_version?: number
+          coach_agreement?: string | null
+          coach_agreement_version?: number
+          tutor_onboarding_video?: string | null
+          coach_onboarding_video?: string | null
           updated_at?: string
           updated_by?: string | null
+          author_link_commission_percent?: number
+          book_commission_percent?: number
+          book_link_commission_percent?: number
         }
         Update: {
           announcement_active?: boolean
@@ -2984,8 +3503,22 @@ export type Database = {
           support_email?: string | null
           support_whatsapp?: string | null
           tutor_applications_open?: boolean
+          auto_approve_creators?: boolean
+          company_rc_number?: string | null
+          company_address?: string | null
+          agreement_signer_name?: string | null
+          agreement_signer_title?: string | null
+          tutor_agreement?: string | null
+          tutor_agreement_version?: number
+          coach_agreement?: string | null
+          coach_agreement_version?: number
+          tutor_onboarding_video?: string | null
+          coach_onboarding_video?: string | null
           updated_at?: string
           updated_by?: string | null
+          author_link_commission_percent?: number
+          book_commission_percent?: number
+          book_link_commission_percent?: number
         }
         Relationships: [
           {
@@ -3187,6 +3720,7 @@ export type Database = {
           compare_at_minor: number | null
           cover_url: string | null
           created_at: string
+          added_by: string | null
           creator_id: string
           currency: string
           description: string | null
@@ -3196,6 +3730,13 @@ export type Database = {
           id: string
           kind: Database["public"]["Enums"]["product_kind"]
           price_minor: number
+          product_type: string | null
+          release_at: string | null
+          pay_what_you_want: boolean
+          suggested_minor: number | null
+          release_notified_at: string | null
+          download_limit: number | null
+          details: Json
           published_at: string | null
           review_note: string | null
           slug: string
@@ -3210,6 +3751,7 @@ export type Database = {
           compare_at_minor?: number | null
           cover_url?: string | null
           created_at?: string
+          added_by?: string | null
           creator_id: string
           currency?: string
           description?: string | null
@@ -3219,6 +3761,13 @@ export type Database = {
           id?: string
           kind: Database["public"]["Enums"]["product_kind"]
           price_minor?: number
+          product_type?: string | null
+          release_at?: string | null
+          pay_what_you_want?: boolean
+          suggested_minor?: number | null
+          release_notified_at?: string | null
+          download_limit?: number | null
+          details?: Json
           published_at?: string | null
           review_note?: string | null
           slug: string
@@ -3233,6 +3782,7 @@ export type Database = {
           compare_at_minor?: number | null
           cover_url?: string | null
           created_at?: string
+          added_by?: string | null
           creator_id?: string
           currency?: string
           description?: string | null
@@ -3242,6 +3792,13 @@ export type Database = {
           id?: string
           kind?: Database["public"]["Enums"]["product_kind"]
           price_minor?: number
+          product_type?: string | null
+          release_at?: string | null
+          pay_what_you_want?: boolean
+          suggested_minor?: number | null
+          release_notified_at?: string | null
+          download_limit?: number | null
+          details?: Json
           published_at?: string | null
           review_note?: string | null
           slug?: string
@@ -3284,6 +3841,7 @@ export type Database = {
           last_seen_at: string | null
           learning_goal: string | null
           linkedin_url: string | null
+          country: string | null
           location: string | null
           muted_until: string | null
           notification_prefs: Json
@@ -3319,6 +3877,7 @@ export type Database = {
           last_seen_at?: string | null
           learning_goal?: string | null
           linkedin_url?: string | null
+          country?: string | null
           location?: string | null
           muted_until?: string | null
           notification_prefs?: Json
@@ -3354,6 +3913,7 @@ export type Database = {
           last_seen_at?: string | null
           learning_goal?: string | null
           linkedin_url?: string | null
+          country?: string | null
           location?: string | null
           muted_until?: string | null
           notification_prefs?: Json
@@ -4142,6 +4702,22 @@ export type Database = {
         Args: { p_course_id: string }
         Returns: boolean
       }
+      award_seller_badges: {
+        Args: { p_user: string; p_ladder: number[] }
+        Returns: number[]
+      }
+      seller_sales: {
+        Args: { p_user: string }
+        Returns: number
+      }
+      payout_held: {
+        Args: { p_user: string }
+        Returns: number
+      }
+      next_withdrawal_at: {
+        Args: { p_user: string }
+        Returns: string
+      }
       payout_available: {
         Args: { p_user: string }
         Returns: number
@@ -4178,6 +4754,10 @@ export type Database = {
         Args: { p_user: string; p_amount: number; p_order: string }
         Returns: boolean
       }
+      claim_course_invites: {
+        Args: { p_user_id: string; p_email: string }
+        Returns: number
+      }
       claim_referral: {
         Args: { p_user: string; p_code: string }
         Returns: boolean
@@ -4202,7 +4782,7 @@ export type Database = {
     Enums: {
       account_status: "active" | "suspended"
       announcement_status: "draft" | "scheduled" | "published" | "archived"
-      app_role: "super_admin" | "editor" | "accountant" | "tutor" | "student" | "coach" | "event_manager" | "community_owner" | "reviewer"
+      app_role: "super_admin" | "editor" | "accountant" | "tutor" | "student" | "coach" | "event_manager" | "community_owner" | "reviewer" | "content_editor"
       application_status: "pending" | "approved" | "rejected"
       course_level: "beginner" | "intermediate" | "advanced"
       course_status: "draft" | "pending" | "published" | "rejected" | "archived"
@@ -4343,7 +4923,7 @@ export const Constants = {
     Enums: {
       account_status: ["active", "suspended"],
       announcement_status: ["draft", "scheduled", "published", "archived"],
-      app_role: ["super_admin", "editor", "accountant", "tutor", "student", "coach", "event_manager", "community_owner", "reviewer"],
+      app_role: ["super_admin", "editor", "accountant", "tutor", "student", "coach", "event_manager", "community_owner", "reviewer", "content_editor"],
       application_status: ["pending", "approved", "rejected"],
       course_level: ["beginner", "intermediate", "advanced"],
       course_status: ["draft", "pending", "published", "rejected", "archived"],

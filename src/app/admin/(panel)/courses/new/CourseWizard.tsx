@@ -4,16 +4,18 @@ import { COURSE_TITLE_MAX } from "@/lib/field-limits";
 import { COURSE_STATUS_LABEL, type CourseStatus } from "@/lib/course-status";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, ArrowLeft, ArrowRight, Check, CloudUpload, ImagePlus, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { AlertCircle, ArrowLeft, ArrowRight, Check, CloudUpload, ImagePlus, ListVideo, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { aiCopy, aiCover, aiOutline } from "@/app/(app)/teach/ai-actions";
 import { CropUpload, type CropUploadHandle } from "@/components/dash/CropUpload";
 import { useToast } from "@/components/dash/useToast";
 import type { Category } from "@/components/dash/CategoryManager";
-import { createCourseFull, updateCourseFull, type Created, type LessonFile } from "../actions";
+import { createCourseFull, importYouTubePlaylist, updateCourseFull, type Created, type LessonFile } from "../actions";
 import { LessonCard, hasText, type LessonPatch, type WizLesson } from "./LessonCard";
 import { Select } from "@/components/dash/Select";
-import { confirmDialog } from "@/components/dash/dialogs";
+import { alertDialog, confirmDialog, promptDialog } from "@/components/dash/dialogs";
 import { ACCESS_PRESETS, accessLabel, accessPeriod } from "@/lib/access";
+import { NewAuthor } from "./NewAuthor";
+import { PriceRequest } from "./PriceRequest";
 
 type Level = "beginner" | "intermediate" | "advanced";
 type Mod = { key: number; id?: string; title: string; lessons: WizLesson[] };
@@ -41,16 +43,38 @@ const AUTOSAVE_MS = 1200;
 type SaveState = "saved" | "pending" | "saving" | "error";
 let uid = 0;
 const nextKey = () => ++uid;
+// The browser backup of a course being created (see draftKey).
+type NewCourseDraft = {
+  v: 1;
+  savedAt: string;
+  step: number;
+  title: string;
+  summary: string;
+  description: string;
+  skills: string;
+  instructorId: string;
+  categoryId: string;
+  level: Level;
+  coverUrl: string;
+  paid: boolean;
+  listed: boolean;
+  accessDays: number | null;
+  customAccess: boolean;
+  group: GroupBuy;
+  price: string;
+  modules: { title: string; lessons: Pick<WizLesson, "title" | "videoUrl" | "content" | "files">[] }[];
+};
 const newLesson = (): WizLesson => ({ key: nextKey(), title: "", videoUrl: "", content: "", files: [] });
 
 // Four steps: basics, curriculum outline, pricing, then review. Used to create a course and, with `edit`, to change one.
 export function CourseWizard({
-  instructors,
+  instructors: instructorOptions,
   categories,
   defaultInstructor,
   initial,
   edit,
   tutor,
+  priceLock,
   ai = true,
 }: {
   instructors: { id: string; label: string }[];
@@ -61,6 +85,8 @@ export function CourseWizard({
   // Set for tutors (/teach): they're always the instructor, and publishing means submitting for review unless
   // `canPublish` (trusted tutor, or the course was approved before).
   tutor?: { canPublish: boolean };
+  // Tutors on a course that has gone live: the price is Etivio's, so they see it read-only and can ask for a change.
+  priceLock?: { courseId: string; priceMinor: number; currency: string; pendingMinor: number | null };
   // AI course tools (Settings → Features).
   ai?: boolean;
 }) {
@@ -74,6 +100,7 @@ export function CourseWizard({
   const [summary, setSummary] = useState(initial?.summary ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
   const [skills, setSkills] = useState(initial?.skills ?? "");
+  const [instructors, setInstructors] = useState(instructorOptions);
   const [instructorId, setInstructorId] = useState(initial?.instructorId ?? (instructors.some((i) => i.id === defaultInstructor) ? defaultInstructor : (instructors[0]?.id ?? "")));
   const [categoryId, setCategoryId] = useState(initial?.categoryId ?? "");
   const [level, setLevel] = useState<Level>(initial?.level ?? "beginner");
@@ -220,6 +247,94 @@ export function CourseWizard({
     );
   }
 
+  // Import a YouTube playlist: every video becomes a lesson (title and link) in a new module, in playlist order. The
+  // lessons can then be renamed, regrouped and reordered like any other; nothing is saved until the course is.
+  const [importing, setImporting] = useState(false);
+  async function importPlaylist() {
+    const link = await promptDialog({
+      title: "Import a YouTube playlist",
+      body: "Every video becomes a lesson, in playlist order, in a new module. You can rename, regroup and reorder them afterwards. The playlist must be public or unlisted.",
+      label: "Playlist link",
+      placeholder: "https://www.youtube.com/playlist?list=…",
+      confirmLabel: "Import",
+      type: "url",
+    });
+    if (!link?.trim()) return;
+    setImporting(true);
+    const res = await importYouTubePlaylist(link).catch(() => ({ error: "Couldn't reach Etivio. Check your connection and try again.", playlist: undefined }));
+    setImporting(false);
+    if (!res.playlist) return alertDialog({ title: "Couldn't import that playlist", body: res.error ?? "Try again." });
+    const { title: listTitle, videos, skipped } = res.playlist;
+    const imported: Mod = { key: nextKey(), title: listTitle.slice(0, 140), lessons: videos.map((v) => ({ ...newLesson(), title: v.title, videoUrl: v.url })) };
+    // A brand-new course still has only the empty starter module: replace it rather than leave it above.
+    setModules((ms) => (ms.length === 1 && !ms[0].id && ms[0].lessons.every((l) => !l.id && !l.title.trim() && !l.videoUrl.trim() && !hasText(l.content) && !l.files.length) ? [imported] : [...ms, imported]));
+    show(`Added ${videos.length} ${videos.length === 1 ? "lesson" : "lessons"} from "${listTitle}".${skipped ? ` ${skipped} private, deleted or repeated ${skipped === 1 ? "video was" : "videos were"} skipped.` : ""}`);
+  }
+
+  // A new course only reaches the server when it's created on the last step, so until then it's backed up in this
+  // browser after every change and offered back after a refresh, a crash or a closed tab. Cleared once it's created.
+  const draftKey = `etivio:new-course:${base}`;
+  const hasWork = !edit && (title.trim() !== "" || summary.trim() !== "" || description.trim() !== "" || modules.some((m) => m.lessons.some((l) => l.title.trim() || l.videoUrl.trim() || l.content.trim() || l.files.length)));
+  const [foundDraft, setFoundDraft] = useState<NewCourseDraft | null>(null);
+
+  useEffect(() => {
+    if (edit) return;
+    try {
+      const raw = localStorage.getItem(draftKey);
+      const d = raw ? (JSON.parse(raw) as NewCourseDraft) : null;
+      if (d?.v === 1) queueMicrotask(() => setFoundDraft(d));
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    // Don't overwrite a backup that hasn't been restored or dismissed yet with an empty form.
+    if (edit || foundDraft || !hasWork) return;
+    const t = setTimeout(() => {
+      try {
+        const d: NewCourseDraft = { v: 1, savedAt: new Date().toISOString(), step, title, summary, description, skills, instructorId, categoryId, level, coverUrl, paid, listed, accessDays, customAccess, group, price, modules: modules.map((m) => ({ title: m.title, lessons: m.lessons.map((l) => ({ title: l.title, videoUrl: l.videoUrl, content: l.content, files: l.files })) })) };
+        localStorage.setItem(draftKey, JSON.stringify(d));
+      } catch {}
+    }, 600);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [snapshot, step, foundDraft, hasWork]);
+
+  function restoreDraft(d: NewCourseDraft) {
+    setTitle(d.title ?? "");
+    setSummary(d.summary ?? "");
+    setDescription(d.description ?? "");
+    setSkills(d.skills ?? "");
+    if (d.instructorId && instructors.some((i) => i.id === d.instructorId)) setInstructorId(d.instructorId);
+    setCategoryId(d.categoryId ?? "");
+    setLevel(d.level ?? "beginner");
+    setCoverUrl(d.coverUrl ?? "");
+    setPaid(!!d.paid);
+    setListed(d.listed ?? true);
+    setAccessDays(d.accessDays ?? null);
+    setCustomAccess(!!d.customAccess);
+    if (d.group) setGroup(d.group);
+    setPrice(d.price ?? "");
+    if (d.modules?.length) setModules(d.modules.map((m) => ({ key: nextKey(), title: m.title, lessons: (m.lessons.length ? m.lessons : [newLesson()]).map((l) => ({ ...newLesson(), ...l, key: nextKey() })) })));
+    setStep(Math.min(Math.max(d.step ?? 0, 0), STEPS.length - 1));
+    setFoundDraft(null);
+  }
+
+  function discardDraft() {
+    try {
+      localStorage.removeItem(draftKey);
+    } catch {}
+    setFoundDraft(null);
+  }
+
+  // Warn before leaving a new course that hasn't been created yet.
+  useEffect(() => {
+    if (edit || !hasWork) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [edit, hasWork]);
+
   // Existing courses save themselves shortly after each change. Publishing still happens from the Review step.
   useEffect(() => {
     if (!edit || !dirty || inFlight.current || snapshot === failedSnap) return;
@@ -299,6 +414,9 @@ export function CourseWizard({
         setError(res.error);
         return show(res);
       }
+      try {
+        localStorage.removeItem(draftKey);
+      } catch {}
       show(res.ok ?? (publish ? "Course published." : "Course created as a draft."));
       router.push(tutor ? `${base}/${res.id}` : `${base}/${res.id}?tab=curriculum`);
     });
@@ -311,6 +429,35 @@ export function CourseWizard({
         <Link href={base}>Courses</Link> <span>/</span>{" "}
         {edit ? <Link href={`${base}/${edit.courseId}`}>{initial?.title}</Link> : "New course"} <span>/</span> {edit ? "Edit" : STEPS[step]}
       </p>
+      {foundDraft && (
+        <div className="et-wiz-restore" role="alert">
+          <div>
+            <b>You have an unsaved course{foundDraft.title ? `: ${foundDraft.title}` : ""}</b>
+            <span>
+              Saved in this browser {new Date(foundDraft.savedAt).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+              {(() => {
+                const n = foundDraft.modules.reduce((k, m) => k + m.lessons.filter((l) => l.title.trim()).length, 0);
+                return n ? `, with ${n} ${n === 1 ? "lesson" : "lessons"}` : "";
+              })()}
+              . Pick up where you left off?
+            </span>
+          </div>
+          <div className="et-wiz-restore-btns">
+            <button type="button" className="et-btn et-btn-primary" onClick={() => restoreDraft(foundDraft)}>
+              Restore it
+            </button>
+            <button
+              type="button"
+              className="et-btn et-btn-ghost"
+              onClick={async () => {
+                if (await confirmDialog({ title: "Discard the unsaved course?", body: "It can't be brought back after this.", confirmLabel: "Discard", danger: true })) discardDraft();
+              }}
+            >
+              Discard
+            </button>
+          </div>
+        </div>
+      )}
       <div className="et-page-head">
         <div>
           <h1>{edit ? "Edit course" : "New course"}</h1>
@@ -365,7 +512,7 @@ export function CourseWizard({
               <div className="et-form-grid">
                 {!tutor && (
                 <div className="et-field">
-                  <label htmlFor="w-instructor">Instructor</label>
+                  <label htmlFor="w-instructor">Author</label>
                   <Select id="w-instructor" value={instructorId} onChange={(e) => setInstructorId(e.target.value)}>
                     {instructors.map((i) => (
                       <option key={i.id} value={i.id}>
@@ -373,6 +520,14 @@ export function CourseWizard({
                       </option>
                     ))}
                   </Select>
+                  <small>The course, its students, reviews and earnings belong to the author.</small>
+                  <NewAuthor
+                    onAdded={(a, created) => {
+                      setInstructors((list) => (list.some((i) => i.id === a.id) ? list : [...list, a].sort((x, y) => x.label.localeCompare(y.label))));
+                      setInstructorId(a.id);
+                      show({ ok: created ? `${a.label} added. We've emailed them how to sign in.` : `${a.label} is now an author.` });
+                    }}
+                  />
                 </div>
                 )}
                 <div className="et-field">
@@ -520,14 +675,23 @@ export function CourseWizard({
                 </button>
               </div>
             ))}
-            <button type="button" className="et-btn et-btn-ghost" onClick={() => setModules((ms) => [...ms, { key: nextKey(), title: "", lessons: [newLesson()] }])}>
-              <Plus size={14} /> Add module
-            </button>
+            <div className="et-wiz-mod-actions">
+              <button type="button" className="et-btn et-btn-ghost" onClick={() => setModules((ms) => [...ms, { key: nextKey(), title: "", lessons: [newLesson()] }])}>
+                <Plus size={14} /> Add module
+              </button>
+              <button type="button" className="et-btn et-btn-ghost" disabled={importing} onClick={importPlaylist}>
+                <ListVideo size={14} /> {importing ? "Importing…" : "Import a YouTube playlist"}
+              </button>
+            </div>
           </div>
         )}
 
         {step === 2 && (
           <div className="et-wiz-price">
+            {priceLock ? (
+              <PriceRequest {...priceLock} />
+            ) : (
+            <>
             <div className="et-wiz-choice">
               <button type="button" className={!paid ? "is-on" : ""} onClick={() => setPaid(false)}>
                 <b>Free</b>
@@ -542,8 +706,10 @@ export function CourseWizard({
               <div className="et-field" style={{ maxWidth: 320 }}>
                 <label htmlFor="w-price">Price (₦)</label>
                 <input id="w-price" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="e.g. 15000" autoFocus />
-                <small>{tutor ? "Minimum ₦500. Your earnings are the price minus Etivio's commission." : "Minimum ₦500. The tutor's share is set in Settings › Platform."}</small>
+                <small>{tutor ? "Minimum ₦500. Once the course is live, Etivio sets the price and you can request changes." : "Minimum ₦500. The author's share is set in Settings › Platform."}</small>
               </div>
+            )}
+            </>
             )}
             {paid && (
               <div className="et-wiz-group">

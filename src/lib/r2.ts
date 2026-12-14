@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { CopyObjectCommand, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { CopyObjectCommand, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { Upload } from "@aws-sdk/lib-storage";
 import { slugify } from "@/lib/format";
@@ -110,4 +110,19 @@ export async function copyObject(from: string, to: string, contentType: string, 
     }),
   );
   return publicUrl(to);
+}
+
+export type StoredObject = { key: string; url: string; size: number; at: string | null };
+
+// Every file under a folder (e.g. "covers/"), newest first. Keys start with a time stamp, but R2 lists by key, so the
+// whole folder is read (up to `max`) and sorted by upload time.
+export async function listObjects(prefix: string, max = 3000): Promise<StoredObject[]> {
+  const out: StoredObject[] = [];
+  let token: string | undefined;
+  do {
+    const res = await s3.send(new ListObjectsV2Command({ Bucket: BUCKET, Prefix: prefix, ContinuationToken: token, MaxKeys: 1000 }));
+    for (const o of res.Contents ?? []) if (o.Key && !o.Key.endsWith("/")) out.push({ key: o.Key, url: publicUrl(o.Key), size: o.Size ?? 0, at: o.LastModified?.toISOString() ?? null });
+    token = res.IsTruncated ? res.NextContinuationToken : undefined;
+  } while (token && out.length < max);
+  return out.sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""));
 }

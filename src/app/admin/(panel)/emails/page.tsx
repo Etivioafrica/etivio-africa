@@ -19,8 +19,11 @@ const KINDS: Record<string, string> = {
   application_approved: "Application approved",
   application_rejected: "Application declined",
   announcement: "Announcement",
+  course_invite: "Added to a course",
+  broadcast: "Email to a group",
   receipt: "Receipt",
   product_approved: "Product approved",
+  preorder_cancelled: "Pre-order cancelled",
   product_rejected: "Product needs changes",
   product_submitted: "Product to review",
   course_approved: "Course approved",
@@ -43,6 +46,9 @@ export default function EmailsPage({ searchParams }: { searchParams: Promise<{ t
           </Suspense>
           <Link href="/admin/emails/templates" className="et-btn et-btn-ghost">
             View all templates
+          </Link>
+          <Link href="/admin/emails/broadcast" className="et-btn et-btn-primary">
+            Send to a group
           </Link>
         </div>
       </PageHead>

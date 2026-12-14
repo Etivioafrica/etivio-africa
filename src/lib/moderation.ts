@@ -28,7 +28,9 @@ export type TargetType =
   | "campus_post"
   | "campus_comment"
   | "project"
-  | "project_submission";
+  | "project_submission"
+  | "campus_team"
+  | "campus_team_post";
 
 export type Reason = "sexual" | "harassment" | "hate" | "violence" | "spam" | "other";
 
@@ -59,6 +61,8 @@ export const TARGET_LABELS: Record<TargetType, string> = {
   campus_comment: "Campus comment",
   project: "Project brief",
   project_submission: "Project submission",
+  campus_team: "Campus team",
+  campus_team_post: "Team message",
 };
 
 export const MUTE_AT = 3;
@@ -337,6 +341,8 @@ const TARGETS: Partial<Record<TargetType, Target>> = {
   profile: { table: "profiles", text: "full_name", author: "id", link: (r) => (r.username ? `/u/${r.username}` : `/admin/users/${r.id}`) },
   project: { table: "projects", text: "title", author: "author_id", link: (r) => `/projects/${r.id}` },
   project_submission: { table: "project_submissions", text: "summary", author: "user_id", link: (r) => `/projects/${r.project_id}` },
+  campus_team: { table: "campus_teams", text: "title", author: "owner_id", link: (r) => `/campus/teams/${r.id}` },
+  campus_team_post: { table: "campus_team_posts", text: "body", author: "author_id", link: (r) => `/campus/teams/${r.team_id}` },
 };
 
 export const reportable = (type: string): type is TargetType => type in TARGETS;
@@ -348,6 +354,8 @@ const HIDEABLE: Partial<Record<TargetType, string>> = {
   message: "conversation_messages",
   campus_post: "campus_posts",
   campus_comment: "campus_comments",
+  campus_team: "campus_teams",
+  campus_team_post: "campus_team_posts",
 };
 
 // Loose typing: the target table is picked at runtime.
@@ -379,6 +387,7 @@ export async function removeTarget(type: TargetType, id: string) {
     case "community_comment":
     case "campus_post":
     case "campus_comment":
+    case "campus_team_post":
     case "message":
     case "blog_comment":
     case "course_review":
@@ -394,6 +403,9 @@ export async function removeTarget(type: TargetType, id: string) {
       break;
     case "project":
       await db.from("projects").update({ status: "closed" }).eq("id", id);
+      break;
+    case "campus_team":
+      await db.from("campus_teams").update({ status: "closed", hidden: true }).eq("id", id);
       break;
     case "project_submission":
       await db.from("project_submissions").update({ status: "hidden" }).eq("id", id);

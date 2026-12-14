@@ -64,7 +64,7 @@ export function ExploreFilters({ categories, base = "/explore" }: { categories: 
           <LayoutGrid size={16} />
         </span>
         <Select className="et-select" value={params.get("category") ?? ""} onChange={(e) => set("category", e.target.value)} aria-label="Category">
-          <CategoryOptions categories={categories} />
+          {CategoryOptions({ categories })}
         </Select>
       </div>
       <div className="et-mk-seg">
@@ -72,10 +72,38 @@ export function ExploreFilters({ categories, base = "/explore" }: { categories: 
           <Tag size={16} />
         </span>
         <Select className="et-select" value={params.get("price") ?? ""} onChange={(e) => set("price", e.target.value)} aria-label="Price">
-          <PriceOptions />
+          {PriceOptions()}
         </Select>
       </div>
     </div>
+  );
+}
+
+// Public /explore: one white pill with keyword, category and a Search button (category applies on Search or on pick).
+export function ExploreHeroSearch({ categories, base = "/explore" }: { categories: Option[]; base?: string }) {
+  const { params, set } = useSetParam(base);
+  return (
+    <form
+      className="et-xp-search"
+      role="search"
+      onSubmit={(e) => {
+        e.preventDefault();
+        set("q", String(new FormData(e.currentTarget).get("q") ?? "").trim());
+      }}
+    >
+      <label className="et-xp-search-q">
+        <Search size={18} />
+        <input name="q" defaultValue={params.get("q") ?? ""} placeholder="Course, skill or keyword" aria-label="Search courses, templates and e-books" />
+      </label>
+      <span className="et-xp-search-div" aria-hidden />
+      <label className="et-xp-search-cat">
+        <LayoutGrid size={17} />
+        <Select className="et-select" value={params.get("category") ?? ""} onChange={(e) => set("category", e.target.value)} aria-label="Category">
+          {CategoryOptions({ categories })}
+        </Select>
+      </label>
+      <button type="submit">Search</button>
+    </form>
   );
 }
 
@@ -104,13 +132,13 @@ export function AppExploreFilters({ categories, base }: { categories: Option[]; 
       <label className="et-mk-sort">
         <LayoutGrid size={15} />
         <Select className="et-select" value={params.get("category") ?? ""} onChange={(e) => set("category", e.target.value)} aria-label="Category">
-          <CategoryOptions categories={categories} />
+          {CategoryOptions({ categories })}
         </Select>
       </label>
       <label className="et-mk-sort">
         <Tag size={15} />
         <Select className="et-select" value={params.get("price") ?? ""} onChange={(e) => set("price", e.target.value)} aria-label="Price">
-          <PriceOptions />
+          {PriceOptions()}
         </Select>
       </label>
     </>

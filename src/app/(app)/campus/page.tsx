@@ -126,6 +126,9 @@ async function Campus({ searchParams }: Props) {
                 </Link>
               );
             })}
+            <Link href="/campus/teams">
+              <Users size={15} /> Teams
+            </Link>
           </nav>
           <details className="et-cps-sortmenu" data-menu key={`${sort}-${saved}`}>
             <summary>

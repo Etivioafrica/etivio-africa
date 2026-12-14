@@ -7,8 +7,8 @@ import { formatPrice } from "@/lib/format";
 import { everyone, recipient } from "./recipients";
 import { sendBatch, sendEmail, sentRecently, siteUrl, type Mail } from "./send";
 import { compose, fillStored, storedTemplate } from "./stored";
-import { announcementEmail, applicationEmail, courseApprovedEmail, courseChangesEmail, courseSubmittedEmail, productApprovedEmail, productChangesEmail, productSubmittedEmail, receiptEmail, guestAccessEmail, checkoutReminderEmail, certificateEmail, enrolledEmail, reviewReplyEmail, supportReplyEmail,
-  supportResolvedEmail, testEmail, welcomeEmail, adminMessageEmail } from "./templates";
+import { announcementEmail, applicationEmail, applicationReceivedEmail, courseApprovedEmail, courseChangesEmail, courseSubmittedEmail, productApprovedEmail, productChangesEmail, productSubmittedEmail, receiptEmail, guestAccessEmail, authorAccessEmail, priceDecisionEmail, checkoutReminderEmail, certificateEmail, enrolledEmail, reviewReplyEmail, supportReplyEmail,
+  supportResolvedEmail, preorderCancelledEmail, testEmail, welcomeEmail, adminMessageEmail } from "./templates";
 
 // Every email Etivio sends from the app. Callers run these inside after() so a slow mail API never delays a page.
 // Account emails (welcome, enrolment, certificates, application decisions) always send; the rest follow the
@@ -107,8 +107,27 @@ export async function emailApplicationDecision(userId: string, role: string, app
   const r = await recipient(userId);
   if (!r) return;
   const kind = approved ? "application_approved" : "application_rejected";
-  const email = await compose(kind, { name: r.name, role: role.replace(/_/g, " "), note: note ?? "", teach_url: `${siteUrl()}/teach` }, () => applicationEmail({ name: r.name, role, approved, note }));
+  // Tutors and coaches go to onboarding first, so stored templates that use {teach_url} send them there too.
+  const next = approved && (role === "tutor" || role === "coach") ? `${siteUrl()}/onboarding/${role}` : `${siteUrl()}/teach`;
+  const email = await compose(kind, { name: r.name, role: role.replace(/_/g, " "), note: note ?? "", teach_url: next, onboarding_url: next }, () => applicationEmail({ name: r.name, role, approved, note }));
   await sendEmail({ to: r.email, userId, kind, ref: role, ...email });
+}
+
+// A new tutor or coach application: a bell notification and an email to every super admin, sent as soon as it arrives
+// so someone can approve it within minutes.
+export async function notifyApplicationReceived(userId: string, role: string, message: string) {
+  const db = createAdminClient();
+  const [{ data: p }, { data: staff }] = await Promise.all([db.from("profiles").select("full_name").eq("id", userId).maybeSingle(), db.from("user_roles").select("user_id").eq("role", "super_admin")]);
+  const ids = [...new Set((staff ?? []).map((s) => s.user_id))].filter((id) => id !== userId);
+  if (!ids.length) return;
+  const name = p?.full_name?.trim() || "Someone";
+  const url = `${siteUrl()}/admin/users/applications`;
+  await db.from("notifications").insert(ids.map((id) => ({ user_id: id, kind: "role_application", title: `New ${role} application`, body: `${name}: ${message}`.slice(0, 200), href: "/admin/users/applications" })));
+  const email = applicationReceivedEmail({ name, role, message, url });
+  for (const id of ids) {
+    const to = await recipient(id);
+    if (to) await sendEmail({ to: to.email, userId: to.userId, kind: "application_received", ref: userId, ...email });
+  }
 }
 
 // Emails every announcement that is live and hasn't been sent. The claim (setting emailed_at) happens first, so two
@@ -192,6 +211,33 @@ export async function emailGuestAccess(orderId: string, password: string) {
   const vars = { name: r.name, item, email: r.email, password, access_url: accessUrl, login_url: `${siteUrl()}/login` };
   const email = await compose("guest_access", vars, () => guestAccessEmail({ name: r.name, item, email: r.email, password, accessUrl, loginUrl: vars.login_url }));
   await sendEmail({ to: r.email, userId: r.userId, kind: "guest_access", ref: s.order.reference, ...email });
+}
+
+// Sign-in details for an author whose account staff just created. Same one-hour sign-in link as guest access.
+export async function emailAuthorAccess(userId: string, password: string) {
+  const r = await recipient(userId);
+  if (!r) return;
+  const { data: link } = await createAdminClient().auth.admin.generateLink({ type: "magiclink", email: r.email });
+  const token = link?.properties?.hashed_token;
+  const accessUrl = token ? `${siteUrl()}/auth/confirm?token_hash=${token}&type=magiclink&next=${encodeURIComponent("/teach")}` : `${siteUrl()}/login?next=/teach`;
+  const vars = { name: r.name, email: r.email, password, access_url: accessUrl, login_url: `${siteUrl()}/login` };
+  const email = await compose("author_access", vars, () => authorAccessEmail({ name: r.name, email: r.email, password, accessUrl, loginUrl: vars.login_url }));
+  await sendEmail({ to: r.email, userId: r.userId, kind: "author_access", ref: userId, ...email });
+}
+
+// Tells the author whether their price change was approved.
+export async function emailPriceDecision(requestId: string) {
+  const db = createAdminClient();
+  const { data: req } = await db.from("course_price_requests").select("requested_by, requested_minor, status, decision_note, course:courses(id, title, currency)").eq("id", requestId).maybeSingle();
+  if (!req?.course || req.status === "pending") return;
+  const r = await recipient(req.requested_by);
+  if (!r) return;
+  const approved = req.status === "approved";
+  const price = formatPrice(req.requested_minor, req.course.currency);
+  const url = `${siteUrl()}/teach/courses/${req.course.id}`;
+  const vars = { name: r.name, course: req.course.title, price, note: req.decision_note ?? "", course_url: url };
+  const email = await compose(approved ? "price_approved" : "price_declined", vars, () => priceDecisionEmail({ name: r.name, course: req.course!.title, approved, price, note: req.decision_note ?? "", url }));
+  await sendEmail({ to: r.email, userId: r.userId, kind: approved ? "price_approved" : "price_declined", ref: requestId, ...email });
 }
 
 // Abandoned-checkout reminder number `attempt` (1 to 4). Sent to the address on the order, account or not.
@@ -281,4 +327,12 @@ export async function emailCourseSubmitted(courseId: string) {
 
 export async function emailTest(to: string, userId: string) {
   return sendEmail({ to, userId, kind: "test", ref: null, ...(await compose("test", {}, testEmail)) });
+}
+
+// Tells a buyer their pre-order was cancelled and that they're being refunded.
+export async function emailPreorderCancelled(userId: string, productId: string, reason: string) {
+  const [r, { data: p }] = await Promise.all([recipient(userId), createAdminClient().from("products").select("title").eq("id", productId).maybeSingle()]);
+  if (!r || !p) return;
+  const email = await compose("preorder_cancelled", { name: r.name, product: p.title, reason }, () => preorderCancelledEmail({ name: r.name, product: p.title, reason }));
+  await sendEmail({ to: r.email, userId: r.userId, kind: "preorder_cancelled", ref: productId, ...email });
 }

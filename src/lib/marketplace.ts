@@ -37,6 +37,8 @@ export type ExploreItem = {
   popularity: number;
   // Lessons for courses, files for products, items for bundles.
   count: number;
+  // Total lesson length for courses, 0 for products.
+  seconds: number;
   formats: string[];
   tags: string[];
   featured: boolean;

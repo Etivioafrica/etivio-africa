@@ -8,7 +8,7 @@ import { PixelWord } from "./PixelWord";
 // Closing call to action over a glyph field, then the footer: brand, four link columns, copyright and a big wordmark.
 const COLS: { title: string; links: [string, string][] }[] = [
   { title: "Main", links: [["/explore", "Courses"], ["/tutors", "Tutors"], ["/coaches", "Coaches"], ["/blog", "Blog"], ["/about", "About"], ["/contact", "Contact"]] },
-  { title: "Useful", links: [["/teach-on-etivio", "Teach on Etivio"], ["/groups", "Group buys"], ["/certificate", "Verify a certificate"], ["/help", "Help centre"]] },
+  { title: "Useful", links: [["/become-a-creator", "Teach on Etivio"], ["/groups", "Group buys"], ["/certificate", "Verify a certificate"], ["/help", "Help centre"]] },
   { title: "Others", links: [["/privacy", "Privacy policy"], ["/terms", "Terms and conditions"], ["/refund-policy", "Refund policy"]] },
 ];
 

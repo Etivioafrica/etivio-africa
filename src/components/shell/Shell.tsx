@@ -88,6 +88,20 @@ const account: Group = {
 const adminNav = (roles: AppRole[], badges: Record<string, number>): Group[] =>
   (
     [
+      // Content editors work from one short section; super admins already have the full Courses and Marketplace menus below.
+      ...(roles.includes("content_editor") && !roles.includes("super_admin")
+        ? ([
+            {
+              label: "Content",
+              items: [
+                { label: "Courses", href: "/admin/courses", icon: BookOpen, area: "content", children: [{ label: "All courses", href: "/admin/courses" }, { label: "New course", href: "/admin/courses/new" }] },
+                { label: "Books and products", href: "/admin/marketplace", icon: Store, area: "content", children: [{ label: "All products", href: "/admin/marketplace" }, { label: "New product", href: "/admin/marketplace/new" }] },
+                { label: "Quizzes", href: "/admin/courses/quizzes", icon: ClipboardCheck, area: "content" },
+                { label: "Media", href: "/admin/media", icon: FileText, area: "content" },
+              ],
+            },
+          ] satisfies Group[])
+        : []),
       {
         label: "Panel",
         items: [
@@ -130,7 +144,10 @@ const adminNav = (roles: AppRole[], badges: Record<string, number>): Group[] =>
               { label: "Course metrics", href: "/admin/courses/metrics" },
               { label: "Quizzes", href: "/admin/courses/quizzes" },
               { label: "Reviews", href: "/admin/courses/reviews", badge: badges.reviews },
+              { label: "Price requests", href: "/admin/courses/price-requests" },
               { label: "Certificates", href: "/admin/courses/certificates" },
+              { label: "Trash", href: "/admin/courses/trash" },
+              { label: "Media", href: "/admin/media" },
             ],
           },
           {
@@ -146,6 +163,7 @@ const adminNav = (roles: AppRole[], badges: Record<string, number>): Group[] =>
               { label: "Listed courses", href: "/admin/marketplace?status=courses" },
               { label: "Orders", href: "/admin/marketplace/orders" },
               { label: "Product reviews", href: "/admin/marketplace/reviews", badge: badges.productReviews },
+              { label: "Seller rewards", href: "/admin/marketplace/rewards" },
             ],
           },
           { label: "Communities", href: "/admin/communities", icon: UsersRound, area: "communities" },
@@ -238,7 +256,7 @@ const teachNav = (canTeach: boolean, coach: boolean): Group[] => [
   ...(canTeach
     ? [
         {
-          label: "Teaching",
+          label: "Create",
           items: [
             {
               label: "Courses",
@@ -259,7 +277,16 @@ const teachNav = (canTeach: boolean, coach: boolean): Group[] => [
                 { label: "View marketplace", href: "/learn/explore" },
               ],
             },
-            { label: "Students", href: "/teach/students", icon: Users },
+            {
+              label: "Students",
+              href: "/teach/students",
+              icon: Users,
+              children: [
+                { label: "All students", href: "/teach/students" },
+                { label: "Add students", href: "/teach/students/add" },
+              ],
+            },
+            { label: "Coupons", href: "/teach/coupons", icon: Tag },
             { label: "Projects", href: "/teach/projects", icon: Hammer },
             { label: "Messages", href: "/teach/messages", icon: MessagesSquare, feature: "messages" as const },
           ],
@@ -436,7 +463,7 @@ export default function Shell({
             <img src="/etivio-mark.svg" alt="" className="et-brand-mark" />
             <span className="et-brand-text">
               <img src="/etiviologo.svg" alt="Etivio" className="et-brand-logo" />
-              <small>{admin ? ROLE_LABELS[primaryRole(user.roles)] : teachMode ? "Teach" : "Learn"}</small>
+              <small>{admin ? ROLE_LABELS[primaryRole(user.roles)] : teachMode ? "Create" : "Learn"}</small>
             </span>
           </Link>
           <button
@@ -459,7 +486,7 @@ export default function Shell({
             </Link>
             <Link href="/teach" role="tab" aria-selected={teachMode} className={teachMode ? "is-on" : ""}>
               <Presentation size={13} />
-              Teach
+              Create
             </Link>
           </div>}
           <div className="et-search" data-tour="search">

@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { topBadges } from "@/lib/data/seller-badges";
 
 // Public marketing-page reads (About, Tutors). Service role, but only counts and public-safe profile fields.
 
@@ -32,6 +33,9 @@ export type PublicTutor = {
   avatar: string | null;
   headline: string | null;
   location: string | null;
+  country: string | null;
+  // Highest sales milestone reached (0 = none yet).
+  badge: number;
   courses: number;
   products: number;
   students: number;
@@ -48,12 +52,13 @@ export async function getPublicTutors(): Promise<PublicTutor[]> {
   const [{ data: people }, { data: courses }, { data: products }] = await Promise.all([
     db
       .from("profiles")
-      .select("id, full_name, username, avatar_url, headline, location, profile_public, status")
+      .select("id, full_name, username, avatar_url, headline, location, country, profile_public, status")
       .in("id", ids)
       .is("deleted_at", null),
     db.from("courses").select("id, instructor_id").eq("status", "published").in("instructor_id", ids),
     db.from("products").select("creator_id").eq("status", "published").in("creator_id", ids),
   ]);
+  const badges = await topBadges(ids);
   const courseIds = (courses ?? []).map((c) => c.id);
   const { data: enrolled } = courseIds.length ? await db.from("enrollments").select("course_id").in("course_id", courseIds) : { data: [] };
 
@@ -72,6 +77,8 @@ export async function getPublicTutors(): Promise<PublicTutor[]> {
       avatar: p.avatar_url,
       headline: p.headline,
       location: p.location,
+      country: p.country,
+      badge: badges.get(p.id) ?? 0,
       courses: courseCount.get(p.id) ?? 0,
       products: productCount.get(p.id) ?? 0,
       students: students.get(p.id) ?? 0,

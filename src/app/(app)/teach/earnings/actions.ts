@@ -3,7 +3,7 @@ import { refresh } from "next/cache";
 import { getCurrentUser } from "@/lib/auth";
 import { canEarn } from "@/lib/roles";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { formatMoney, nairaToMinor } from "@/lib/format";
+import { formatDate, formatMoney, nairaToMinor } from "@/lib/format";
 import { MIN_WITHDRAWAL_MINOR } from "@/lib/payouts";
 import { featureOn } from "@/lib/data/features";
 
@@ -23,6 +23,10 @@ export async function requestWithdrawal(_prev: WithdrawState, fd: FormData): Pro
   if (!account.verified_at) return { error: "Your bank account isn't verified yet. Save it again in Settings → Billing." };
   const bank = `${account.bank_name} · ${account.account_number} · ${account.account_name}`;
   const { data: id, error } = await db.rpc("request_payout", { p_user: user.id, p_amount: amount, p_bank: bank });
+  if (error?.message?.includes("weekly_limit")) {
+    const { data: next } = await db.rpc("next_withdrawal_at", { p_user: user.id });
+    return { error: `You can make one withdrawal a week.${next ? ` Your next one opens on ${formatDate(next)}.` : ""}` };
+  }
   if (error) return { error: "We couldn't send your request. Try again." };
   if (!id) return { error: "That's more than you can withdraw right now." };
   refresh();

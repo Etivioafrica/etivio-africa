@@ -1,13 +1,13 @@
 // Etivio app service worker. Keeps the app shell (offline page, icons, onboarding images) cached so the installed
 // app opens instantly and shows a friendly page when there's no connection. Pages and data always come from the
 // network: courses, progress and payments must never be served stale.
-const CACHE = "etivio-app-v1";
+const CACHE = "etivio-app-v2";
 const OFFLINE_URL = "/offline";
 const SHELL = [
   OFFLINE_URL,
   "/manifest.webmanifest",
-  "/icons/icon-192.png",
-  "/icons/icon-512.png",
+  "/icons/v2/icon-192.png",
+  "/icons/v2/icon-512.png",
   "/etiviologo.svg",
   "/onboarding/slide-1.jpg",
   "/onboarding/slide-2.jpg",

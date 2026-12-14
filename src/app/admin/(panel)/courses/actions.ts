@@ -1,5 +1,7 @@
 "use server";
+import { readPlaylist, type Playlist } from "@/lib/youtube-playlist";
 import { redirect } from "next/navigation";
+import { onboardingBlock } from "@/lib/data/onboarding";
 import { parseSkills } from "@/lib/skills";
 import { COURSE_TITLE_MAX } from "@/lib/field-limits";
 import { refresh } from "next/cache";
@@ -15,6 +17,7 @@ import { sanitizeRichText } from "@/lib/sanitize";
 import type { Database } from "@/lib/database.types";
 import type { FormState } from "@/app/(app)/teach/actions";
 import { moderate, reviewCourseText } from "@/lib/moderation";
+import { handsToTutor } from "@/lib/data/content-owner";
 
 type Level = Database["public"]["Enums"]["course_level"];
 type Status = Database["public"]["Enums"]["course_status"];
@@ -60,6 +63,7 @@ export async function adminCreateCourse(_prev: FormState, fd: FormData): Promise
       .from("courses")
       .insert({
         instructor_id: instructorId,
+        created_by: admin.id,
         title,
         slug,
         summary: str(fd, "summary") || null,
@@ -91,7 +95,6 @@ export async function adminUpdateCourse(_prev: FormState, fd: FormData): Promise
   const cover = safeUrl(coverInput);
   if (coverInput && !cover) return { error: "Cover image must be a full http(s) URL." };
 
-  const { data: before } = await db.from("courses").select("cover_url").eq("id", id).single();
   const { error } = await db
     .from("courses")
     .update({
@@ -109,7 +112,7 @@ export async function adminUpdateCourse(_prev: FormState, fd: FormData): Promise
     })
     .eq("id", id);
   if (error) return { error: error.code === "23505" ? "That URL slug is taken." : "Could not save changes." };
-  if (before?.cover_url && before.cover_url !== cover) await deleteObject(keyFromUrl(before.cover_url));
+  // The old cover stays in storage (Admin > Media) so it can be reused.
   await audit(admin.id, "course.update", { type: "course", id });
   refresh();
   return { ok: "Changes saved." };
@@ -128,22 +131,59 @@ export async function adminSetCourseStatus(fd: FormData) {
   refresh();
 }
 
+// The Delete button on a course page: moves it to the trash (Admin > Courses > Trash).
 export async function adminDeleteCourse(fd: FormData) {
+  const res = await trashCourses([str(fd, "id")]);
+  if (res.error) throw new Error(res.error);
+  redirect("/admin/courses/trash");
+}
+
+// Moves courses to the trash. Courses with students can't be trashed (archive those instead). Nothing is erased: the
+// course is archived, remembers its status for Restore, and its files stay in storage.
+export async function trashCourses(ids: string[]): Promise<Result> {
   const { admin, db } = await requireAdmin("courses");
-  const id = str(fd, "id");
-  const { count } = await db.from("enrollments").select("user_id", { count: "exact", head: true }).eq("course_id", id);
-  if (count) throw new Error("This course has students. Archive it instead.");
-  const { data: course } = await db.from("courses").select("title, cover_url").eq("id", id).single();
-  const [{ data: lessons }, { data: docs }] = await Promise.all([
-    db.from("lessons").select("video_url").eq("course_id", id),
-    db.from("documents").select("file_url").eq("course_id", id).not("lesson_id", "is", null),
+  const wanted = [...new Set(ids.filter((id) => typeof id === "string" && id))].slice(0, 200);
+  if (!wanted.length) return { error: "Pick at least one course." };
+  const [{ data: rows }, { data: enrolled }] = await Promise.all([
+    db.from("courses").select("id, title, status").in("id", wanted).is("deleted_at", null),
+    db.from("enrollments").select("course_id").in("course_id", wanted),
   ]);
-  await db.from("courses").delete().eq("id", id);
-  await Promise.all(
-    [course?.cover_url, ...(lessons ?? []).map((l) => l.video_url), ...(docs ?? []).map((d) => d.file_url)].map((u) => deleteObject(keyFromUrl(u ?? null))),
-  );
-  await audit(admin.id, "course.delete", { type: "course", id }, { title: course?.title ?? "" });
-  redirect("/admin/courses");
+  const hasStudents = new Set((enrolled ?? []).map((e) => e.course_id));
+  const movable = (rows ?? []).filter((c) => !hasStudents.has(c.id));
+  const kept = (rows ?? []).filter((c) => hasStudents.has(c.id));
+  const at = new Date().toISOString();
+  for (const c of movable) {
+    await db.from("courses").update({ status: "archived", trashed_status: c.status, featured: false, deleted_at: at, deleted_by: admin.id }).eq("id", c.id);
+    await audit(admin.id, "course.trash", { type: "course", id: c.id }, { title: c.title });
+  }
+  refresh();
+  const skipped = kept.length ? ` ${kept.length} with students ${kept.length === 1 ? "was" : "were"} kept (archive ${kept.length === 1 ? "it" : "them"} instead): ${kept.map((c) => c.title).join(", ")}.` : "";
+  if (!movable.length) return { error: `Nothing moved to the trash.${skipped}` };
+  return { ok: `Moved ${movable.length} ${movable.length === 1 ? "course" : "courses"} to the trash.${skipped}` };
+}
+
+// Puts a trashed course back with the status it had.
+export async function restoreCourse(id: string): Promise<Result> {
+  const { admin, db } = await requireAdmin("courses");
+  const { data: c } = await db.from("courses").select("title, trashed_status").eq("id", id).not("deleted_at", "is", null).maybeSingle();
+  if (!c) return { error: "That course isn't in the trash." };
+  await db.from("courses").update({ status: c.trashed_status ?? "draft", trashed_status: null, deleted_at: null, deleted_by: null }).eq("id", id);
+  await audit(admin.id, "course.restore", { type: "course", id }, { title: c.title });
+  refresh();
+  return { ok: `Restored "${c.title}".` };
+}
+
+// Removes trashed courses for good (lessons, modules and quizzes go with them). Their files are kept and stay in
+// Admin > Media, so covers can be reused.
+export async function deleteCoursesForever(ids: string[]): Promise<Result> {
+  const { admin, db } = await requireAdmin("courses");
+  const { data: rows } = await db.from("courses").select("id, title").in("id", ids.slice(0, 200)).not("deleted_at", "is", null);
+  if (!rows?.length) return { error: "Those courses aren't in the trash." };
+  const { error } = await db.from("courses").delete().in("id", rows.map((r) => r.id));
+  if (error) return { error: "Could not delete them. A course may have payments on record; keep it in the trash." };
+  for (const r of rows) await audit(admin.id, "course.delete", { type: "course", id: r.id }, { title: r.title });
+  refresh();
+  return { ok: `Deleted ${rows.length} ${rows.length === 1 ? "course" : "courses"} for good. Their images are still in Media.` };
 }
 
 export async function adminAddModule(fd: FormData) {
@@ -379,14 +419,27 @@ async function wordCheck(editor: { staff: boolean; actorId: string }, input: { t
 async function courseEditor(courseId?: string) {
   const user = await getCurrentUser();
   const db = createAdminClient();
-  if (canAccess(user.roles, "courses")) return { actorId: user.id, db, staff: true, trusted: true };
+  if (canAccess(user.roles, "courses")) return { actorId: user.id, db, staff: true, trusted: true, contentEditor: false };
+  // Content editors add and edit on the admin's behalf like staff, but nothing they add goes live until the admin approves it.
+  if (canAccess(user.roles, "content")) return { actorId: user.id, db, staff: true, trusted: false, contentEditor: true };
   if (!canTeach(user.roles)) redirect("/teach");
   if (courseId) {
     const { data } = await db.from("courses").select("instructor_id").eq("id", courseId).maybeSingle();
     if (!data || data.instructor_id !== user.id) redirect("/teach/courses");
   }
   const { data: profile } = await db.from("profiles").select("trusted_tutor").eq("id", user.id).maybeSingle();
-  return { actorId: user.id, db, staff: false, trusted: !!profile?.trusted_tutor };
+  return { actorId: user.id, db, staff: false, trusted: !!profile?.trusted_tutor, contentEditor: false };
+}
+
+// "Import a YouTube playlist" in the course editor: the playlist's videos, to become lessons in the editor. Nothing
+// is saved here; the editor adds them to the course and saves as usual.
+export async function importYouTubePlaylist(link: string): Promise<{ playlist?: Playlist; error?: string }> {
+  await courseEditor();
+  try {
+    return { playlist: await readPlaylist(String(link).slice(0, 500)) };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Couldn't read that playlist." };
+  }
 }
 
 export async function createCourseFull(input: NewCourseInput): Promise<Result> {
@@ -394,9 +447,16 @@ export async function createCourseFull(input: NewCourseInput): Promise<Result> {
   const { db } = editor;
   const admin = { id: editor.actorId };
   if (!editor.staff) input = { ...input, instructorId: editor.actorId };
+  // A course a content editor adds for a tutor goes to the tutor as a draft; the tutor publishes it themselves.
+  const toTutor = editor.contentEditor && (await handsToTutor(db, input.instructorId));
+  if (toTutor) input = { ...input, publish: false };
   // Tutors asking to publish are submitting for review (trusted tutors publish straight away).
   const goLive = input.publish && editor.trusted;
   const submit = input.publish && !editor.trusted;
+  if (!editor.staff && input.publish) {
+    const block = await onboardingBlock(editor.actorId, "tutor");
+    if (block) return { error: block };
+  }
   const title = input.title.trim();
   if (title.length < 3) return { error: "Give the course a title of at least 3 characters." };
   if (title.length > COURSE_TITLE_MAX) return { error: `The course title is ${title.length - COURSE_TITLE_MAX} characters over the ${COURSE_TITLE_MAX}-character limit. Please shorten it.` };
@@ -416,6 +476,7 @@ export async function createCourseFull(input: NewCourseInput): Promise<Result> {
       .from("courses")
       .insert({
         instructor_id: input.instructorId,
+        created_by: editor.actorId,
         title,
         slug,
         summary: input.summary.trim().slice(0, 300) || null,
@@ -439,7 +500,7 @@ export async function createCourseFull(input: NewCourseInput): Promise<Result> {
 
   const synced = await syncCurriculum(db, admin.id, id, modules.length ? modules : [{ title: "Getting started", lessons: [] }]);
   if ("error" in synced) return { error: synced.error, id };
-  if (editor.staff) await audit(admin.id, "course.create", { type: "course", id }, { title });
+  if (editor.staff) await audit(admin.id, "course.create", { type: "course", id }, { title, instructor: input.instructorId, ...(editor.contentEditor ? { by: "content_editor" } : {}) });
   if (submit) {
     const courseId = id;
     after(() => emailCourseSubmitted(courseId));
@@ -449,7 +510,7 @@ export async function createCourseFull(input: NewCourseInput): Promise<Result> {
     after(() => reviewCourseText(courseId, editor.actorId));
   }
   refresh();
-  return { ok: goLive ? "Course published." : submit ? "Submitted for review. We'll email you when it's approved." : "Course created as a draft.", id };
+  return { ok: toTutor ? "Added as a draft for the tutor. They can review and publish it from Teach." : goLive ? "Course published." : submit ? "Submitted for review. We'll email you when it's approved." : "Course created as a draft.", id };
 }
 
 // List actions ------------------------------------------------------------------------
@@ -576,7 +637,7 @@ export async function restoreCertificate(code: string): Promise<Result> {
 export type QuizQuestionInput = { prompt: string; options: string[]; correct: number; explanation: string };
 
 export async function createQuiz(moduleId: string): Promise<Result> {
-  const { admin, db } = await requireAdmin("courses");
+  const { admin, db } = await requireAdmin(["courses", "content"]);
   const { data: mod } = await db.from("course_modules").select("id, course_id, title").eq("id", moduleId).maybeSingle();
   if (!mod) return { error: "That module no longer exists." };
   const { data, error } = await db
@@ -591,7 +652,7 @@ export async function createQuiz(moduleId: string): Promise<Result> {
 }
 
 export async function saveQuiz(quizId: string, input: { title: string; passMark: number; questions: QuizQuestionInput[] }): Promise<Result> {
-  const { admin, db } = await requireAdmin("courses");
+  const { admin, db } = await requireAdmin(["courses", "content"]);
   const title = input.title.trim().slice(0, 120);
   if (!title) return { error: "Give the quiz a title." };
   const passMark = Math.min(100, Math.max(1, Math.round(input.passMark || 70)));
@@ -648,9 +709,18 @@ export async function updateCourseFull(courseId: string, input: EditCourseInput)
   if (title.length < 3) return { error: "Give the course a title of at least 3 characters." };
   if (title.length > COURSE_TITLE_MAX) return { error: `The course title is ${title.length - COURSE_TITLE_MAX} characters over the ${COURSE_TITLE_MAX}-character limit. Please shorten it.` };
   if (!input.instructorId) return { error: "Pick an instructor." };
-  const { data: before } = await db.from("courses").select("cover_url, status, published_at").eq("id", courseId).maybeSingle();
+  const { data: before } = await db.from("courses").select("cover_url, status, published_at, price_minor").eq("id", courseId).maybeSingle();
   if (!before) return { error: "That course no longer exists." };
+  // Once a course has gone live its price is Etivio's: authors keep the current one and ask for changes instead.
+  if ((!editor.staff || editor.contentEditor) && before.published_at) input = { ...input, priceNaira: String(before.price_minor / 100) };
   // Tutors: publishing a course that was never approved means submitting it for review instead.
+  // Content editors never publish, archive or unpublish: a live course keeps its status, anything else waits for approval.
+  if (editor.contentEditor) {
+    // A tutor's course keeps whatever status the tutor gave it: the tutor owns publishing.
+    if ((await handsToTutor(db, input.instructorId)) || before.status === "published") input = { ...input, status: "keep" };
+    else if (input.status === "published" || (input.status === "pending" && ["draft", "rejected"].includes(before.status))) input = { ...input, status: "pending" };
+    else if (input.status === "pending") input = { ...input, status: "keep" };
+  }
   if (!editor.staff) {
     if (input.status === "published" && !before.published_at && !editor.trusted) input = { ...input, status: "pending" };
     if (input.status === "pending" && !["draft", "rejected"].includes(before.status)) input = { ...input, status: "keep" };
@@ -662,6 +732,10 @@ export async function updateCourseFull(courseId: string, input: EditCourseInput)
   const lessonCount = modules.reduce((n, m) => n + m.lessons.length, 0);
   const nextStatus = input.status === "keep" ? before.status : input.status;
   if (nextStatus === "published" && !lessonCount) return { error: "A published course needs at least one lesson." };
+  if (!editor.staff && nextStatus !== before.status && (nextStatus === "pending" || nextStatus === "published")) {
+    const block = await onboardingBlock(editor.actorId, "tutor");
+    if (block) return { error: block };
+  }
   const banned = await wordCheck(editor, input, modules);
   if (banned) return { error: banned };
 
@@ -695,10 +769,10 @@ export async function updateCourseFull(courseId: string, input: EditCourseInput)
 
   const synced = await syncCurriculum(db, admin.id, courseId, modules);
   if ("error" in synced) return { error: synced.error };
-  if (before.cover_url && before.cover_url !== cover) await deleteObject(keyFromUrl(before.cover_url));
+  // The old cover stays in storage (Admin > Media) so it can be reused.
 
   if (!input.quiet) {
-    if (editor.staff) await audit(admin.id, "course.update", { type: "course", id: courseId }, { lessons: lessonCount });
+    if (editor.staff) await audit(admin.id, "course.update", { type: "course", id: courseId }, { lessons: lessonCount, ...(editor.contentEditor ? { by: "content_editor" } : {}) });
     refresh();
   }
   return { ok: nextStatus === "pending" && before.status !== "pending" ? "Submitted for review. We'll email you when it's approved." : "Course saved.", id: courseId, created: synced.created };
@@ -709,7 +783,7 @@ export async function updateCourseFull(courseId: string, input: EditCourseInput)
 export type LessonInput = { title: string; moduleId: string; kind: "video" | "reading"; videoUrl: string; minutes: string; content: string; isPreview: boolean };
 
 export async function saveLessonFull(lessonId: string, input: LessonInput): Promise<Result> {
-  const { db } = await requireAdmin("courses");
+  const { db } = await requireAdmin(["courses", "content"]);
   const title = input.title.trim().slice(0, 160);
   if (!title) return { error: "Give the lesson a title." };
   const video = input.kind === "video" ? safeUrl(input.videoUrl.trim()) : null;
@@ -739,7 +813,7 @@ export async function saveLessonFull(lessonId: string, input: LessonInput): Prom
 }
 
 export async function addLessonResource(lessonId: string, file: { url: string; key: string; name: string; size: number; type: string }, title: string): Promise<Result> {
-  const { admin, db } = await requireAdmin("courses");
+  const { admin, db } = await requireAdmin(["courses", "content"]);
   const { data: lesson } = await db.from("lessons").select("course_id").eq("id", lessonId).maybeSingle();
   if (!lesson) return { error: "That lesson no longer exists." };
   if (!keyFromUrl(file.url)) return { error: "Upload the file first." };
@@ -765,7 +839,7 @@ export async function addLessonResource(lessonId: string, file: { url: string; k
 }
 
 export async function removeLessonResource(docId: string): Promise<Result> {
-  const { db } = await requireAdmin("courses");
+  const { db } = await requireAdmin(["courses", "content"]);
   const { data } = await db.from("documents").select("file_url").eq("id", docId).maybeSingle();
   await db.from("documents").delete().eq("id", docId);
   await deleteObject(keyFromUrl(data?.file_url ?? null));

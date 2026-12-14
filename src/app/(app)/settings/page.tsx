@@ -5,6 +5,8 @@ import { CountedField } from "@/components/dash/CountedField";
 import { getCurrentUser } from "@/lib/auth";
 import { PROFILE_LIMITS } from "@/lib/profile-limits";
 import { getProfileDetails } from "@/lib/data/profile";
+import { getCountry } from "@/lib/data/seller-badges";
+import { COUNTRIES } from "@/lib/countries";
 import { updateProfile } from "./actions";
 import { LearningPrefsButton } from "./LearningPrefsButton";
 import { SetRow } from "./SetRow";
@@ -14,7 +16,7 @@ export const metadata = { title: "Settings" };
 
 export default async function ProfileSettings() {
   const user = await getCurrentUser();
-  const p = await getProfileDetails(user.id);
+  const [p, country] = await Promise.all([getProfileDetails(user.id), getCountry(user.id)]);
   if (!p) notFound();
 
   return (
@@ -32,6 +34,18 @@ export default async function ProfileSettings() {
         <div className="et-field">
           <label htmlFor="location">Location</label>
           <CountedField id="location" name="location" defaultValue={p.location ?? ""} placeholder="Lagos, Nigeria" max={PROFILE_LIMITS.location} />
+        </div>
+        <div className="et-field">
+          <label htmlFor="country">Country</label>
+          <select id="country" name="country" defaultValue={country}>
+            <option value="">Not set</option>
+            {COUNTRIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+          <small>Buyers can find authors by country on the Tutors page.</small>
         </div>
       </SetRow>
 

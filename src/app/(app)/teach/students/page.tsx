@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { UserPlus } from "lucide-react";
 import { Empty, PageHead, Progress, Status } from "@/components/dash/ui";
 import { getCurrentUser } from "@/lib/auth";
 import { canTeach } from "@/lib/roles";
@@ -17,7 +18,11 @@ export default async function Students() {
 
   return (
     <div className="et-page">
-      <PageHead title="Students" sub={`${unique} student${unique === 1 ? "" : "s"} across ${students.length} enrollment${students.length === 1 ? "" : "s"}.`} />
+      <PageHead title="Students" sub={`${unique} student${unique === 1 ? "" : "s"} across ${students.length} enrollment${students.length === 1 ? "" : "s"}.`}>
+        <Link href="/teach/students/add" className="et-btn et-btn-primary">
+          <UserPlus size={15} /> Add students
+        </Link>
+      </PageHead>
       <section className="et-card">
         {students.length ? (
           <div className="et-table-wrap">

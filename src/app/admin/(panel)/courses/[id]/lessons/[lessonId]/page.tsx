@@ -21,7 +21,7 @@ export default function AdminLessonPage({ params }: Props) {
 
 async function Content({ params }: Props) {
   const { id, lessonId } = await params;
-  const { db } = await requireAdmin("courses");
+  const { db } = await requireAdmin(["courses", "content"]);
   const [{ data: course }, { data: lesson }, { data: modules }, { data: lessons }, { data: resources }] = await Promise.all([
     db.from("courses").select("id, title").eq("id", id).maybeSingle(),
     db.from("lessons").select("*").eq("id", lessonId).eq("course_id", id).maybeSingle(),

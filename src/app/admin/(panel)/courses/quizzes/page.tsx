@@ -17,7 +17,7 @@ export default function Quizzes() {
 }
 
 async function Content() {
-  const { db } = await requireAdmin("courses");
+  const { db } = await requireAdmin(["courses", "content"]);
   const [{ data: quizzes }, { data: questions }, { data: attempts }] = await Promise.all([
     db.from("course_quizzes").select("id, title, pass_mark, course_id, course:courses(title), module:course_modules(title)").order("created_at", { ascending: false }),
     db.from("quiz_questions").select("quiz_id"),

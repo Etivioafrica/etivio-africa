@@ -18,6 +18,7 @@ export function QuizEditor({
   moduleTitle,
   initial,
   stats,
+  manage = true,
 }: {
   quizId: string;
   courseId: string;
@@ -25,7 +26,10 @@ export function QuizEditor({
   moduleTitle: string;
   initial: { title: string; passMark: number; questions: QuizQuestionInput[] };
   stats: { attempts: number; takers: number; passed: number };
+  manage?: boolean;
 }) {
+  // Content editors edit quizzes but cannot delete them or open the course overview.
+  const back = manage ? `/admin/courses/${courseId}?tab=curriculum` : `/admin/courses/${courseId}/edit`;
   const router = useRouter();
   const [toast, show] = useToast();
   const [saving, start] = useTransition();
@@ -61,7 +65,7 @@ export function QuizEditor({
       {toast}
       <p className="et-set-crumb">
         <BookOpen size={12} />
-        <Link href="/admin/courses">Courses</Link> <span>/</span> <Link href={`/admin/courses/${courseId}?tab=curriculum`}>{courseTitle}</Link> <span>/</span> {moduleTitle} quiz
+        <Link href="/admin/courses">Courses</Link> <span>/</span> <Link href={back}>{courseTitle}</Link> <span>/</span> {moduleTitle} quiz
       </p>
       <div className="et-page-head">
         <div>
@@ -73,7 +77,7 @@ export function QuizEditor({
           </p>
         </div>
         <div className="et-inline">
-          <button
+          {manage && <button
             type="button"
             className="et-btn et-btn-danger-text"
             disabled={saving}
@@ -86,7 +90,7 @@ export function QuizEditor({
             }
           >
             <Trash2 size={14} /> Delete quiz
-          </button>
+          </button>}
           <button type="button" className="et-btn et-btn-primary" onClick={save} disabled={saving}>
             {saving ? "Saving…" : dirty ? "Save quiz" : "Saved"}
           </button>

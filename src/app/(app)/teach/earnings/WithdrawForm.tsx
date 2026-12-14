@@ -2,13 +2,15 @@
 import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { ArrowUpRight } from "lucide-react";
-import { formatMoney } from "@/lib/format";
+import { formatDate, formatMoney } from "@/lib/format";
 import { requestWithdrawal, type WithdrawState } from "./actions";
 
-export function WithdrawForm({ availableMinor, minMinor, bank }: { availableMinor: number; minMinor: number; bank: string }) {
+export function WithdrawForm({ availableMinor, minMinor, bank, nextAt }: { availableMinor: number; minMinor: number; bank: string; nextAt: string | null }) {
   const [state, action] = useActionState<WithdrawState, FormData>(requestWithdrawal, null);
   const [amount, setAmount] = useState("");
-  const canWithdraw = availableMinor >= minMinor;
+  // The database only returns a date while the week is still running.
+  const waiting = !!nextAt;
+  const canWithdraw = availableMinor >= minMinor && !waiting;
   return (
     <form action={action} className="et-wl-topup">
       <label htmlFor="wd-amount">Withdraw to {bank}</label>
@@ -22,7 +24,7 @@ export function WithdrawForm({ availableMinor, minMinor, bank }: { availableMino
       </div>
       {state?.error && <p className="et-gb-error">{state.error}</p>}
       {state?.ok && <p className="et-wd-ok">{state.ok}</p>}
-      <small>{canWithdraw ? `Minimum ${formatMoney(minMinor)}. Etivio sends it to your bank and marks it paid here.` : `You can withdraw once you have at least ${formatMoney(minMinor)} available.`}</small>
+      <small>{waiting ? `You can make one withdrawal a week. Your next one opens on ${formatDate(nextAt)}.` : canWithdraw ? `Minimum ${formatMoney(minMinor)}. Etivio sends it to your bank and marks it paid here.` : `You can withdraw once you have at least ${formatMoney(minMinor)} available.`}</small>
     </form>
   );
 }

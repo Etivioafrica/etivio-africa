@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import Link from "next/link";
+import { UserPlus } from "lucide-react";
 import { requireAdmin } from "@/lib/admin";
 import { getStudentProgress } from "@/lib/data/courses-admin";
 import { StudentsTable } from "./StudentsTable";
@@ -28,6 +30,9 @@ async function Content({ searchParams }: Props) {
           <h1>Students</h1>
           <p>Everyone enrolled in a course, with their progress. Progress counts lessons and quizzes.</p>
         </div>
+        <Link href={`/admin/courses/students/add${course && course !== "all" ? `?course=${course}` : ""}`} className="et-btn et-btn-primary">
+          <UserPlus size={15} /> Add students
+        </Link>
       </div>
       <StudentsTable rows={rows} courses={courses ?? []} initialCourse={course ?? "all"} />
     </>

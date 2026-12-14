@@ -1,4 +1,6 @@
 "use server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { onboardingBlock } from "@/lib/data/onboarding";
 import { COURSE_TITLE_MAX } from "@/lib/field-limits";
 import { redirect } from "next/navigation";
 import { parseSkills } from "@/lib/skills";
@@ -113,7 +115,8 @@ export async function updateCourse(_prev: FormState, fd: FormData): Promise<Form
       skills: parseSkills(str(fd, "skills")),
       category: (TOPICS as readonly string[]).includes(str(fd, "category")) ? str(fd, "category") : null,
       level: LEVELS.includes(level) ? level : "beginner",
-      price_minor: priceToMinor(str(fd, "price")),
+      // Live courses keep Etivio's price (the form leaves the field out); authors ask for changes instead.
+      ...(fd.has("price") ? { price_minor: priceToMinor(str(fd, "price")) } : {}),
     })
     .eq("id", id)
     .eq("instructor_id", userId);
@@ -127,15 +130,20 @@ export async function setCourseStatus(fd: FormData) {
   const id = str(fd, "id");
   const status = str(fd, "status") as Status;
   if (!STATUSES.includes(status)) return;
+  if ((status === "pending" || status === "published") && (await onboardingBlock(userId, "tutor"))) redirect("/onboarding/tutor");
   const { error } = await supabase.from("courses").update({ status }).eq("id", id).eq("instructor_id", userId);
   if (!error && status === "pending") after(() => emailCourseSubmitted(id));
   if (!error && (status === "pending" || status === "published")) after(() => reviewCourseText(id, userId));
   refresh();
 }
 
+// Authors delete their own drafts: the course goes to Etivio's trash (Admin > Courses > Trash), where staff can restore it.
 export async function deleteCourse(fd: FormData) {
-  const { supabase, userId } = await requireUserId();
-  await supabase.from("courses").delete().eq("id", str(fd, "id")).eq("instructor_id", userId);
+  const { userId } = await requireUserId();
+  const db = createAdminClient();
+  const id = str(fd, "id");
+  const { data: c } = await db.from("courses").select("status").eq("id", id).eq("instructor_id", userId).is("deleted_at", null).maybeSingle();
+  if (c?.status === "draft") await db.from("courses").update({ status: "archived", trashed_status: "draft", deleted_at: new Date().toISOString(), deleted_by: userId }).eq("id", id);
   redirect("/teach/courses");
 }
 

@@ -38,6 +38,43 @@ export function adminMessageEmail({ name, subject, body, sender }: { name: strin
   });
 }
 
+// To someone a tutor or admin added to a course by email (for example a student taught offline) who has no Etivio
+// account yet. Signing up with this address enrolls them automatically. `note` is the tutor's own optional message.
+export function courseInviteEmail({ name, course, inviter, note, signupUrl }: { name: string | null; course: string; inviter: string; note: string | null; signupUrl: string }) {
+  const paragraphs = (note ?? "").split(/\n+/).map((p) => p.trim()).filter(Boolean);
+  return build(`${inviter} added you to ${course} on Etivio`, {
+    preheader: `Your place in ${course} is waiting. Create your free Etivio account to start.`,
+    banner: "invite",
+    heading: "Your course is waiting",
+    ...(name ? { greeting: name } : {}),
+    blocks: [
+      { p: `${inviter} has given you access to ${course} on Etivio. Create your free account with this email address and the course will be in your dashboard straight away. There's nothing to pay.` },
+      ...paragraphs.map((p) => ({ quote: p })),
+      { list: ["Click the button below and sign up with this same email address", "Confirm your email from the message we send you", "Open My courses and start learning"] },
+      { p: "Already have an Etivio account with this email? Just sign in at etivio.co/login and the course will be there." },
+    ],
+    info: { title: course, rows: [["Added by", inviter], ["Price", "Free for you"]] },
+    cta: { label: "Create my account", url: signupUrl },
+    reason: `You're getting this because ${inviter} added your email address to a course on Etivio. If you weren't expecting it, you can ignore this email.`,
+  });
+}
+
+// An email an admin sends to a group (Admin › Emails › Send to a group). The text is escaped; blank lines make new
+// paragraphs.
+export function broadcastEmail({ name, subject, body, ctaLabel, ctaUrl }: { name: string | null; subject: string; body: string; ctaLabel?: string | null; ctaUrl?: string | null }) {
+  const paragraphs = body.split(/\n+/).map((p) => p.trim()).filter(Boolean);
+  return build(subject, {
+    preheader: excerpt(paragraphs[0] ?? subject, 110),
+    banner: "announcement",
+    heading: subject,
+    ...(name ? { greeting: name } : {}),
+    // The layout signs off as the Etivio team; the sender's name goes in the inbox preview instead of a second sign-off.
+    blocks: paragraphs.map((p) => ({ p })),
+    cta: ctaLabel && ctaUrl ? { label: ctaLabel, url: ctaUrl } : { label: "Open Etivio", url: siteUrl() },
+    reason: "You're getting this because you're part of Etivio. You can reply to this email.",
+  });
+}
+
 // `access` is "Lifetime" or the period with its end date, e.g. "6 months (until 27 Apr 2027)".
 export function enrolledEmail({ name, course, instructor, courseId, access }: { name: string; course: string; instructor: string | null; courseId: string; access: string }) {
   return build(`You're enrolled: ${course}`, {
@@ -49,6 +86,23 @@ export function enrolledEmail({ name, course, instructor, courseId, access }: { 
     info: { title: course, rows: [...(instructor ? ([["Instructor", instructor]] as [string, string][]) : []), ["Access", access], ["Certificate", "On completion"]] },
     cta: { label: "Start learning", url: `${siteUrl()}/learn/course/${courseId}` },
     reason: "You're getting this because you enrolled in a course on Etivio.",
+  });
+}
+
+export function preorderCancelledEmail({ name, product, reason }: { name: string; product: string; reason: string }) {
+  return build(`Your pre-order was cancelled: ${product}`, {
+    preheader: `${product} won't be released, and you'll be refunded in full.`,
+    banner: "receipt",
+    heading: "Your pre-order was cancelled",
+    greeting: name,
+    blocks: [
+      { p: `We're sorry: ${product} can't be delivered, so we've cancelled your pre-order and you'll get your money back in full.` },
+      { p: `Why: ${reason}` },
+      { p: "The part you paid by card or bank goes back to the account you paid with, through Paystack. Paystack says refunds usually arrive within 3 to 10 working days. Any part you paid from your Etivio wallet is already back in your wallet." },
+    ],
+    info: { title: product, rows: [["Status", "Cancelled, refund on its way"]] },
+    cta: { label: "See my library", url: `${siteUrl()}/learn/library` },
+    reason: "You're getting this because you pre-ordered this product on Etivio.",
   });
 }
 
@@ -116,15 +170,18 @@ export function applicationEmail({ name, role, approved, note }: { name: string;
   const r = ROLE_NAMES[role] ?? role.replace(/_/g, " ");
   const a = article(r);
   const noteBlock = note ? [{ p: "A note from the team:" }, { quote: note }] : [];
+  const onboard = role === "tutor" || role === "coach";
   return approved
     ? build(`You're approved as an Etivio ${r}`, {
         preheader: `You can now create on Etivio as ${a} ${r}.`,
         banner: "application_approved",
         heading: `Welcome aboard, ${title(r)}!`,
         greeting: name,
-        blocks: [{ p: `Good news: your application to become ${a} ${r} on Etivio was approved. Switch to Teach in your dashboard to start building your first course.` }, ...noteBlock],
-        info: { title: "Application approved", rows: [["Role", title(r)], ["Next step", "Create your first course"]] },
-        cta: { label: "Open your Teach dashboard", url: `${siteUrl()}/teach` },
+        blocks: onboard
+          ? [{ p: `Good news: your application to become ${a} ${r} on Etivio was approved. Next, set up your ${r} account: add your professional details, sign the ${r} agreement and see how Etivio works. It takes about ten minutes.` }, ...noteBlock]
+          : [{ p: `Good news: your application to become ${a} ${r} on Etivio was approved. Switch to Teach in your dashboard to start building your first course.` }, ...noteBlock],
+        info: { title: "Application approved", rows: [["Role", title(r)], ["Next step", onboard ? "Finish your onboarding" : "Create your first course"]] },
+        cta: onboard ? { label: "Start your onboarding", url: `${siteUrl()}/onboarding/${role}` } : { label: "Open your Teach dashboard", url: `${siteUrl()}/teach` },
         reason: "You're getting this because you applied to teach on Etivio.",
       })
     : build(`Your Etivio ${r} application`, {
@@ -139,6 +196,19 @@ export function applicationEmail({ name, role, approved, note }: { name: string;
         ],
         reason: "You're getting this because you applied to teach on Etivio.",
       });
+}
+
+export function applicationReceivedEmail({ name, role, message, url }: { name: string; role: string; message: string; url: string }) {
+  const r = ROLE_NAMES[role] ?? role.replace(/_/g, " ");
+  return build(`New ${r} application: ${name}`, {
+    preheader: `${name} wants to be ${article(r)} ${r} on Etivio.`,
+    banner: "product_review",
+    heading: `A new ${r} application`,
+    blocks: [{ p: `${name} applied to be ${article(r)} ${r}. Approve them so they can start onboarding straight away.` }, { quote: excerpt(message, 600) }],
+    info: { title: name, rows: [["Role", title(r)]] },
+    cta: { label: "Review it", url },
+    reason: "You're getting this because you manage applications on Etivio.",
+  });
 }
 
 export function announcementEmail({ name, title: heading, summary }: { name: string; title: string; summary: string }) {
@@ -180,6 +250,38 @@ export function guestAccessEmail({ name, item, email, password, accessUrl, login
     info: { title: item, rows: [["Sign-in email", email], ["Temporary password", password], ["Sign in at", loginUrl.replace(/^https?:\/\//, "")]] },
     cta: { label: "Go to my purchase", url: accessUrl },
     reason: "You're getting this because you bought something on Etivio without an account. Didn't make this purchase? Reply to this email.",
+  });
+}
+
+// A new author whose account Etivio staff created, usually to hand them a course we built for them.
+export function authorAccessEmail({ name, email, password, accessUrl, loginUrl }: { name: string; email: string; password: string; accessUrl: string; loginUrl: string }) {
+  return build("Your Etivio author account is ready", {
+    preheader: "Etivio set up your author account. Here's how to sign in.",
+    banner: "welcome",
+    heading: "Welcome to Etivio",
+    greeting: name,
+    blocks: [
+      { p: "The Etivio team has set up an author account for you. Courses we publish under your name show up in your Teach dashboard, with your students, reviews and earnings." },
+      { p: "Tap the button to go straight in (it works for the next hour). After that, sign in with the details below. The first time you sign in, you'll choose your own password." },
+      { p: "Share your own course links from Teach, Courses: you keep the bigger share of every sale they bring in." },
+    ],
+    info: { title: "Your sign-in", rows: [["Sign-in email", email], ["Temporary password", password], ["Sign in at", loginUrl.replace(/^https?:\/\//, "")]] },
+    cta: { label: "Go to my Teach dashboard", url: accessUrl },
+    reason: "You're getting this because the Etivio team created an author account for you. Not expecting it? Reply to this email.",
+  });
+}
+
+// Tells an author what happened to their price change request.
+export function priceDecisionEmail({ name, course, approved, price, note, url }: { name: string; course: string; approved: boolean; price: string; note: string; url: string }) {
+  return build(approved ? `New price approved: ${course}` : `Price change not approved: ${course}`, {
+    preheader: approved ? `${course} now sells for ${price}.` : `Your price request for ${course} wasn't approved.`,
+    banner: approved ? "application_approved" : "welcome",
+    heading: approved ? "Your new price is live" : "Price change not approved",
+    greeting: name,
+    blocks: [{ p: approved ? `The Etivio team approved your request. ${course} now sells for ${price}.` : `The Etivio team looked at your request to change the price of ${course} to ${price} and kept the current price for now.` }, ...(note ? [{ p: note }] : [])],
+    info: { title: course, rows: [["Price", approved ? price : `${price} requested`]] },
+    cta: { label: "Open your course", url },
+    reason: "You're getting this because you asked to change a course price on Etivio.",
   });
 }
 
@@ -390,6 +492,20 @@ export function sampleEmails(): { key: string; label: string; group: "App" | "Si
       group: "App",
       when: "An announcement is published, or its scheduled time arrives",
       email: announcementEmail({ name: "Ada", title: "New: course details pages", summary: "You can now open any course to see its full outline, what's included, reviews from other learners, and the instructor, before you enroll. Head to Browse courses to try it." }),
+    },
+    {
+      key: "course_invite",
+      label: "Added to a course",
+      group: "App",
+      when: "A tutor or admin adds someone without an account to a course by email",
+      email: courseInviteEmail({ name: "Ada", course: "Introduction To Web-Design", inviter: "Nnamdi Obi", note: "Thanks for joining my Saturday class. All our lessons are now on Etivio.", signupUrl: `${siteUrl()}/signup?email=ada%40example.com` }),
+    },
+    {
+      key: "broadcast",
+      label: "Email to a group",
+      group: "App",
+      when: "An admin sends an email from Admin › Emails › Send to a group",
+      email: broadcastEmail({ name: "Ada", subject: "New courses this month", body: "We've added three new courses on design, data and freelancing.\n\nThey're free to preview, so take a look this week." }),
     },
     {
       key: "guest_access",
