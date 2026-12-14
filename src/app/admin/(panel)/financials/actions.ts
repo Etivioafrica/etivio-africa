@@ -2,6 +2,8 @@
 import { refresh } from "next/cache";
 import { after } from "next/server";
 import { emailPayoutPaid } from "@/lib/email/notify";
+import { createTransferRecipient, initiateTransfer, paystackReady } from "@/lib/paystack";
+import { SENDING_NOTE, TRANSFER_PREFIX, settlePayoutTransfer } from "@/lib/data/payouts";
 import { renewAccess } from "@/lib/data/access";
 import { audit, requireAdmin } from "@/lib/admin";
 import { nairaToMinor } from "@/lib/format";
@@ -97,6 +99,9 @@ export async function setPayoutStatus(fd: FormData) {
   const id = str(fd, "id");
   const status = str(fd, "status") === "paid" ? "paid" : "cancelled";
   const reference = str(fd, "reference").slice(0, 80);
+  // While Paystack is sending it, the transfer decides: paying by hand or cancelling could pay twice or lose track.
+  const { data: current } = await db.from("payouts").select("note").eq("id", id).maybeSingle();
+  if (current?.note === SENDING_NOTE) return;
   const { data: changed } = await db
     .from("payouts")
     .update({ status, paid_at: status === "paid" ? new Date().toISOString() : null, ...(status === "paid" && reference ? { reference } : {}) })
@@ -106,4 +111,42 @@ export async function setPayoutStatus(fd: FormData) {
   if (status === "paid" && changed?.length) after(() => emailPayoutPaid(id));
   await audit(admin.id, `payout.${status}`, { type: "payout", id });
   refresh();
+}
+
+// Approve & send: Paystack transfers the payout to the tutor's saved bank account. The payout stays "pending" with a
+// note while Paystack processes it; the webhook (or a success reply here) marks it paid and emails the tutor.
+export async function sendPayout(_prev: FormState, fd: FormData): Promise<FormState> {
+  const { admin, db } = await requireAdmin("financials");
+  if (!paystackReady()) return { error: "Paystack isn't set up on this server." };
+  const id = str(fd, "id");
+  const { data: payout } = await db.from("payouts").select("id, instructor_id, amount_minor, status, reference, note").eq("id", id).maybeSingle();
+  if (!payout || payout.status !== "pending") return { error: "This payout is no longer waiting." };
+  // Never start a second transfer while one may still be on its way.
+  if (payout.reference?.startsWith(TRANSFER_PREFIX) && payout.note === SENDING_NOTE) {
+    await settlePayoutTransfer(payout.reference);
+    return { error: "Paystack is already sending this payout. Refresh in a minute." };
+  }
+  const { data: account } = await db.from("payout_accounts").select("account_name, account_number, bank_code, verified_at").eq("user_id", payout.instructor_id).maybeSingle();
+  if (!account?.account_number || !account.bank_code) return { error: "This tutor hasn't added a bank account." };
+  if (!account.verified_at) return { error: "This tutor's bank account isn't verified yet." };
+
+  const recipient = await createTransferRecipient({ name: account.account_name, accountNumber: account.account_number, bankCode: account.bank_code });
+  if (!recipient.status || !recipient.data) return { error: `Paystack: ${recipient.message}` };
+  const reference = `${TRANSFER_PREFIX}${payout.id.replaceAll("-", "")}_${Date.now().toString(36)}`;
+  // Saved before sending, so the webhook can find the payout even if it arrives before Paystack's reply here.
+  await db.from("payouts").update({ reference, note: SENDING_NOTE }).eq("id", payout.id).eq("status", "pending");
+  const transfer = await initiateTransfer({ amountMinor: payout.amount_minor, recipient: recipient.data.recipient_code, reference, reason: "Etivio payout" });
+  if (!transfer.status || !transfer.data) {
+    await db.from("payouts").update({ note: `Paystack didn't send: ${transfer.message}` }).eq("id", payout.id).eq("status", "pending");
+    refresh();
+    return { error: `Paystack: ${transfer.message}` };
+  }
+  await audit(admin.id, "payout.send", { type: "payout", id: payout.id }, { reference, status: transfer.data.status });
+  if (transfer.data.status === "otp") {
+    refresh();
+    return { error: "Paystack is asking for an OTP. Turn off transfer confirmation in Paystack → Settings → Preferences, or approve it in the Paystack dashboard." };
+  }
+  if (transfer.data.status === "success") await settlePayoutTransfer(reference);
+  refresh();
+  return { ok: transfer.data.status === "success" ? "Sent. The tutor has been emailed." : "Paystack is sending it. It's marked paid when the bank confirms." };
 }

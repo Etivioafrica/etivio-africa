@@ -5,7 +5,7 @@ import { BarChart } from "@/components/dash/BarChart";
 import { requireAdmin } from "@/lib/admin";
 import { monthLabel, profileNames } from "@/lib/data/admin";
 import { compactMoney, formatDate, formatMoney } from "@/lib/format";
-import { setPayoutStatus } from "./actions";
+import { PayoutActions } from "./PayoutActions";
 import { PayoutForm } from "./PayoutForm";
 
 export const metadata = { title: "Financials" };
@@ -16,7 +16,7 @@ export default async function Financials() {
     db.rpc("admin_monthly_revenue", { p_months: 12 }),
     db.rpc("admin_instructor_balances"),
     db.from("payments").select("amount_minor, platform_fee_minor, instructor_share_minor, status"),
-    db.from("payouts").select("id, instructor_id, amount_minor, status, reference, created_at, paid_at, requested_by_tutor, bank_details").order("status", { ascending: false }).order("created_at", { ascending: false }).limit(30),
+    db.from("payouts").select("id, instructor_id, amount_minor, status, reference, note, created_at, paid_at, requested_by_tutor, bank_details").order("status", { ascending: false }).order("created_at", { ascending: false }).limit(30),
     db
       .from("payments")
       .select("id, amount_minor, currency, status, provider, reference, paid_at, created_at, buyer:profiles!payments_user_id_fkey(full_name), course:courses(title), product:products(title)")
@@ -169,48 +169,29 @@ export default async function Financials() {
             )}
           </div>
           {payouts?.length ? (
-            <table className="et-table">
-              <tbody>
-                {payouts.map((p) => (
-                  <tr key={p.id}>
-                    <td>
+            <ul className="et-po-list">
+              {payouts.map((p) => (
+                <li key={p.id}>
+                  <div className="et-po-top">
+                    <span className="et-po-who">
                       <b>{payoutNames.get(p.instructor_id) ?? "Instructor"}</b>
                       <small>
                         {p.requested_by_tutor ? "Withdrawal request · " : ""}
                         {formatDate(p.created_at)}
-                        {p.reference ? ` · ${p.reference}` : ""}
+                        {p.reference && !p.reference.startsWith("etvpo_") ? ` · ${p.reference}` : ""}
                       </small>
                       {p.bank_details && <small className="et-wd-bank">{p.bank_details}</small>}
-                    </td>
-                    <td className="et-money et-td-right">{formatMoney(p.amount_minor)}</td>
-                    <td>
+                    </span>
+                    <span className="et-po-amount">
+                      <b className="et-money">{formatMoney(p.amount_minor)}</b>
                       <Status value={p.status} />
-                    </td>
-                    <td className="et-td-right">
-                      {p.status === "pending" && (
-                        <span className="et-inline" style={{ justifyContent: "flex-end" }}>
-                          <form action={setPayoutStatus} className="et-inline">
-                            <input type="hidden" name="id" value={p.id} />
-                            <input type="hidden" name="status" value="paid" />
-                            <input name="reference" className="et-input et-wd-ref" placeholder="Transfer ref (optional)" aria-label="Transfer reference" />
-                            <button type="submit" className="et-btn et-btn-success et-btn-sm">
-                              Mark paid
-                            </button>
-                          </form>
-                          <form action={setPayoutStatus}>
-                            <input type="hidden" name="id" value={p.id} />
-                            <input type="hidden" name="status" value="cancelled" />
-                            <button type="submit" className="et-btn et-btn-ghost et-btn-sm">
-                              Cancel
-                            </button>
-                          </form>
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    </span>
+                  </div>
+                  {p.note && p.status === "pending" && p.note !== "Withdrawal requested by the tutor" && <p className="et-po-note">{p.note}</p>}
+                  {p.status === "pending" && <PayoutActions id={p.id} sending={p.note === "Sending through Paystack"} />}
+                </li>
+              ))}
+            </ul>
           ) : (
             <p className="et-empty">No payouts yet.</p>
           )}
