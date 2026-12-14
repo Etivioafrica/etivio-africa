@@ -33,6 +33,7 @@ const KINDS: Record<string, string> = {
   course_submitted: "Course to review",
   test: "Test",
   admin_message: "Direct message",
+  ceo_letter: "CEO letter",
   coach_welcome: "Coach welcome",
 };
 

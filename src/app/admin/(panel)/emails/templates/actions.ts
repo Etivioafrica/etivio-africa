@@ -6,6 +6,7 @@ import { authLink } from "@/lib/email/auth-links";
 import { sendEmail } from "@/lib/email/send";
 import { fillStored } from "@/lib/email/stored";
 import { authEmail, type AuthEmail } from "@/lib/email/templates";
+import { recipient } from "@/lib/email/recipients";
 import type { Json } from "@/lib/database.types";
 
 type Result = { ok?: string; error?: string };
@@ -67,4 +68,20 @@ export async function sendTemplateTest(key: string, input: { subject: string; ht
   const email = fillStored({ subject: `[Test] ${input.subject || def.subject}`, html: input.html }, sampleVars(def));
   const res = await sendEmail({ to: admin.email, userId: admin.id, kind: "test", ref: key, ...email });
   return res.ok ? { ok: `Test sent to ${admin.email}.` } : { error: res.error ?? "Couldn't send the test." };
+}
+
+// Sends a CEO letter to one person, from the design as it is in the editor (saved or not). The name is theirs; links use
+// the real site. Goes out even if they have turned notifications off, because the CEO chose to write to them.
+export async function sendLetterToUser(key: string, userId: string, input: { subject: string; html: string }): Promise<Result> {
+  const { admin } = await requireAdmin("emails");
+  const def = templateDef(key);
+  if (!def || def.from !== "ceo") return { error: "Only the CEO letters can be sent from here." };
+  if (!input.html || input.html.length > MAX_HTML) return { error: "That design is too large to send." };
+  const r = await recipient(userId);
+  if (!r) return { error: "This person has no active account or email address." };
+  const email = fillStored({ subject: input.subject.trim() || def.subject, html: input.html }, { ...sampleVars(def), name: r.name });
+  const res = await sendEmail({ to: r.email, userId, kind: "ceo_letter", ref: key, ...email });
+  if (!res.ok) return { error: res.error ?? "Couldn't send the letter." };
+  await audit(admin.id, "email_template.send", { type: "user", id: userId }, { key });
+  return { ok: `Sent to ${r.email}.` };
 }
