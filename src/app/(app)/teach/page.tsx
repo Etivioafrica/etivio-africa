@@ -9,6 +9,7 @@ import { getMyStudents, getMyTeachingCourses } from "@/lib/data/teach";
 import { formatDate, formatPrice } from "@/lib/format";
 import { RoleApplication } from "../roles/RoleApplication";
 import { OnboardingBanner } from "@/components/onboarding/OnboardingBanner";
+import { MobileTeachHome } from "@/components/dash/MobileTeachHome";
 
 export const metadata = { title: "Creator dashboard" };
 
@@ -26,7 +27,14 @@ export default async function TeachDashboard() {
   const totalLessons = courses.reduce((n, c) => n + c.lessonCount, 0);
 
   return (
-    <div className="et-page">
+    <div className="et-page et-thome">
+      <MobileTeachHome
+        name={(user.name || "there").split(" ")[0]}
+        avatar={{ src: user.avatarUrl, seed: user.name || user.email }}
+        inbox="/teach/messages"
+        courses={courses}
+        students={students}
+      />
       <PageHead title="Creator dashboard" sub="Your courses, books and students at a glance.">
         <Link href="/teach/courses/new" className="et-btn et-btn-primary">
           <Plus size={15} />
