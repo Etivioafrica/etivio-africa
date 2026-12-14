@@ -339,7 +339,7 @@ export function saleEmail({ name, item, amount, earning, url }: { name: string; 
     banner: "receipt",
     heading: "You made a sale!",
     greeting: name,
-    blocks: [{ p: "Someone just bought from you on Etivio. Your share has been added to your earnings and will be included in your next payout." }],
+    blocks: [{ p: "Someone just bought from you on Etivio. Your share is on your Earnings page: courses and ready products are sent to your bank automatically, usually the next working day." }],
     info: { title: item, rows: [["Price paid", amount], ["Your earning", earning]] },
     cta: { label: "See your earnings", url },
     reason: "You're getting this because you sell on Etivio.",

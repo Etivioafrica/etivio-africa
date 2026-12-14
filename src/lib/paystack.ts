@@ -17,10 +17,45 @@ async function call<T>(path: string, init?: RequestInit): Promise<Res<T>> {
   return (await res.json().catch(() => ({ status: false, message: "Paystack didn't respond." }))) as Res<T>;
 }
 
-export function initializeTransaction(input: { email: string; amountMinor: number; currency: string; reference: string; callbackUrl: string; metadata: Record<string, unknown> }) {
+// A dynamic split for one payment: fixed amounts (kobo) to tutors' subaccounts, the rest to Etivio. Paystack's fee is
+// shared in proportion to each side's cut ("all-proportional").
+export type PaymentSplit = { subaccounts: { subaccount: string; share: number }[] };
+
+export function initializeTransaction(input: {
+  email: string;
+  amountMinor: number;
+  currency: string;
+  reference: string;
+  callbackUrl: string;
+  metadata: Record<string, unknown>;
+  split?: PaymentSplit;
+}) {
   return call<{ authorization_url: string; reference: string }>("/transaction/initialize", {
     method: "POST",
-    body: JSON.stringify({ email: input.email, amount: input.amountMinor, currency: input.currency, reference: input.reference, callback_url: input.callbackUrl, metadata: input.metadata }),
+    body: JSON.stringify({
+      email: input.email,
+      amount: input.amountMinor,
+      currency: input.currency,
+      reference: input.reference,
+      callback_url: input.callbackUrl,
+      metadata: input.metadata,
+      ...(input.split ? { split: { type: "flat", bearer_type: "all-proportional", subaccounts: input.split.subaccounts } } : {}),
+    }),
+  });
+}
+
+// A tutor's Paystack subaccount, so their share of a sale settles straight to their bank. percentage_charge is
+// Etivio's default cut; every payment sets its own split amounts, so it isn't what's used.
+export function createSubaccount(input: { businessName: string; bankCode: string; accountNumber: string; email?: string }) {
+  return call<{ subaccount_code: string }>("/subaccount", {
+    method: "POST",
+    body: JSON.stringify({
+      business_name: input.businessName.slice(0, 100),
+      settlement_bank: input.bankCode,
+      account_number: input.accountNumber,
+      percentage_charge: 20,
+      ...(input.email ? { primary_contact_email: input.email } : {}),
+    }),
   });
 }
 

@@ -342,6 +342,8 @@ export async function savePayoutAccount(_prev: FormState, fd: FormData): Promise
     account_number: accountNumber,
     account_name: accountName,
     verified_at: resolved ? new Date().toISOString() : null,
+    // New bank details need a new Paystack subaccount; the next split sale creates it.
+    paystack_subaccount_code: null,
   });
   if (error) return { error: "Could not save your payout account." };
   refresh();
