@@ -129,8 +129,8 @@ export function MobileFab({ pathname, features }: { pathname: string; features: 
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [open]);
-  // Not on chat screens: the button would sit on top of the message box's Send button.
-  if ((!ai && !campus) || /\/messages(\/|$)/.test(pathname)) return null;
+  // Not on chat or support screens: the button would sit on top of the message box, its fields and its Send button.
+  if ((!ai && !campus) || /\/(messages|support)(\/|$)/.test(pathname)) return null;
 
   const post = () => {
     setOpen(false);
