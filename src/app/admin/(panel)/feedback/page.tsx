@@ -18,9 +18,14 @@ async function Inbox({ searchParams }: { searchParams: Promise<{ status?: string
   const { db } = await requireAdmin("feedback");
   const sp = await searchParams;
   const status = FEEDBACK_STATUSES.find((s) => s === sp.status);
-  let q = db.from("feedback").select("id, created_at, kind, message, rating, email, page, source, status, user:profiles!feedback_user_id_fkey(full_name)").order("created_at", { ascending: false }).limit(200);
+  let q = db.from("feedback").select("id, created_at, kind, message, rating, email, page, source, status, user_id").order("created_at", { ascending: false }).limit(200);
   if (status) q = q.eq("status", status);
-  const { data } = await q;
+  const { data: rows } = await q;
+  // feedback.user_id points at auth.users, not profiles, so names are looked up separately.
+  const ids = [...new Set((rows ?? []).map((f) => f.user_id).filter((id): id is string => !!id))];
+  const { data: people } = ids.length ? await db.from("profiles").select("id, full_name").in("id", ids) : { data: [] };
+  const names = new Map((people ?? []).map((p) => [p.id, p.full_name]));
+  const data = (rows ?? []).map((f) => ({ ...f, user: f.user_id ? { full_name: names.get(f.user_id) ?? null } : null }));
   const kindLabel = (k: string) => FEEDBACK_KINDS.find((x) => x.id === k)?.label ?? k;
   return (
     <div>
