@@ -4,15 +4,15 @@ import { COURSE_TITLE_MAX } from "@/lib/field-limits";
 import { COURSE_STATUS_LABEL, type CourseStatus } from "@/lib/course-status";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, ArrowLeft, ArrowRight, Check, CloudUpload, ImagePlus, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { AlertCircle, ArrowLeft, ArrowRight, Check, CloudUpload, ImagePlus, ListVideo, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { aiCopy, aiCover, aiOutline } from "@/app/(app)/teach/ai-actions";
 import { CropUpload, type CropUploadHandle } from "@/components/dash/CropUpload";
 import { useToast } from "@/components/dash/useToast";
 import type { Category } from "@/components/dash/CategoryManager";
-import { createCourseFull, updateCourseFull, type Created, type LessonFile } from "../actions";
+import { createCourseFull, importYouTubePlaylist, updateCourseFull, type Created, type LessonFile } from "../actions";
 import { LessonCard, hasText, type LessonPatch, type WizLesson } from "./LessonCard";
 import { Select } from "@/components/dash/Select";
-import { confirmDialog } from "@/components/dash/dialogs";
+import { alertDialog, confirmDialog, promptDialog } from "@/components/dash/dialogs";
 import { ACCESS_PRESETS, accessLabel, accessPeriod } from "@/lib/access";
 import { NewAuthor } from "./NewAuthor";
 import { PriceRequest } from "./PriceRequest";
@@ -245,6 +245,30 @@ export function CourseWizard({
         lessons: m.lessons.map((l) => ({ ...l, id: l.id ?? c.lessons[String(l.key)], files: l.files.map((f) => (f.id ? f : { ...f, id: c.files[f.url] })) })),
       })),
     );
+  }
+
+  // Import a YouTube playlist: every video becomes a lesson (title and link) in a new module, in playlist order. The
+  // lessons can then be renamed, regrouped and reordered like any other; nothing is saved until the course is.
+  const [importing, setImporting] = useState(false);
+  async function importPlaylist() {
+    const link = await promptDialog({
+      title: "Import a YouTube playlist",
+      body: "Every video becomes a lesson, in playlist order, in a new module. You can rename, regroup and reorder them afterwards. The playlist must be public or unlisted.",
+      label: "Playlist link",
+      placeholder: "https://www.youtube.com/playlist?list=…",
+      confirmLabel: "Import",
+      type: "url",
+    });
+    if (!link?.trim()) return;
+    setImporting(true);
+    const res = await importYouTubePlaylist(link).catch(() => ({ error: "Couldn't reach Etivio. Check your connection and try again.", playlist: undefined }));
+    setImporting(false);
+    if (!res.playlist) return alertDialog({ title: "Couldn't import that playlist", body: res.error ?? "Try again." });
+    const { title: listTitle, videos, skipped } = res.playlist;
+    const imported: Mod = { key: nextKey(), title: listTitle.slice(0, 140), lessons: videos.map((v) => ({ ...newLesson(), title: v.title, videoUrl: v.url })) };
+    // A brand-new course still has only the empty starter module: replace it rather than leave it above.
+    setModules((ms) => (ms.length === 1 && !ms[0].id && ms[0].lessons.every((l) => !l.id && !l.title.trim() && !l.videoUrl.trim() && !hasText(l.content) && !l.files.length) ? [imported] : [...ms, imported]));
+    show(`Added ${videos.length} ${videos.length === 1 ? "lesson" : "lessons"} from "${listTitle}".${skipped ? ` ${skipped} private, deleted or repeated ${skipped === 1 ? "video was" : "videos were"} skipped.` : ""}`);
   }
 
   // A new course only reaches the server when it's created on the last step, so until then it's backed up in this
@@ -651,9 +675,14 @@ export function CourseWizard({
                 </button>
               </div>
             ))}
-            <button type="button" className="et-btn et-btn-ghost" onClick={() => setModules((ms) => [...ms, { key: nextKey(), title: "", lessons: [newLesson()] }])}>
-              <Plus size={14} /> Add module
-            </button>
+            <div className="et-wiz-mod-actions">
+              <button type="button" className="et-btn et-btn-ghost" onClick={() => setModules((ms) => [...ms, { key: nextKey(), title: "", lessons: [newLesson()] }])}>
+                <Plus size={14} /> Add module
+              </button>
+              <button type="button" className="et-btn et-btn-ghost" disabled={importing} onClick={importPlaylist}>
+                <ListVideo size={14} /> {importing ? "Importing…" : "Import a YouTube playlist"}
+              </button>
+            </div>
           </div>
         )}
 
