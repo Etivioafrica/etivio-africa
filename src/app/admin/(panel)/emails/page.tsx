@@ -11,7 +11,7 @@ import { ComposeEmailButton } from "./ComposeEmail";
 export const metadata = { title: "Emails" };
 
 const KINDS: Record<string, string> = {
-  welcome: "Welcome",
+  welcome: "CEO welcome",
   enrolled: "Enrolled",
   certificate: "Certificate",
   support_reply: "Support reply",

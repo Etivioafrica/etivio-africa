@@ -512,7 +512,7 @@ export function sampleEmails(): { key: string; label: string; group: "App" | "Si
   const courseId = "00000000-0000-0000-0000-000000000000";
   const auth = (kind: AuthEmail) => authEmail(kind, { url: `${siteUrl()}/auth/callback`, email: "ada@example.com", newEmail: "ada.okafor@example.com" });
   return [
-    { key: "welcome", label: "Welcome", group: "App", when: "First time someone finishes or skips the welcome guide", email: welcomeEmail({ name: "Ada" }) },
+    { key: "welcome", label: "Welcome Notes from the CEO", group: "App", when: "First time someone finishes or skips the welcome guide", email: welcomeEmail({ name: "Ada" }) },
     { key: "coach_welcome", label: "Message from the CEO (new coach)", group: "App", when: "Someone creates their coach profile", email: coachWelcomeEmail({ name: "Ada" }) },
     { key: "enrolled", label: "Enrolled", group: "App", when: "Enrolling in a course", email: enrolledEmail({ name: "Ada", course: "Introduction To Web-Design", instructor: "Nnamdi Obi", courseId, access: "Lifetime" }) },
     { key: "certificate", label: "Certificate earned", group: "App", when: "Finishing every lesson and quiz in a course", email: certificateEmail({ name: "Ada", course: "Introduction To Web-Design", code: "K7M2QX9P" }) },

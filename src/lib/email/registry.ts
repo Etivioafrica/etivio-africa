@@ -11,6 +11,8 @@ export type TemplateDef = {
   key: string;
   label: string;
   group: "app" | "auth";
+  // Letters written in the CEO's voice. They are still app emails; this only gathers them under "From the CEO" in Admin.
+  from?: "ceo";
   when: string;
   subject: string;
   placeholders: Placeholder[];
@@ -26,8 +28,9 @@ const manage = "<a href=\"{{settings_url}}\">Manage email preferences</a>";
 export const TEMPLATES: TemplateDef[] = [
   {
     key: "welcome",
-    label: "Welcome",
+    label: "Welcome Notes from the CEO",
     group: "app",
+    from: "ceo",
     when: "First time someone finishes or skips the welcome guide",
     subject: "A note from Nnamdi, welcome to Etivio",
     placeholders: [name, P("browse_url", "Browse courses link", `${SITE()}/learn/browse`)],
@@ -45,6 +48,7 @@ export const TEMPLATES: TemplateDef[] = [
     key: "coach_welcome",
     label: "Message from the CEO (new coach)",
     group: "app",
+    from: "ceo",
     when: "Someone creates their coach profile",
     subject: "A note from Nnamdi, welcome to coaching on Etivio",
     placeholders: [name, P("coaching_url", "Coaching dashboard link", `${SITE()}/teach/coaching`)],
