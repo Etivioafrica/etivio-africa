@@ -26,10 +26,10 @@ export type CouponFormValue = {
 export type PickItem = { id: string; title: string; type: "course" | "product"; meta: string };
 
 const APPLIES = [
-  { v: "all", label: "Everything" },
-  { v: "courses", label: "All courses" },
-  { v: "products", label: "All products" },
-  { v: "selected", label: "Chosen items" },
+  { v: "all", label: "Everything", mine: "Everything I sell" },
+  { v: "courses", label: "All courses", mine: "All my courses" },
+  { v: "products", label: "All products", mine: "All my products" },
+  { v: "selected", label: "Chosen items", mine: "Chosen items" },
 ] as const;
 
 // Lagos time for datetime-local inputs.
@@ -41,8 +41,20 @@ function randomCode() {
   return `ETIVIO-${Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join("")}`;
 }
 
-export function CouponForm({ coupon, items }: { coupon: CouponFormValue | null; items: PickItem[] }) {
-  const [state, action] = useActionState<FormState, FormData>(saveCoupon, null);
+// Used by Admin › Coupons and by tutors in Teach › Coupons. A tutor's form (`mine`) saves through their own action and
+// only lists their own courses and products; the scope labels say "my" so it's clear it never covers anyone else's.
+export function CouponForm({
+  coupon,
+  items,
+  save = saveCoupon,
+  mine = false,
+}: {
+  coupon: CouponFormValue | null;
+  items: PickItem[];
+  save?: (prev: FormState, fd: FormData) => Promise<FormState>;
+  mine?: boolean;
+}) {
+  const [state, action] = useActionState<FormState, FormData>(save, null);
   const [code, setCode] = useState(coupon?.code ?? "");
   const [kind, setKind] = useState<"percent" | "fixed">(coupon?.kind ?? "percent");
   const [value, setValue] = useState(coupon ? String(coupon.kind === "percent" ? coupon.value : coupon.value / 100) : "");
@@ -58,7 +70,8 @@ export function CouponForm({ coupon, items }: { coupon: CouponFormValue | null; 
   }, [items, find]);
   const people = emails.split(/[\s,;]+/).filter(Boolean).length;
   const offLabel = value ? (kind === "percent" ? `${value}% off` : `₦${Number(value).toLocaleString()} off`) : kind === "percent" ? "__% off" : "₦__ off";
-  const scopeLabel = applies === "all" ? "everything" : applies === "courses" ? "all courses" : applies === "products" ? "all products" : `${picked.size} chosen ${picked.size === 1 ? "item" : "items"}`;
+  const my = mine ? "my " : "";
+  const scopeLabel = applies === "all" ? (mine ? "everything I sell" : "everything") : applies === "courses" ? `all ${my}courses` : applies === "products" ? `all ${my}products` : `${picked.size} chosen ${picked.size === 1 ? "item" : "items"}`;
 
   return (
     <form action={action} className="et-cp-form">
@@ -86,7 +99,7 @@ export function CouponForm({ coupon, items }: { coupon: CouponFormValue | null; 
             <small>Letters, numbers, dashes and underscores. People type it at checkout.</small>
           </div>
           <div className="et-field">
-            <label htmlFor="cp-desc">Note for your team</label>
+            <label htmlFor="cp-desc">{mine ? "Note for yourself" : "Note for your team"}</label>
             <input id="cp-desc" name="description" defaultValue={coupon?.description ?? ""} maxLength={300} placeholder="e.g. For the Lagos bootcamp cohort" />
           </div>
         </section>
@@ -117,7 +130,7 @@ export function CouponForm({ coupon, items }: { coupon: CouponFormValue | null; 
           <div className="et-seg" role="radiogroup" aria-label="Applies to">
             {APPLIES.map((a) => (
               <button key={a.v} type="button" className={applies === a.v ? "is-on" : ""} onClick={() => setApplies(a.v)}>
-                {a.label}
+                {mine ? a.mine : a.label}
               </button>
             ))}
           </div>
@@ -125,7 +138,7 @@ export function CouponForm({ coupon, items }: { coupon: CouponFormValue | null; 
             <div className="et-cp-picker">
               <div className="et-cp-find">
                 <Search size={14} />
-                <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search courses and products" aria-label="Search items" />
+                <input value={find} onChange={(e) => setFind(e.target.value)} placeholder={mine ? "Search your courses and products" : "Search courses and products"} aria-label="Search items" />
                 <span>{picked.size} chosen</span>
               </div>
               <ul>
@@ -152,7 +165,7 @@ export function CouponForm({ coupon, items }: { coupon: CouponFormValue | null; 
                     </label>
                   </li>
                 ))}
-                {!shown.length && <li className="et-cp-none">Nothing matches.</li>}
+                {!shown.length && <li className="et-cp-none">{items.length ? "Nothing matches." : "You have nothing published yet."}</li>}
               </ul>
             </div>
           )}

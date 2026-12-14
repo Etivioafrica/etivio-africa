@@ -19,6 +19,8 @@ const KINDS: Record<string, string> = {
   application_approved: "Application approved",
   application_rejected: "Application declined",
   announcement: "Announcement",
+  course_invite: "Added to a course",
+  broadcast: "Email to a group",
   receipt: "Receipt",
   product_approved: "Product approved",
   preorder_cancelled: "Pre-order cancelled",
@@ -40,6 +42,9 @@ export default function EmailsPage({ searchParams }: { searchParams: Promise<{ t
       <PageHead title="Emails" sub="What Etivio sends to learners, and whether it got there.">
         <Link href="/admin/emails/templates" className="et-btn et-btn-ghost">
           View all templates
+        </Link>
+        <Link href="/admin/emails/broadcast" className="et-btn et-btn-primary">
+          Send to a group
         </Link>
       </PageHead>
       <Suspense fallback={<div className="et-skel" style={{ height: 420 }} />}>

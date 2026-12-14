@@ -38,6 +38,43 @@ export function adminMessageEmail({ name, subject, body, sender }: { name: strin
   });
 }
 
+// To someone a tutor or admin added to a course by email (for example a student taught offline) who has no Etivio
+// account yet. Signing up with this address enrolls them automatically. `note` is the tutor's own optional message.
+export function courseInviteEmail({ name, course, inviter, note, signupUrl }: { name: string | null; course: string; inviter: string; note: string | null; signupUrl: string }) {
+  const paragraphs = (note ?? "").split(/\n+/).map((p) => p.trim()).filter(Boolean);
+  return build(`${inviter} added you to ${course} on Etivio`, {
+    preheader: `Your place in ${course} is waiting. Create your free Etivio account to start.`,
+    banner: "invite",
+    heading: "Your course is waiting",
+    ...(name ? { greeting: name } : {}),
+    blocks: [
+      { p: `${inviter} has given you access to ${course} on Etivio. Create your free account with this email address and the course will be in your dashboard straight away. There's nothing to pay.` },
+      ...paragraphs.map((p) => ({ quote: p })),
+      { list: ["Click the button below and sign up with this same email address", "Confirm your email from the message we send you", "Open My courses and start learning"] },
+      { p: "Already have an Etivio account with this email? Just sign in at etivio.co/login and the course will be there." },
+    ],
+    info: { title: course, rows: [["Added by", inviter], ["Price", "Free for you"]] },
+    cta: { label: "Create my account", url: signupUrl },
+    reason: `You're getting this because ${inviter} added your email address to a course on Etivio. If you weren't expecting it, you can ignore this email.`,
+  });
+}
+
+// An email an admin sends to a group (Admin › Emails › Send to a group). The text is escaped; blank lines make new
+// paragraphs.
+export function broadcastEmail({ name, subject, body, ctaLabel, ctaUrl }: { name: string | null; subject: string; body: string; ctaLabel?: string | null; ctaUrl?: string | null }) {
+  const paragraphs = body.split(/\n+/).map((p) => p.trim()).filter(Boolean);
+  return build(subject, {
+    preheader: excerpt(paragraphs[0] ?? subject, 110),
+    banner: "announcement",
+    heading: subject,
+    ...(name ? { greeting: name } : {}),
+    // The layout signs off as the Etivio team; the sender's name goes in the inbox preview instead of a second sign-off.
+    blocks: paragraphs.map((p) => ({ p })),
+    cta: ctaLabel && ctaUrl ? { label: ctaLabel, url: ctaUrl } : { label: "Open Etivio", url: siteUrl() },
+    reason: "You're getting this because you're part of Etivio. You can reply to this email.",
+  });
+}
+
 // `access` is "Lifetime" or the period with its end date, e.g. "6 months (until 27 Apr 2027)".
 export function enrolledEmail({ name, course, instructor, courseId, access }: { name: string; course: string; instructor: string | null; courseId: string; access: string }) {
   return build(`You're enrolled: ${course}`, {
@@ -455,6 +492,20 @@ export function sampleEmails(): { key: string; label: string; group: "App" | "Si
       group: "App",
       when: "An announcement is published, or its scheduled time arrives",
       email: announcementEmail({ name: "Ada", title: "New: course details pages", summary: "You can now open any course to see its full outline, what's included, reviews from other learners, and the instructor, before you enroll. Head to Browse courses to try it." }),
+    },
+    {
+      key: "course_invite",
+      label: "Added to a course",
+      group: "App",
+      when: "A tutor or admin adds someone without an account to a course by email",
+      email: courseInviteEmail({ name: "Ada", course: "Introduction To Web-Design", inviter: "Nnamdi Obi", note: "Thanks for joining my Saturday class. All our lessons are now on Etivio.", signupUrl: `${siteUrl()}/signup?email=ada%40example.com` }),
+    },
+    {
+      key: "broadcast",
+      label: "Email to a group",
+      group: "App",
+      when: "An admin sends an email from Admin › Emails › Send to a group",
+      email: broadcastEmail({ name: "Ada", subject: "New courses this month", body: "We've added three new courses on design, data and freelancing.\n\nThey're free to preview, so take a look this week." }),
     },
     {
       key: "guest_access",
