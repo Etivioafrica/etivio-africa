@@ -9,15 +9,20 @@ export type Rendered = { subject: string; html: string; text: string };
 const build = (subject: string, content: EmailContent): Rendered => ({ subject, ...render(content) });
 const excerpt = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 
+// The Welcome email, sent once when someone finishes or skips the welcome guide. It is a personal letter from the CEO.
 export function welcomeEmail({ name }: { name: string }) {
-  return build("Welcome to Etivio", {
-    preheader: "Your account is ready. Here's how to get the most out of Etivio.",
+  const first = CEO_NAME.split(" ")[0];
+  return build(`A note from ${first}, welcome to Etivio`, {
+    preheader: "Your account is ready, and a personal thank you for joining.",
     banner: "welcome",
     heading: "Welcome to Etivio",
     greeting: name,
     blocks: [
-      { p: "Your account is ready. Etivio is where you learn practical skills from instructors across Africa, at your own pace. Here's how to get going:" },
+      { p: `I'm ${first}, and I started Etivio so that practical skills are easier to learn and easier to earn from across Africa. Your account is ready, and I'm glad you're here.` },
       { list: ["Browse courses and enroll in one that fits your goal", "Learn a little each week and keep your streak going", "Finish a course to earn a certificate anyone can verify"] },
+      { p: "If something is confusing, broken, or missing, tell us. Use the chat box on the site or reply to this email. I read what comes in." },
+      { p: "Warm regards," },
+      { p: `${CEO_NAME}, Etivio` },
     ],
     cta: { label: "Browse courses", url: `${siteUrl()}/learn/browse` },
     reason: "You're getting this because you created an Etivio account. Need a hand? Just reply to this email.",
@@ -72,6 +77,27 @@ export function broadcastEmail({ name, subject, body, ctaLabel, ctaUrl }: { name
     blocks: paragraphs.map((p) => ({ p })),
     cta: ctaLabel && ctaUrl ? { label: ctaLabel, url: ctaUrl } : { label: "Open Etivio", url: siteUrl() },
     reason: "You're getting this because you're part of Etivio. You can reply to this email.",
+  });
+}
+
+// A personal note from the CEO, sent once when someone creates their coach profile.
+export const CEO_NAME = "Nnamdi Obi";
+export function coachWelcomeEmail({ name }: { name: string }) {
+  return build("A note from Nnamdi, welcome to coaching on Etivio", {
+    preheader: "Thank you for joining Etivio as a coach. Here is what to do next.",
+    banner: "welcome",
+    heading: "Welcome, coach",
+    greeting: name,
+    blocks: [
+      { p: `I'm ${CEO_NAME.split(" ")[0]}, and I'm glad you're here. You've just set up your coaching profile, which tells me you have real experience worth sharing with learners across Africa.` },
+      { p: "To start taking bookings:" },
+      { list: ["Add your weekly hours so learners can see when you're free", "Check your headline and bio. They are the first thing learners read", "Publish your page when you're ready"] },
+      { p: "If anything is unclear, reply to this email or open Support in the app. We want your first session to go well." },
+      { p: "Warm regards," },
+      { p: `${CEO_NAME}, Etivio` },
+    ],
+    cta: { label: "Finish setting up", url: `${siteUrl()}/teach/coaching` },
+    reason: "You're getting this because you created a coach profile on Etivio.",
   });
 }
 
@@ -487,6 +513,7 @@ export function sampleEmails(): { key: string; label: string; group: "App" | "Si
   const auth = (kind: AuthEmail) => authEmail(kind, { url: `${siteUrl()}/auth/callback`, email: "ada@example.com", newEmail: "ada.okafor@example.com" });
   return [
     { key: "welcome", label: "Welcome", group: "App", when: "First time someone finishes or skips the welcome guide", email: welcomeEmail({ name: "Ada" }) },
+    { key: "coach_welcome", label: "Message from the CEO (new coach)", group: "App", when: "Someone creates their coach profile", email: coachWelcomeEmail({ name: "Ada" }) },
     { key: "enrolled", label: "Enrolled", group: "App", when: "Enrolling in a course", email: enrolledEmail({ name: "Ada", course: "Introduction To Web-Design", instructor: "Nnamdi Obi", courseId, access: "Lifetime" }) },
     { key: "certificate", label: "Certificate earned", group: "App", when: "Finishing every lesson and quiz in a course", email: certificateEmail({ name: "Ada", course: "Introduction To Web-Design", code: "K7M2QX9P" }) },
     {
