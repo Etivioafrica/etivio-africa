@@ -29,10 +29,10 @@ export const metadata: Metadata = {
   openGraph: { siteName: "Etivio", locale: "en_NG", type: "website" },
   twitter: { card: "summary_large_image" },
   manifest: "/manifest.webmanifest",
-  // Added to the iPhone home screen, Etivio opens like an app. A solid status bar (never the translucent one: iOS
-  // shortens the page by the status bar height and leaves an empty band under the tab bar). "default" is white with
-  // dark text, matching the app's white header.
-  appleWebApp: { capable: true, title: "Etivio", statusBarStyle: "default" },
+  // Added to the iPhone home screen, Etivio opens like an app and runs under a see-through status bar, so the blue
+  // Home header reaches the top of the screen. The status bar text is white; globals.css puts a blue strip behind it
+  // on every page so it stays readable on white headers, and fixes the bottom edge iOS gets wrong in this mode.
+  appleWebApp: { capable: true, title: "Etivio", statusBarStyle: "black-translucent" },
   icons: {
     icon: [
       { url: "/favicon.ico" },
