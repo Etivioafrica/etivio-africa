@@ -103,6 +103,15 @@
 /* Phone Home (/learn): a blue band with greeting, inbox and search in place of the top bar and banner, then a rounded
    sheet with the ongoing courses sliding sideways. */
 .et-mhome{display:none}
+.et-mstu{display:none;list-style:none;margin:0;padding:0}
+.et-mstu li + li{border-top:1px solid var(--a-border)}
+.et-mstu a{display:flex;align-items:center;gap:12px;padding:13px 14px;color:var(--a-fg)}
+.et-mstu .et-avatar{flex-shrink:0;width:40px;height:40px}
+.et-mstu span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.et-mstu b{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.et-mstu small{font-size:12.5px;color:var(--a-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.et-mstu em{font-style:normal;font-size:13px;font-weight:700;color:var(--accent)}
+.et-mstu svg{flex-shrink:0;color:var(--a-faint)}
 @media(max-width:860px){
   /* Keyed off data-phone-home (see globals.css), not :has(.et-mhome): Home stays mounted, hidden, after you leave it, and
      the old rule then hid the top bar and its padding on every screen, pushing content up under the status bar. */
@@ -157,4 +166,8 @@
   .et-mteach-list em{font-style:normal;font-size:13px;font-weight:700;color:#1d4ed8}
   .et-mteach-list svg{flex-shrink:0;color:var(--a-faint)}
   .et-mteach-empty{padding:16px;border-radius:18px;background:var(--a-panel);border:1px solid var(--a-border);font-size:14px;color:var(--a-muted)}
+  /* Teach › Students on phones: a list (photo, name, course, progress) instead of the table. */
+  .et-app.is-phone-app .et-stu-card{padding:0;overflow:hidden}
+  .et-app.is-phone-app .et-stu-card .et-table-wrap{display:none}
+  .et-app.is-phone-app .et-mstu{display:block}
 }

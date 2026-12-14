@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { UserPlus } from "lucide-react";
+import { ChevronRight, UserPlus } from "lucide-react";
 import { Empty, PageHead, Progress, Status } from "@/components/dash/ui";
 import { getCurrentUser } from "@/lib/auth";
 import { canTeach } from "@/lib/roles";
@@ -28,8 +28,9 @@ export default async function Students() {
           </Link>
         </div>
       </PageHead>
-      <section className="et-card">
+      <section className="et-card et-stu-card">
         {students.length ? (
+          <>
           <div className="et-table-wrap">
             <table className="et-table">
               <thead>
@@ -46,7 +47,7 @@ export default async function Students() {
                   <tr key={`${s.userId}:${s.courseId}`}>
                     <td>
                       <Link href={`/teach/students/${s.userId}`} className="et-cell-main">
-                                                <Avatar src={s.avatarUrl} initial={s.name.charAt(0).toUpperCase()} seed={s.name} className="et-avatar" />
+                        <Avatar src={s.avatarUrl} initial={s.name.charAt(0).toUpperCase()} seed={s.name} className="et-avatar" />
                         <b>{s.name}</b>
                       </Link>
                     </td>
@@ -63,6 +64,23 @@ export default async function Students() {
               </tbody>
             </table>
           </div>
+          {/* Phone app (see mobile-app.css): a list in place of the table. */}
+          <ul className="et-mstu">
+            {students.map((s) => (
+              <li key={`${s.userId}:${s.courseId}`}>
+                <Link href={`/teach/students/${s.userId}`}>
+                  <Avatar src={s.avatarUrl} initial={s.name.charAt(0).toUpperCase()} seed={s.name} className="et-avatar" />
+                  <span>
+                    <b>{s.name}</b>
+                    <small>{s.courseTitle}</small>
+                  </span>
+                  <em>{s.progress}%</em>
+                  <ChevronRight size={18} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+          </>
         ) : (
           <Empty title="No students yet">Once learners enroll in your published courses, they appear here.</Empty>
         )}
