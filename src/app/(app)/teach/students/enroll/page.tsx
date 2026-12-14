@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatMoney } from "@/lib/format";
 import { EnrollmentForm } from "@/app/admin/(panel)/courses/enrollment/EnrollmentForm";
-import { tutorCheckEnrolment, tutorEnrolStudents, tutorFindByEmail } from "./actions";
+import { tutorCheckEnrolment, tutorEnrolStudents, tutorFindByEmail, tutorFindStudents } from "./actions";
 
 export const metadata = { title: "Enroll students" };
 
@@ -36,5 +36,5 @@ async function Content() {
   const { data } = await createAdminClient().from("courses").select("id, title, price_minor, currency, status").eq("instructor_id", user.id).neq("status", "archived").order("title");
   const courses = (data ?? []).map((c) => ({ id: c.id, title: c.title, price: c.price_minor ? formatMoney(c.price_minor, c.currency) : "Free", draft: c.status !== "published" }));
   if (!courses.length) return <p className="et-muted">Once you have a course, you can enroll students in it here.</p>;
-  return <EnrollmentForm tutor courses={courses} actions={{ findByEmail: tutorFindByEmail, check: tutorCheckEnrolment, enrol: tutorEnrolStudents }} />;
+  return <EnrollmentForm tutor courses={courses} actions={{ find: tutorFindStudents, findByEmail: tutorFindByEmail, check: tutorCheckEnrolment, enrol: tutorEnrolStudents }} />;
 }
