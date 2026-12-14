@@ -3162,6 +3162,7 @@ export type Database = {
       }
       payments: {
         Row: {
+          split_subaccount: string | null
           amount_minor: number
           coach_booking_id: string | null
           course_id: string | null
@@ -3183,6 +3184,7 @@ export type Database = {
           sale_source: string | null
         }
         Insert: {
+          split_subaccount?: string | null
           amount_minor: number
           coach_booking_id?: string | null
           course_id?: string | null
@@ -3204,6 +3206,7 @@ export type Database = {
           sale_source?: string | null
         }
         Update: {
+          split_subaccount?: string | null
           amount_minor?: number
           coach_booking_id?: string | null
           course_id?: string | null
@@ -3271,6 +3274,7 @@ export type Database = {
       }
       payout_accounts: {
         Row: {
+          paystack_subaccount_code: string | null
           account_name: string
           account_number: string
           bank_code: string
@@ -3280,6 +3284,7 @@ export type Database = {
           verified_at: string | null
         }
         Insert: {
+          paystack_subaccount_code?: string | null
           account_name: string
           account_number: string
           bank_code: string
@@ -3289,6 +3294,7 @@ export type Database = {
           verified_at?: string | null
         }
         Update: {
+          paystack_subaccount_code?: string | null
           account_name?: string
           account_number?: string
           bank_code?: string

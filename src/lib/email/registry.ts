@@ -335,7 +335,7 @@ export const TEMPLATES: TemplateDef[] = [
       banner: "receipt",
       parts: [
         { type: "heading", text: "You made a sale!" },
-        { type: "text", html: "<p><strong>Hi {{name}},</strong></p><p>Someone just bought from you on Etivio. Your share has been added to your earnings and will be included in your next payout.</p>" },
+        { type: "text", html: "<p><strong>Hi {{name}},</strong></p><p>Someone just bought from you on Etivio. Your share is on your Earnings page: courses and ready products are sent to your bank automatically, usually the next working day.</p>" },
         { type: "box", html: "<p style=\"font-size:16px\"><strong>{{item}}</strong></p><p>Price paid: <strong>{{amount}}</strong><br>Your earning: <strong>{{earning}}</strong></p>" },
         { type: "button", label: "See your earnings", href: "{{earnings_url}}" },
       ],

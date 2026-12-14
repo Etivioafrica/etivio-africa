@@ -13,7 +13,7 @@ import { sessionPaid } from "./coaching";
 import { recordRedemption } from "./coupons";
 import { emailGuestAccess, emailOrderReceipt, emailSellerSales } from "@/lib/email/notify";
 import { accountForGuest, maskEmail } from "./guest";
-import { initializeTransaction, type PaystackAuthorization, type VerifiedTransaction } from "@/lib/paystack";
+import { createSubaccount, initializeTransaction, type PaymentSplit, type PaystackAuthorization, type VerifiedTransaction } from "@/lib/paystack";
 import { siteUrl } from "@/lib/email/site";
 import { isUpcoming } from "@/lib/preorder";
 import { isBook } from "@/lib/product-types";
@@ -340,7 +340,7 @@ async function completeOrder(order: OrderRow, paidAt: string, destination: strin
     .from("payments")
     .update({ status: "success", paid_at: paidAt, user_id: userId })
     .eq("order_id", order.id)
-    .select("id, course_id, product_id, instructor_id");
+    .select("id, course_id, product_id, instructor_id, instructor_share_minor, split_subaccount");
   for (const item of items ?? []) {
     if (item.course_id && order.group_buy_id) await groupPaymentCleared(order.group_buy_id, userId, order.id);
     else if (item.course_id) {
@@ -349,6 +349,14 @@ async function completeOrder(order: OrderRow, paidAt: string, destination: strin
     }
     if (item.product_id) await grantProduct(userId, item.product_id, item.id);
   }
+  // Shares Paystack already sent straight to the tutor (split payment) are recorded as paid payouts, so balances don't
+  // count them as owed. One per tutor per order.
+  const splitPaid = new Map<string, number>();
+  for (const item of items ?? []) if (item.split_subaccount && item.instructor_id) splitPaid.set(item.instructor_id, (splitPaid.get(item.instructor_id) ?? 0) + item.instructor_share_minor);
+  if (splitPaid.size)
+    await db.from("payouts").insert(
+      [...splitPaid].map(([instructorId, amount]) => ({ instructor_id: instructorId, amount_minor: amount, currency: order.currency, status: "paid" as const, paid_at: paidAt, reference: order.reference, note: "Paid automatically through Paystack split" })),
+    );
   // A friend's first paid purchase earns the person who invited them (and the friend) wallet credit.
   await db.rpc("reward_referral", { p_order: order.id });
   after(() => emailOrderReceipt(order.id));
@@ -369,7 +377,9 @@ async function completeOrder(order: OrderRow, paidAt: string, destination: strin
 // which sends the first reminder straight away.
 export async function paystackCheckoutUrl(order: { id: string; reference: string; total_minor: number; currency: string }, billing: Billing, titles: string[]) {
   const site = siteUrl();
-  const init = await initializeTransaction({
+  const split = await paymentSplit(order.id);
+  const start = (withSplit?: PaymentSplit) =>
+    initializeTransaction({
     email: billing.email,
     amountMinor: order.total_minor,
     currency: order.currency,
@@ -384,8 +394,63 @@ export async function paystackCheckoutUrl(order: { id: string; reference: string
         { display_name: "Items", variable_name: "items", value: titles.join(", ").slice(0, 250) },
       ],
     },
+    split: withSplit,
   });
+  let init = await start(split ?? undefined);
+  // If Paystack won't take the split (a subaccount it rejects, say), the buyer still checks out; Etivio then collects
+  // everything and the tutors' shares are paid out later, as before.
+  if (split && !(init.status && init.data)) {
+    await createAdminClient().from("payments").update({ split_subaccount: null }).eq("order_id", order.id);
+    init = await start();
+  }
   return init.status && init.data ? init.data.authorization_url : null;
+}
+
+// Which tutor shares of an order Paystack can send straight to the tutor, marked on the sale lines. Courses and
+// released products only: pre-orders, group buys and coaching stay with Etivio until delivered, and orders partly
+// paid from the wallet aren't split. Tutors need a verified payout account. Returns null when nothing is split.
+async function paymentSplit(orderId: string): Promise<PaymentSplit | null> {
+  const db = createAdminClient();
+  const [{ data: order }, { data: lines }] = await Promise.all([
+    db.from("orders").select("purpose, group_buy_id, wallet_minor, total_minor").eq("id", orderId).maybeSingle(),
+    db.from("payments").select("id, instructor_id, instructor_share_minor, product_id, coach_booking_id, product:products(release_at)").eq("order_id", orderId),
+  ]);
+  await db.from("payments").update({ split_subaccount: null }).eq("order_id", orderId);
+  if (!order || order.purpose !== "purchase" || order.group_buy_id || order.wallet_minor > 0) return null;
+  const eligible = (lines ?? []).filter((l) => l.instructor_id && l.instructor_share_minor > 0 && !l.coach_booking_id && !(l.product_id && isUpcoming(l.product?.release_at)));
+  if (!eligible.length) return null;
+
+  const tutors = [...new Set(eligible.map((l) => l.instructor_id!))];
+  const codes = new Map<string, string>();
+  for (const id of tutors) {
+    const code = await tutorSubaccount(id);
+    if (code) codes.set(id, code);
+  }
+  const shares = new Map<string, number>();
+  const marked: { id: string; code: string }[] = [];
+  for (const l of eligible) {
+    const code = codes.get(l.instructor_id!);
+    if (!code) continue;
+    shares.set(code, (shares.get(code) ?? 0) + l.instructor_share_minor);
+    marked.push({ id: l.id, code });
+  }
+  const total = [...shares.values()].reduce((n, v) => n + v, 0);
+  // Etivio must keep something from the payment (and coupons can make the charge smaller than the listed prices).
+  if (!total || total >= order.total_minor) return null;
+  await Promise.all(marked.map((m) => db.from("payments").update({ split_subaccount: m.code }).eq("id", m.id)));
+  return { subaccounts: [...shares].map(([subaccount, share]) => ({ subaccount, share })) };
+}
+
+// A tutor's Paystack subaccount, created the first time from their verified payout account and remembered.
+async function tutorSubaccount(userId: string): Promise<string | null> {
+  const db = createAdminClient();
+  const { data: acct } = await db.from("payout_accounts").select("account_name, account_number, bank_code, verified_at, paystack_subaccount_code").eq("user_id", userId).maybeSingle();
+  if (!acct?.verified_at || !acct.bank_code || !acct.account_number) return null;
+  if (acct.paystack_subaccount_code) return acct.paystack_subaccount_code;
+  const res = await createSubaccount({ businessName: acct.account_name, bankCode: acct.bank_code, accountNumber: acct.account_number });
+  if (!res.status || !res.data?.subaccount_code) return null;
+  await db.from("payout_accounts").update({ paystack_subaccount_code: res.data.subaccount_code }).eq("user_id", userId);
+  return res.data.subaccount_code;
 }
 
 // A wallet top-up: an order with no items for the amount the person wants to add. Signed-in buyers only.
