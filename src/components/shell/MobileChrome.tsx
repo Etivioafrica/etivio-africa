@@ -16,20 +16,25 @@ type Tab = { label: string; href: string; icon: LucideIcon; match: (p: string) =
 type Segment = { label: string; href: string; match: (p: string) => boolean };
 type Section = { title: string; match: (p: string) => boolean; segments?: Segment[] };
 
-// True while a text field has focus (the on-screen keyboard is up). The tab bar and + button step aside then, instead of
-// riding up above the keyboard or peeking out at the bottom.
+// True while the on-screen keyboard is up: a text field has focus AND the visible area has shrunk. The tab bar and +
+// button step aside then, instead of riding up above the keyboard. Focus alone isn't enough: iOS keeps a field focused
+// after its keyboard or a dropdown's picker is dismissed, which used to leave the tabs hidden until another tap.
 function useTyping() {
   const [typing, setTyping] = useState(false);
   useEffect(() => {
     const field = (el: Element | null) =>
-      !!el && (el.matches("textarea,select,[contenteditable='true']") || (el.matches("input") && !/^(checkbox|radio|button|submit|reset|range|file|color|image)$/i.test((el as HTMLInputElement).type)));
-    const sync = () => setTyping(field(document.activeElement));
-    const out = () => setTimeout(sync, 60);
-    document.addEventListener("focusin", sync);
-    document.addEventListener("focusout", out);
+      !!el && (el.matches("textarea,[contenteditable='true']") || (el.matches("input") && !/^(checkbox|radio|button|submit|reset|range|file|color|image)$/i.test((el as HTMLInputElement).type)));
+    const vv = window.visualViewport;
+    const keyboard = () => !vv || window.innerHeight - vv.height > 120;
+    const sync = () => setTyping(field(document.activeElement) && keyboard());
+    const later = () => setTimeout(sync, 60);
+    document.addEventListener("focusin", later);
+    document.addEventListener("focusout", later);
+    vv?.addEventListener("resize", sync);
     return () => {
-      document.removeEventListener("focusin", sync);
-      document.removeEventListener("focusout", out);
+      document.removeEventListener("focusin", later);
+      document.removeEventListener("focusout", later);
+      vv?.removeEventListener("resize", sync);
     };
   }, []);
   return typing;
