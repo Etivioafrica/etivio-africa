@@ -10,7 +10,7 @@ import { emailEnrolled } from "@/lib/email/notify";
 import type { EnrolmentCheck, EnrolState, FoundStudent } from "@/app/admin/(panel)/courses/enrollment/actions";
 
 // Teach › Students › Enroll: a tutor enrols their offline students in their own courses. Access only, no payment.
-// Students are found by exact email, never by name, so tutors can't browse other people's accounts.
+// By name only among the tutor's own students; anyone else by their full email, so tutors can't browse other accounts.
 
 const MAX = 50;
 
@@ -23,6 +23,27 @@ async function tutor() {
 async function ownCourse(userId: string, courseId: string) {
   const { data } = await createAdminClient().from("courses").select("id, title, price_minor, currency").eq("id", courseId).eq("instructor_id", userId).maybeSingle();
   return data;
+}
+
+// Name or partial email: only people already enrolled in one of the tutor's courses. A full email finds anyone.
+export async function tutorFindStudents(q: string): Promise<FoundStudent[]> {
+  const user = await tutor();
+  const term = q.trim().slice(0, 100);
+  if (term.length < 2) return [];
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(term)) return (await tutorFindByEmail([term])).found;
+  const db = createAdminClient();
+  const { data: courses } = await db.from("courses").select("id").eq("instructor_id", user.id);
+  const ids = (courses ?? []).map((c) => c.id);
+  if (!ids.length) return [];
+  const [{ data: enrolled }, { data: matches }] = await Promise.all([
+    db.from("enrollments").select("user_id").in("course_id", ids).limit(20000),
+    db.rpc("admin_list_users", { p_search: term, p_deleted: false, p_limit: 500 }),
+  ]);
+  const mine = new Set((enrolled ?? []).map((e) => e.user_id));
+  return (matches ?? [])
+    .filter((u) => mine.has(u.id) && u.id !== user.id)
+    .slice(0, 8)
+    .map((u) => ({ id: u.id, name: u.full_name ?? "", email: u.email, avatar: u.avatar_url }));
 }
 
 export async function tutorFindByEmail(emails: string[]): Promise<{ found: FoundStudent[]; missing: string[] }> {

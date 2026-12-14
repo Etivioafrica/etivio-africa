@@ -96,7 +96,7 @@ export function EnrollmentForm({ courses, actions, tutor = false }: { courses: C
             </ul>
           )}
           {picked.length < MAX ? (
-            <StudentSearch picked={picked} onAdd={add} find={actions.find} findByEmail={actions.findByEmail} invite={invite} />
+            <StudentSearch picked={picked} onAdd={add} find={actions.find} findByEmail={actions.findByEmail} invite={invite} tutor={tutor} />
           ) : (
             <small>That&apos;s the most for one go ({MAX}). Enrol these, then add more.</small>
           )}
@@ -168,8 +168,8 @@ export function EnrollmentForm({ courses, actions, tutor = false }: { courses: C
             <li>
               <span>2</span>
               <div>
-                <b>Add them by email</b>
-                Type an email, or paste your whole class list. Only people with an Etivio account can be enrolled here.
+                <b>Find your students</b>
+                Search your existing students by name, type anyone&apos;s full email, or paste your whole class list. Only people with an Etivio account can be enrolled here.
               </div>
             </li>
             <li>
@@ -275,7 +275,9 @@ function StudentSearch({
   find,
   findByEmail,
   invite,
+  tutor = false,
 }: {
+  tutor?: boolean;
   picked: Picked[];
   onAdd: (rows: FoundStudent[]) => void;
   find?: EnrolActions["find"];
@@ -311,7 +313,7 @@ function StudentSearch({
             setQ(e.target.value);
             setMissing([]);
           }}
-          placeholder={find ? "Search by name or email, or paste a list of emails" : "Type a student's email, or paste a list of emails"}
+          placeholder={tutor ? "Your students by name, anyone by full email, or paste a list" : "Search by name or email, or paste a list of emails"}
           autoComplete="off"
         />
       </div>
@@ -369,9 +371,15 @@ function StudentSearch({
               {found!.rows.length ? (
                 "Everyone matching is already picked."
               ) : (
-                <>
-                  Nobody on Etivio matches &ldquo;{term}&rdquo;. <Link href={invite}>Invite them by email</Link> instead.
-                </>
+                tutor && !term.includes("@") ? (
+                  <>
+                    None of your students match &ldquo;{term}&rdquo;. Someone new? Type their full email address, or <Link href={invite}>invite them by email</Link>.
+                  </>
+                ) : (
+                  <>
+                    Nobody on Etivio matches &ldquo;{term}&rdquo;. <Link href={invite}>Invite them by email</Link> instead.
+                  </>
+                )
               )}
             </li>
           )}
