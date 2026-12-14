@@ -13,7 +13,7 @@ export async function sendPreorderReleases(): Promise<number> {
   const now = new Date().toISOString();
   const { data: due } = await db
     .from("products")
-    .select("id, title, slug, creator_id, product_files(id)")
+    .select("id, title, slug, creator_id, video_url, product_files(id)")
     .not("release_at", "is", null)
     .lte("release_at", now)
     .is("release_notified_at", null)
@@ -21,7 +21,7 @@ export async function sendPreorderReleases(): Promise<number> {
 
   let sent = 0;
   for (const product of due ?? []) {
-    if (!product.product_files?.length) continue; // not announced until there is something to download
+    if (!product.product_files?.length && !product.video_url) continue; // not announced until there is something to download
     const { data: claimed } = await db.from("products").update({ release_notified_at: now }).eq("id", product.id).is("release_notified_at", null).select("id");
     if (!claimed?.length) continue;
 

@@ -92,7 +92,7 @@ function ProductView({ data }: { data: PublicProduct }) {
 
   const upcoming = isUpcoming(p.releaseAt);
   // Released, but nothing to download yet: it can't be bought until the seller adds the files.
-  const stuck = !deliverable({ releaseAt: p.releaseAt, kind: p.kind, files: files.length });
+  const stuck = !deliverable({ releaseAt: p.releaseAt, kind: p.kind, files: files.length + (p.hasVideo ? 1 : 0) });
 
   const cta = owned ? (
     <Link href="/learn/library" className="et-btn et-btn-primary et-ud-cta">
@@ -197,6 +197,7 @@ function ProductView({ data }: { data: PublicProduct }) {
                   {p.compareAtMinor && p.compareAtMinor > p.priceMinor ? <s className="et-pd-was">{formatPrice(p.compareAtMinor, p.currency)}</s> : null}
                 </p>
                 {p.payWhatYouWant && !owned && <p className="et-muted" style={{ fontSize: 13, margin: "0 0 8px" }}>Pay what you want: choose your own price at or above the minimum.</p>}
+                {p.hasVideo && !owned && <p className="et-muted" style={{ fontSize: 13, margin: "0 0 8px" }}>Includes a recording you can watch online after you buy.</p>}
                 {cta}
                 {upcoming && !owned && !stuck && <p className="et-muted" style={{ fontSize: 13, margin: "8px 0 0" }}>Pre-order: you pay now and can download from {showRelease(p.releaseAt!)}. We&apos;ll let you know when it&apos;s ready.</p>}
                 {signedIn && !owned && (

@@ -9,6 +9,7 @@ import { RichTextEditor } from "@/components/dash/RichTextEditor";
 import { Uploader } from "@/components/dash/Uploader";
 import { useToast } from "@/components/dash/useToast";
 import { formatBytes, formatPrice, nairaToMinor } from "@/lib/format";
+import { VIDEO_SITES, parseVideo } from "@/lib/video-link";
 import { ITEM_TYPES, type ProductKind } from "@/lib/marketplace";
 import { MAX_PREORDER_DAYS, lagosDate } from "@/lib/preorder";
 import { LEVELS, LIMITS, MAX_HIGHLIGHTS, PRODUCT_GROUPS, PRODUCT_TYPES, emptyDetails, isProductType, needsPreview, typesInGroup, type ProductGroupId, type ProductTypeId } from "@/lib/product-types";
@@ -302,9 +303,25 @@ export function ProductEditor({
               </div>
             </section>
           ) : (
+            <>
+            {f.productType === "webinar_replay" && (
+              <section className="et-card et-card-pad">
+                <div className="et-pe-head">
+                  <h2>Recording link</h2>
+                  <small>Buyers watch it in their library. Paste a link, upload a file below, or both.</small>
+                </div>
+                <div className="et-field">
+                  <label htmlFor="pe-video">Link to the recording</label>
+                  <input id="pe-video" className="et-input" inputMode="url" value={f.videoUrl ?? ""} onChange={(e) => set({ videoUrl: e.target.value })} placeholder="https://" maxLength={500} aria-invalid={!!f.videoUrl?.trim() && !parseVideo(f.videoUrl)} />
+                  <small className={f.videoUrl?.trim() && !parseVideo(f.videoUrl) ? "et-gb-error" : "et-muted"}>
+                    {f.videoUrl?.trim() ? (parseVideo(f.videoUrl) ? `Plays from ${parseVideo(f.videoUrl)!.site}.` : `That link can't be played. Use ${VIDEO_SITES}.`) : `Works with ${VIDEO_SITES}. For paid replays, prefer Vimeo with domain privacy or an unlisted video: anyone who gets the link can watch.`}
+                  </small>
+                </div>
+              </section>
+            )}
             <section className="et-card et-card-pad">
               <div className="et-pe-head">
-                <h2>Files buyers download</h2>
+                <h2>{f.productType === "webinar_replay" ? "Files to download (optional)" : "Files buyers download"}</h2>
                 <small>Up to 500 MB each. Only owners can download them.</small>
               </div>
               <ul className="et-pe-list">
@@ -330,6 +347,7 @@ export function ProductEditor({
                 }}
               />
             </section>
+            </>
           )}
 
           <section className="et-card et-card-pad">

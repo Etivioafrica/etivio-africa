@@ -37,10 +37,18 @@ export default async function Library({ searchParams }: { searchParams: Promise<
                 </p>
                 {isUpcoming(p.releaseAt) ? (
                   <p className="et-flash">
-                    <b>Pre-order.</b> You can download it from {showRelease(p.releaseAt!)}. We&apos;ll let you know when it&apos;s ready.
+                    <b>Pre-order.</b> You can open it from {showRelease(p.releaseAt!)}. We&apos;ll let you know when it&apos;s ready.
                   </p>
                 ) : (
                   <ul className="et-lib-files">
+                    {p.hasVideo && (
+                      <li>
+                        <span>Recording</span>
+                        <Link href={`/learn/library/watch/${p.id}`} className="et-btn et-btn-primary et-btn-sm">
+                          Watch
+                        </Link>
+                      </li>
+                    )}
                     {p.files.map((f) => {
                       const left = p.downloadLimit ? Math.max(0, p.downloadLimit - f.used) : null;
                       return (
@@ -60,7 +68,7 @@ export default async function Library({ searchParams }: { searchParams: Promise<
                         </li>
                       );
                     })}
-                    {!p.files.length && <li className="et-muted">The creator hasn&apos;t added files yet.</li>}
+                    {!p.files.length && !p.hasVideo && <li className="et-muted">The creator hasn&apos;t added files yet.</li>}
                   </ul>
                 )}
               </div>

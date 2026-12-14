@@ -60,14 +60,15 @@ export async function priceItems(refs: CartRef[], ownerId: string | null): Promi
   const db = createAdminClient();
   const [{ data: courses }, { data: products }, { data: enrolled }, { data: owned }] = await Promise.all([
     courseIds.length ? db.from("courses").select("id, slug, title, price_minor, currency, status, cover_url, instructor_id").in("id", courseIds) : Promise.resolve({ data: [] }),
-    productIds.length ? db.from("products").select("id, slug, title, kind, price_minor, currency, status, cover_url, creator_id, release_at, pay_what_you_want, suggested_minor").in("id", productIds) : Promise.resolve({ data: [] }),
+    productIds.length ? db.from("products").select("id, slug, title, kind, price_minor, currency, status, cover_url, creator_id, release_at, video_url, pay_what_you_want, suggested_minor").in("id", productIds) : Promise.resolve({ data: [] }),
     ownerId && courseIds.length ? db.from("enrollments").select("course_id").eq("user_id", ownerId).in("course_id", courseIds).or(activeAccess()) : Promise.resolve({ data: [] }),
     ownerId && productIds.length ? db.from("product_access").select("product_id").eq("user_id", ownerId).in("product_id", productIds) : Promise.resolve({ data: [] }),
   ]);
   // Released products that were listed before their files were ready can't be sold until something can be downloaded.
   const released = (products ?? []).filter((p) => p.release_at && p.kind !== "bundle" && !isUpcoming(p.release_at)).map((p) => p.id);
   const { data: stocked } = released.length ? await db.from("product_files").select("product_id").in("product_id", released) : { data: [] as { product_id: string }[] };
-  const empty = new Set(released.filter((id) => !(stocked ?? []).some((f) => f.product_id === id)));
+  const withVideo = new Set((products ?? []).filter((p) => p.video_url).map((p) => p.id));
+  const empty = new Set(released.filter((id) => !withVideo.has(id) && !(stocked ?? []).some((f) => f.product_id === id)));
   const ownedSet = new Set([...(enrolled ?? []).map((e) => `course:${e.course_id}`), ...(owned ?? []).map((o) => `product:${o.product_id}`)]);
   return clean.map((r): PricedItem => {
     const isCourse = r.type === "course";

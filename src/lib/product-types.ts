@@ -60,6 +60,7 @@ export const PRODUCT_TYPES = {
 
   audio: { label: "Audiobook or audio lesson", group: "media", kind: "resource_pack", hint: "Listen on the go", fields: ["minutes"] },
   video_companion: { label: "Video course companion", group: "media", kind: "resource_pack", hint: "Notes and materials that go with a video course", fields: ["pages", "minutes"] },
+  webinar_replay: { label: "Webinar replay", group: "media", kind: "resource_pack", hint: "A recording of a live session, to watch online or download", fields: ["minutes"], previewRequired: true },
   fillable_pdf: { label: "Interactive or fillable PDF", group: "media", kind: "ebook", hint: "A PDF people type into", fields: ["pages"] },
   mind_map: { label: "Mind map or infographic", group: "media", kind: "resource_pack", hint: "A picture that explains a topic", fields: ["items"], previewRequired: true },
 

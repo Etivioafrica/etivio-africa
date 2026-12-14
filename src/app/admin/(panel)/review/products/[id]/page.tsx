@@ -7,6 +7,8 @@ import { ITEM_TYPES } from "@/lib/marketplace";
 import { detailChips, typeLabel } from "@/lib/product-types";
 import { formatBytes, formatDateTime, formatPrice } from "@/lib/format";
 import { signedDownloadUrl } from "@/lib/r2";
+import { ReplayPlayer } from "@/components/market/ReplayPlayer";
+import { parseVideo } from "@/lib/video-link";
 import { Decision } from "../../Decision";
 
 export const metadata = { title: "Review product" };
@@ -36,12 +38,14 @@ async function Content({ params }: Props) {
   if (!p) notFound();
   const links = new Map(await Promise.all((files ?? []).map(async (f) => [f.id, await signedDownloadUrl(f.file_key, f.file_name, 900)] as const)));
   const isBundle = p.kind === "bundle";
+  // A webinar replay can be a link instead of files; reviewers watch it here.
+  const recording = p.video_url ? parseVideo(p.video_url) : null;
 
   const checks = [
     { ok: !!p.cover_url, label: "Has a cover image" },
     { ok: text(p.summary).length >= 20, label: "Has a short summary" },
     { ok: text(p.description).length >= 100, label: "Has a description of at least 100 characters" },
-    { ok: isBundle ? (items ?? []).length >= 2 : (files ?? []).length > 0, label: isBundle ? "Bundle has at least two items" : "Has files for buyers to download" },
+    { ok: isBundle ? (items ?? []).length >= 2 : (files ?? []).length > 0 || !!recording, label: isBundle ? "Bundle has at least two items" : p.video_url ? "Has a recording (or files) for buyers" : "Has files for buyers to download" },
     { ok: p.price_minor === 0 || p.price_minor >= 50_000, label: p.price_minor ? `Price is ${formatPrice(p.price_minor, p.currency)}` : "Free" },
   ];
 
@@ -106,6 +110,16 @@ async function Content({ params }: Props) {
             )}
           </section>
 
+          {recording && (
+            <section className="et-card">
+              <div className="et-card-head">
+                <h2>Recording</h2>
+              </div>
+              <div style={{ padding: "4px 20px 16px" }}>
+                <ReplayPlayer video={recording} title={p.title} />
+              </div>
+            </section>
+          )}
           <section className="et-card">
             <div className="et-card-head">
               <h2>{isBundle ? "In this bundle" : "Files buyers get"}</h2>
@@ -125,7 +139,7 @@ async function Content({ params }: Props) {
                 ))}
               </div>
             ) : (
-              <p className="et-empty">No files uploaded.</p>
+              <p className="et-empty">{recording ? "No files uploaded. The recording above is what buyers watch." : "No files uploaded."}</p>
             )}
           </section>
         </div>
