@@ -59,6 +59,7 @@ export const ADMIN_AREAS = {
   moderation: ["super_admin", "reviewer"],
   blog: ["super_admin", "editor"],
   announcements: ["super_admin", "editor"],
+  feedback: ["super_admin", "editor"],
   documents: ["super_admin"],
   chats: ["super_admin"],
   tracking: ["super_admin"],
