@@ -150,7 +150,7 @@ html:has(.et-h2),html:has(.et-h2) body{background:#ffffff}
 @media (max-width:1100px){.et-h2-courses{grid-template-columns:repeat(2,1fr)}}
 .et-h2-course{display:flex;flex-direction:column;border-radius:0;background:#fff;border:1px solid var(--h2-line);overflow:hidden;transition:transform .2s,border-color .2s}
 .et-h2-course:hover{transform:translateY(-4px);border-color:var(--h2-ink)}
-.et-h2-course-cover{position:relative;aspect-ratio:16/10;background:var(--h2-blue);color:#fff;display:grid;place-items:center;overflow:hidden}
+.et-h2-course-cover{position:relative;aspect-ratio:16/9;background:var(--h2-blue);color:#fff;display:grid;place-items:center;overflow:hidden}
 .et-h2-course-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .et-h2-course-cover span{position:absolute;left:12px;top:12px;padding:5px 10px;border-radius:0;background:#fff;color:var(--h2-ink);font-size:11.5px;font-weight:700;text-transform:capitalize}
 .et-h2-course-body{display:flex;flex-direction:column;gap:6px;flex:1;padding:18px}
