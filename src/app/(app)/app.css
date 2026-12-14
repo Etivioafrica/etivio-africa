@@ -3793,3 +3793,11 @@ button.et-pl-box:hover{border-color:var(--accent)}
 .et-pf-tags li{height:22px;padding:0 9px;border-radius:999px;display:inline-flex;align-items:center;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:#2563eb}
 .et-pf-tags li.is-author{background:#7c3aed}
 .et-pf-tags li.is-coach{background:#16a34a}
+
+/* New-course wizard: offer back a course that was being created when the page refreshed or closed */
+.et-wiz-restore{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px;padding:16px 18px;border-radius:12px;background:#2563eb;color:#fff}
+.et-wiz-restore b{display:block;font-size:14.5px;margin-bottom:2px}
+.et-wiz-restore span{font-size:13px;color:#dbe6ff}
+.et-wiz-restore-btns{display:flex;gap:8px}
+.et-wiz-restore .et-btn-primary{background:#fff;color:#1d4ed8;border-color:#fff}
+.et-wiz-restore .et-btn-ghost{color:#fff;border-color:#fff;background:#1d4ed8}
