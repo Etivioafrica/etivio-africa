@@ -54,16 +54,22 @@ export function FeedbackChat() {
 
   if (!open)
     return (
-      <button type="button" aria-label="Open chat" onClick={() => setOpen(true)} style={{ position: "fixed", right: 18, bottom: "calc(18px + env(safe-area-inset-bottom))", zIndex: 60, width: 56, height: 56, borderRadius: 999, border: 0, background: "#2563eb", color: "#fff", fontSize: 26, cursor: "pointer", boxShadow: "0 6px 20px rgba(0,0,0,.25)" }}>
-        💬
+      <button type="button" aria-label="Open chat" onClick={() => setOpen(true)} style={{ position: "fixed", right: 18, bottom: "calc(18px + env(safe-area-inset-bottom))", zIndex: 60, width: 58, height: 58, borderRadius: 999, border: 0, background: "#0a0a0a", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", boxShadow: "0 6px 20px rgba(0,0,0,.25)" }}>
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M5 4h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-7l-5 3.5V18H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z" fill="#fff" />
+          <circle cx="8.5" cy="11" r="1.4" fill="#0a0a0a" />
+          <circle cx="12.5" cy="11" r="1.4" fill="#0a0a0a" />
+          <circle cx="16.5" cy="11" r="1.4" fill="#0a0a0a" />
+        </svg>
+        <span aria-hidden="true" style={{ position: "absolute", top: 3, right: 3, width: 12, height: 12, borderRadius: 999, background: "#22c55e", border: "2px solid #0a0a0a" }} />
       </button>
     );
 
-  const bubble = (m: Msg) => ({ alignSelf: m.from === "me" ? "flex-end" : "flex-start", maxWidth: "85%", padding: "9px 12px", borderRadius: 14, whiteSpace: "pre-wrap" as const, fontSize: 14, lineHeight: 1.45, background: m.from === "me" ? "#2563eb" : "#eef1f6", color: m.from === "me" ? "#fff" : "#0a0f1a" });
+  const bubble = (m: Msg) => ({ alignSelf: m.from === "me" ? "flex-end" : "flex-start", maxWidth: "85%", padding: "9px 12px", borderRadius: 14, whiteSpace: "pre-wrap" as const, fontSize: 14, lineHeight: 1.45, background: m.from === "me" ? "#0a0a0a" : "#eef1f6", color: m.from === "me" ? "#fff" : "#0a0f1a" });
 
   return (
     <div role="dialog" aria-label="Etivio chat" style={{ position: "fixed", right: 12, bottom: "calc(12px + env(safe-area-inset-bottom))", zIndex: 60, width: "min(380px, calc(100vw - 24px))", height: "min(560px, calc(100dvh - 24px))", display: "flex", flexDirection: "column", background: "#fff", color: "#0a0f1a", borderRadius: 18, boxShadow: "0 12px 40px rgba(0,0,0,.28)", overflow: "hidden", fontFamily: "system-ui, sans-serif" }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 14px", background: "#2563eb", color: "#fff" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 14px", background: "#0a0a0a", color: "#fff" }}>
         <b>Etivio chat</b>
         <button type="button" aria-label="Close chat" onClick={() => setOpen(false)} style={{ background: "none", border: 0, color: "#fff", fontSize: 22, cursor: "pointer" }}>×</button>
       </div>
@@ -72,11 +78,11 @@ export function FeedbackChat() {
           <div key={i} style={bubble(m)}>
             {m.text}
             {m.links?.map((l) => (
-              <div key={l.href} style={{ marginTop: 6 }}><Link href={l.href} style={{ color: "#2563eb", fontWeight: 600 }}>{l.label}</Link></div>
+              <div key={l.href} style={{ marginTop: 6 }}><Link href={l.href} style={{ color: "#0a0a0a", fontWeight: 600 }}>{l.label}</Link></div>
             ))}
             {m.action === "send-feedback" && i === msgs.length - 1 && (
               <div style={{ marginTop: 8 }}>
-                <button type="button" disabled={busy} onClick={() => { say({ from: "me", text: "Yes, send it" }); void sendFeedback(lastQuestion.current); }} style={{ padding: "6px 12px", borderRadius: 999, border: 0, background: "#2563eb", color: "#fff", cursor: "pointer" }}>Send to the team</button>
+                <button type="button" disabled={busy} onClick={() => { say({ from: "me", text: "Yes, send it" }); void sendFeedback(lastQuestion.current); }} style={{ padding: "6px 12px", borderRadius: 999, border: 0, background: "#0a0a0a", color: "#fff", cursor: "pointer" }}>Send to the team</button>
               </div>
             )}
           </div>
@@ -90,7 +96,7 @@ export function FeedbackChat() {
         {mode === "feedback" && (
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
             {FEEDBACK_KINDS.map((k) => (
-              <button key={k.id} type="button" aria-pressed={kind === k.id} onClick={() => setKind(k.id)} style={{ ...chip, background: kind === k.id ? "#2563eb" : "#fff", color: kind === k.id ? "#fff" : "#2563eb" }}>{k.label}</button>
+              <button key={k.id} type="button" aria-pressed={kind === k.id} onClick={() => setKind(k.id)} style={{ ...chip, background: kind === k.id ? "#0a0a0a" : "#fff", color: kind === k.id ? "#fff" : "#0a0a0a" }}>{k.label}</button>
             ))}
           </div>
         )}
@@ -98,10 +104,10 @@ export function FeedbackChat() {
       </div>
       <form onSubmit={submit} style={{ display: "flex", gap: 8, padding: 10, borderTop: "1px solid #e2e7f0" }}>
         <input value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} placeholder={mode === "feedback" ? "Your feedback…" : "Type your question…"} aria-label="Message" style={{ flex: 1, padding: "10px 12px", borderRadius: 999, border: "1px solid #cfd6e3", fontSize: 14 }} />
-        <button disabled={busy || !text.trim()} style={{ padding: "0 16px", borderRadius: 999, border: 0, background: "#2563eb", color: "#fff", fontWeight: 600, cursor: "pointer" }}>Send</button>
+        <button disabled={busy || !text.trim()} style={{ padding: "0 16px", borderRadius: 999, border: 0, background: "#0a0a0a", color: "#fff", fontWeight: 600, cursor: "pointer" }}>Send</button>
       </form>
     </div>
   );
 }
 
-const chip = { padding: "7px 13px", borderRadius: 999, border: "1px solid #2563eb", background: "#fff", color: "#2563eb", fontSize: 13, cursor: "pointer" } as const;
+const chip = { padding: "7px 13px", borderRadius: 999, border: "1px solid #0a0a0a", background: "#fff", color: "#0a0a0a", fontSize: 13, cursor: "pointer" } as const;
