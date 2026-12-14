@@ -3821,3 +3821,39 @@ button.et-pl-box:hover{border-color:var(--accent)}
 .et-wiz-restore .et-btn-primary{background:#fff;color:#1d4ed8;border-color:#fff}
 .et-wiz-restore .et-btn-ghost{color:#fff;border-color:#fff;background:#1d4ed8}
 .et-wiz-mod-actions{display:flex;gap:10px;flex-wrap:wrap}
+/* Admin › Courses › Enrollment */
+.et-en-search{display:flex;align-items:center;gap:8px;height:42px;padding:0 13px;border-radius:9px;background:var(--a-input);border:1px solid var(--a-border);color:var(--a-muted)}
+.et-en-search:focus-within{border-color:var(--accent)}
+.et-field .et-en-search input{height:100%;padding:0;border:0;background:none}
+.et-en-results{list-style:none;margin:0;padding:4px;border:1px solid var(--a-border);border-radius:10px;background:var(--a-panel);max-height:320px;overflow:auto}
+.et-en-results button{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 10px;border-radius:7px;background:none;border:0;color:var(--a-fg);text-align:left;cursor:pointer;font:inherit}
+.et-en-results button:hover{background:var(--a-panel-2)}
+.et-en-results b{font-size:13.5px;font-weight:600}
+.et-en-results small{font-size:12px;color:var(--a-muted)}
+.et-en-results .et-en-person{flex-direction:row;align-items:center;gap:10px}
+.et-en-results .et-en-person>span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.et-en-empty{padding:10px;font-size:13px;color:var(--a-muted)}
+.et-en-empty a{color:var(--accent);font-weight:600}
+.et-en-chosen{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--a-border);border-radius:10px;background:var(--a-panel-2)}
+.et-en-chosen>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.et-en-chosen b{font-size:14px}
+.et-en-chosen small{font-size:12px;color:var(--a-muted)}
+.et-en-icon{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;background:var(--accent);color:var(--accent-fg);flex-shrink:0}
+.et-en-avatar{width:34px;height:34px;border-radius:50%;object-fit:cover;flex-shrink:0;display:grid;place-items:center;background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:700}
+.et-en-kinds{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:640px){.et-en-kinds{grid-template-columns:1fr}}
+.et-en-kind{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px;border-radius:10px;border:1px solid var(--a-border);background:var(--a-panel);color:var(--a-fg);text-align:left;cursor:pointer;font:inherit}
+.et-en-kind svg{color:var(--a-muted)}
+.et-en-kind b{font-size:14px}
+.et-en-kind span{font-size:12.5px;line-height:1.5;color:var(--a-muted)}
+.et-en-kind.is-on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.et-en-kind.is-on svg{color:var(--accent)}
+.et-en-orders{display:flex;flex-direction:column;gap:8px}
+.et-en-order{display:flex;align-items:flex-start;gap:10px;padding:11px 12px;border:1px solid var(--a-border);border-radius:10px;cursor:pointer}
+.et-en-order.is-on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.et-en-order input{margin-top:3px;accent-color:var(--accent)}
+.et-en-order>span{display:flex;flex-direction:column;gap:2px}
+.et-en-order b{font-size:13.5px}
+.et-en-order small{font-size:12px;color:var(--a-muted)}
+.et-en-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:640px){.et-en-row{grid-template-columns:1fr}}
