@@ -44,3 +44,11 @@ describe("The Welcome email is a letter from the CEO", () => {
     expect(JSON.stringify(templateDef("welcome")?.starter)).toContain("Nnamdi Obi, Etivio");
   });
 });
+
+describe("From the CEO tab", () => {
+  it("gathers exactly the CEO letters, which stay app emails", () => {
+    const ceo = TEMPLATES.filter((t) => t.from === "ceo").map((t) => t.key).sort();
+    expect(ceo).toEqual(["coach_welcome", "welcome"]);
+    expect(TEMPLATES.filter((t) => t.from === "ceo").every((t) => t.group === "app")).toBe(true);
+  });
+});
