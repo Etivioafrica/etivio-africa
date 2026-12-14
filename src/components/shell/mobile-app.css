@@ -87,8 +87,10 @@
    sheet with the ongoing courses sliding sideways. */
 .et-mhome{display:none}
 @media(max-width:860px){
-  .et-app.is-phone-app:has(.et-mhome) .et-mtop{display:none}
-  .et-app.is-phone-app:has(.et-mhome) .et-body{padding-top:0}
+  /* Keyed off data-phone-home (see globals.css), not :has(.et-mhome): Home stays mounted, hidden, after you leave it, and
+     the old rule then hid the top bar and its padding on every screen, pushing content up under the status bar. */
+  html[data-phone-home] .et-app.is-phone-app .et-mtop{display:none}
+  html[data-phone-home] .et-app.is-phone-app .et-body{padding-top:0}
   .et-app.is-phone-app .et-home:has(> .et-mhome) > .et-hero,.et-app.is-phone-app .et-home:has(> .et-mhome) .et-lb-continue-wrap{display:none}
   .et-app.is-phone-app .et-mhome{display:block;margin:-8px -16px 0}
   .et-mhome-top{display:flex;flex-direction:column;gap:20px;padding:calc(env(safe-area-inset-top) + 22px) 16px 54px;background:#1d4ed8;color:#fff}

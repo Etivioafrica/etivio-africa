@@ -52,7 +52,9 @@ html:has(.et-auth.is-light),html:has(.et-auth.is-light) body{background:#e9eef6}
 @media (display-mode: standalone) {
   html { min-height: calc(100% + env(safe-area-inset-top)); scrollbar-width: none; }
   html::-webkit-scrollbar, html *::-webkit-scrollbar { display: none; width: 0; height: 0; }
-  html:has(.et-app.is-phone-app .et-mhome), html:has(.et-app.is-phone-app .et-mhome) body { background: #1d4ed8; }
+  /* data-phone-home is set by the phone top bar only while Home is the open screen. Not :has(.et-mhome): the app keeps
+     Home mounted (hidden) after you leave it, which made every other screen blue too. */
+  html[data-phone-home]:has(.et-app.is-phone-app), html[data-phone-home]:has(.et-app.is-phone-app) body { background: #1d4ed8; }
   html .et-welcome { bottom: auto; height: 100lvh; }
   html .et-auth { min-height: 100lvh; }
 }
