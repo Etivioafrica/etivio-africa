@@ -29,17 +29,18 @@ describe("CEO welcome email for new coaches", () => {
   });
 });
 
-describe("CEO welcome email for new members", () => {
+describe("The Welcome email is a letter from the CEO", () => {
   it("greets by name, is signed by the CEO and escapes HTML", async () => {
-    const { memberWelcomeEmail } = await import("@/lib/email/templates");
-    const mail = memberWelcomeEmail({ name: "Ada" });
+    const { welcomeEmail } = await import("@/lib/email/templates");
+    const mail = welcomeEmail({ name: "Ada" });
+    expect(mail.subject).toContain("Nnamdi");
     expect(mail.html).toContain("Ada");
     expect(mail.html).toContain(`${CEO_NAME}, Etivio`);
-    expect(memberWelcomeEmail({ name: "<script>x</script>" }).html).not.toContain("<script>x</script>");
+    expect(welcomeEmail({ name: "<script>x</script>" }).html).not.toContain("<script>x</script>");
   });
-  it("is registered once and shows in the admin preview list", () => {
-    expect(TEMPLATES.filter((t) => t.key === "member_welcome")).toHaveLength(1);
-    expect(templateDef("member_welcome")?.placeholders.map((p) => p.tag)).toEqual(expect.arrayContaining(["name", "browse_url"]));
-    expect(sampleEmails().some((e) => e.key === "member_welcome")).toBe(true);
+  it("is still the one registered Welcome template, signed by the CEO", () => {
+    expect(TEMPLATES.filter((t) => t.key === "welcome")).toHaveLength(1);
+    expect(TEMPLATES.some((t) => t.key === "member_welcome")).toBe(false);
+    expect(JSON.stringify(templateDef("welcome")?.starter)).toContain("Nnamdi Obi, Etivio");
   });
 });

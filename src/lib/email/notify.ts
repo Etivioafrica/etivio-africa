@@ -8,7 +8,7 @@ import { everyone, recipient } from "./recipients";
 import { sendBatch, sendEmail, sentRecently, siteUrl, type Mail } from "./send";
 import { compose, fillStored, storedTemplate } from "./stored";
 import { announcementEmail, applicationEmail, applicationReceivedEmail, courseApprovedEmail, courseChangesEmail, courseSubmittedEmail, productApprovedEmail, saleEmail, payoutPaidEmail, productChangesEmail, productSubmittedEmail, receiptEmail, guestAccessEmail, authorAccessEmail, priceDecisionEmail, checkoutReminderEmail, certificateEmail, enrolledEmail, reviewReplyEmail, supportReplyEmail,
-  supportResolvedEmail, preorderCancelledEmail, testEmail, welcomeEmail, adminMessageEmail, coachWelcomeEmail, memberWelcomeEmail, CEO_NAME } from "./templates";
+  supportResolvedEmail, preorderCancelledEmail, testEmail, welcomeEmail, adminMessageEmail, coachWelcomeEmail, CEO_NAME } from "./templates";
 
 // Every email Etivio sends from the app. Callers run these inside after() so a slow mail API never delays a page.
 // Account emails (welcome, enrolment, certificates, application decisions) always send; the rest follow the
@@ -28,26 +28,6 @@ export async function emailAdminMessage(userId: string, { subject, body, sender 
   if (!r) return { ok: false, error: "This person has no active account or email address." };
   const email = adminMessageEmail({ name: r.name, subject, body, sender });
   return sendEmail({ to: r.email, userId, kind: "admin_message", ref: userId, ...email });
-}
-
-// Sent once, right after the standard Welcome email, when someone first finishes or skips the welcome guide: a personal
-// note from the CEO (editable in Admin → Emails → Templates) and a matching in-app notification. Errors are swallowed.
-export async function welcomeNewMember(userId: string) {
-  try {
-    const r = await recipient(userId);
-    if (!r) return;
-    const email = await compose("member_welcome", { name: r.name, browse_url: `${siteUrl()}/learn/browse` }, () => memberWelcomeEmail({ name: r.name }));
-    await sendEmail({ to: r.email, userId, kind: "member_welcome", ref: userId, ...email });
-    await createAdminClient().from("notifications").insert({
-      user_id: userId,
-      kind: "welcome",
-      title: `A note from ${CEO_NAME}`,
-      body: "Welcome to Etivio. Pick one thing to learn and finish its first lesson today.",
-      href: "/learn/browse",
-    });
-  } catch (e) {
-    console.error("welcomeNewMember failed", e);
-  }
 }
 
 // Sent once, when someone first creates their coach profile: the CEO's welcome email (editable in Admin → Emails → Templates)

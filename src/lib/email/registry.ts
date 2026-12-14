@@ -29,33 +29,16 @@ export const TEMPLATES: TemplateDef[] = [
     label: "Welcome",
     group: "app",
     when: "First time someone finishes or skips the welcome guide",
-    subject: "Welcome to Etivio, {{name}}",
-    placeholders: [name, P("browse_url", "Browse courses link", `${SITE()}/learn/browse`)],
-    starter: {
-      banner: "welcome",
-      parts: [
-        { type: "heading", text: "Welcome to Etivio" },
-        { type: "text", html: "<p><strong>Hi {{name}},</strong></p><p>Your account is ready. Etivio is where you learn practical skills from instructors across Africa, at your own pace.</p><ul><li>Browse courses and enroll in one that fits your goal</li><li>Learn a little each week and keep your streak going</li><li>Finish a course to earn a certificate anyone can verify</li></ul>" },
-        { type: "button", label: "Browse courses", href: "{{browse_url}}" },
-      ],
-      footer: "You're getting this because you created an Etivio account. Need a hand? Just reply to this email.",
-    },
-  },
-  {
-    key: "member_welcome",
-    label: "Message from the CEO (new member)",
-    group: "app",
-    when: "First time someone finishes or skips the welcome guide (sent right after the Welcome email)",
     subject: "A note from Nnamdi, welcome to Etivio",
     placeholders: [name, P("browse_url", "Browse courses link", `${SITE()}/learn/browse`)],
     starter: {
       banner: "welcome",
       parts: [
         { type: "heading", text: "Welcome to Etivio" },
-        { type: "text", html: "<p><strong>Hi {{name}},</strong></p><p>I'm Nnamdi, and I started Etivio so that practical skills are easier to learn and easier to earn from across Africa. Thank you for joining us.</p><p>Start small: pick one course or resource that matches what you want to do next, and finish its first lesson today. Momentum matters more than a perfect plan.</p><p>If something is confusing, broken, or missing, tell us. Use the chat box on the site or reply to this email. I read what comes in.</p><p>Warm regards,<br>Nnamdi Obi, Etivio</p>" },
-        { type: "button", label: "Find something to learn", href: "{{browse_url}}" },
+        { type: "text", html: "<p><strong>Hi {{name}},</strong></p><p>I'm Nnamdi, and I started Etivio so that practical skills are easier to learn and easier to earn from across Africa. Your account is ready, and I'm glad you're here.</p><ul><li>Browse courses and enroll in one that fits your goal</li><li>Learn a little each week and keep your streak going</li><li>Finish a course to earn a certificate anyone can verify</li></ul><p>If something is confusing, broken, or missing, tell us. Use the chat box on the site or reply to this email. I read what comes in.</p><p>Warm regards,<br>Nnamdi Obi, Etivio</p>" },
+        { type: "button", label: "Browse courses", href: "{{browse_url}}" },
       ],
-      footer: "You're getting this because you created an Etivio account.",
+      footer: "You're getting this because you created an Etivio account. Need a hand? Just reply to this email.",
     },
   },
   {
