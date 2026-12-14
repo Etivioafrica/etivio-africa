@@ -190,7 +190,7 @@ const adminNav = (roles: AppRole[], badges: Record<string, number>): Group[] =>
             children: [
               { label: "Overview", href: "/admin/emails" },
               { label: "Templates", href: "/admin/emails/templates" },
-              { label: "From the CEO", href: "/admin/emails/templates?tab=ceo" },
+              { label: "From the CEO", href: "/admin/emails/templates/ceo_letter" },
             ],
           },
           { label: "Team", href: "/admin/team", icon: ShieldCheck, area: "team" },
@@ -649,7 +649,7 @@ function NavSub({ item, pathname }: { item: Item; pathname: string }) {
         const on = filtered
           ? hit
           : (pathname === path && !kids.some((o) => o.filtered && o.path === path && o.hit)) ||
-            (path !== item.href && pathname.startsWith(`${path}/`)) ||
+            (path !== item.href && pathname.startsWith(`${path}/`) && !kids.some((o) => o.path.length > path.length && (pathname === o.path || pathname.startsWith(`${o.path}/`)))) ||
             (path === item.href && new RegExp(`^${item.href}/[0-9a-f-]{36}(/|$)`).test(pathname));
         return (
           <Link key={c.href} href={c.href} className={on ? "is-active" : ""} aria-current={on ? "page" : undefined}>

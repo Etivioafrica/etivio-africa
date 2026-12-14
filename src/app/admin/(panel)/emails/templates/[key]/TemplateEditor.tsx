@@ -1,13 +1,14 @@
 "use client";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { RotateCcw, Save, Send } from "lucide-react";
+import { RotateCcw, Save, Send, UserRound } from "lucide-react";
 import type { EditorRef, EmailEditorProps } from "react-email-editor";
 import { useToast } from "@/components/dash/useToast";
 import type { Json } from "@/lib/database.types";
 import type { Placeholder } from "@/lib/email/registry";
-import { resetTemplate, saveTemplate, sendTemplateTest } from "../actions";
+import { resetTemplate, saveTemplate, sendLetterToUser, sendTemplateTest } from "../actions";
+import { searchUsersForEmail, type UserHit } from "../../actions";
 import { uploadFile } from "@/lib/upload-client";
 import { confirmDialog } from "@/components/dash/dialogs";
 
@@ -25,6 +26,7 @@ export function TemplateEditor({
   placeholders,
   customised,
   isAuth,
+  canSend = false,
 }: {
   templateKey: string;
   label: string;
@@ -34,12 +36,30 @@ export function TemplateEditor({
   placeholders: Placeholder[];
   customised: boolean;
   isAuth: boolean;
+  canSend?: boolean;
 }) {
   const editor = useRef<EditorRef>(null);
   const [toast, show] = useToast();
   const [busy, start] = useTransition();
   const [subject, setSubject] = useState(initialSubject);
   const [ready, setReady] = useState(false);
+  // "Send to someone": the CEO letters can be sent by hand to one person, from the design as it is in the editor.
+  const [sending, setSending] = useState(false);
+  const [q, setQ] = useState("");
+  const [hits, setHits] = useState<UserHit[]>([]);
+  useEffect(() => {
+    const term = q.trim();
+    if (!sending || term.length < 2) return;
+    let live = true;
+    const t = setTimeout(async () => {
+      const r = await searchUsersForEmail(term).catch(() => []);
+      if (live) setHits(r);
+    }, 220);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [q, sending]);
 
   const exportDesign = () =>
     new Promise<Exported>((resolve, reject) => {
@@ -102,6 +122,11 @@ export function TemplateEditor({
               <RotateCcw size={14} /> Reset
             </button>
           )}
+          {canSend && (
+            <button type="button" className="et-btn et-btn-ghost" disabled={!ready || busy} onClick={() => setSending(!sending)} aria-expanded={sending}>
+              <UserRound size={14} /> Send to someone
+            </button>
+          )}
           <button type="button" className="et-btn et-btn-ghost" disabled={!ready || busy} onClick={() => run((e) => sendTemplateTest(templateKey, { subject, html: e.html }))}>
             <Send size={14} /> Send test to me
           </button>
@@ -110,6 +135,35 @@ export function TemplateEditor({
           </button>
         </div>
       </div>
+
+      {sending && (
+        <div className="et-card et-card-pad" style={{ margin: "0 0 12px", display: "grid", gap: 8 }}>
+          <label className="et-field">
+            <span>Send this letter to</span>
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name or email" autoFocus maxLength={80} />
+          </label>
+          {q.trim().length >= 2 &&
+            hits.map((h) => (
+              <button
+                key={h.id}
+                type="button"
+                className="et-btn et-btn-ghost"
+                style={{ justifyContent: "flex-start" }}
+                disabled={busy}
+                onClick={async () => {
+                  if (!(await confirmDialog({ title: `Send to ${h.name || h.email}?`, body: `This letter, as it is in the editor now, goes to ${h.email}.`, confirmLabel: "Send" }))) return;
+                  run((e) => sendLetterToUser(templateKey, h.id, { subject, html: e.html }));
+                  setSending(false);
+                  setQ("");
+                  setHits([]);
+                }}
+              >
+                {h.name || "No name"} · {h.email}
+              </button>
+            ))}
+          {q.trim().length >= 2 && !hits.length && <p className="et-muted" style={{ margin: 0 }}>No one found.</p>}
+        </div>
+      )}
 
       <div className="et-tpl-meta">
         <label className="et-field">

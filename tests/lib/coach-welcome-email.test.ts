@@ -48,7 +48,16 @@ describe("The Welcome email is a letter from the CEO", () => {
 describe("From the CEO tab", () => {
   it("gathers exactly the CEO letters, which stay app emails", () => {
     const ceo = TEMPLATES.filter((t) => t.from === "ceo").map((t) => t.key).sort();
-    expect(ceo).toEqual(["coach_welcome", "welcome"]);
+    expect(ceo).toEqual(["ceo_letter", "coach_welcome", "welcome"]);
     expect(TEMPLATES.filter((t) => t.from === "ceo").every((t) => t.group === "app")).toBe(true);
+  });
+});
+
+describe("Letter from the CEO (written by hand)", () => {
+  it("is a CEO template with a starter letter and a name placeholder", () => {
+    const def = templateDef("ceo_letter");
+    expect(def?.from).toBe("ceo");
+    expect(def?.placeholders.map((p) => p.tag)).toContain("name");
+    expect(JSON.stringify(def?.starter)).toContain("Nnamdi Obi, Etivio");
   });
 });

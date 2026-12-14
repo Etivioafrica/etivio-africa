@@ -33,6 +33,7 @@ async function Editor({ params }: Props) {
       placeholders={[...def.placeholders, ...(def.group === "app" ? COMMON : [])]}
       customised={!!saved}
       isAuth={def.group === "auth"}
+      canSend={def.from === "ceo"}
     />
   );
 }

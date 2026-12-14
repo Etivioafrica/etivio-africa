@@ -27,6 +27,23 @@ const manage = "<a href=\"{{settings_url}}\">Manage email preferences</a>";
 
 export const TEMPLATES: TemplateDef[] = [
   {
+    key: "ceo_letter",
+    label: "Letter from the CEO",
+    group: "app",
+    from: "ceo",
+    when: "Written and sent by hand by the CEO, to one person at a time (never sent automatically)",
+    subject: "A note from Nnamdi",
+    placeholders: [name],
+    starter: {
+      banner: "welcome",
+      parts: [
+        { type: "heading", text: "A note from Nnamdi" },
+        { type: "text", html: "<p><strong>Hi {{name}},</strong></p><p>Write your letter here.</p><p>Warm regards,<br>Nnamdi Obi, Etivio</p>" },
+      ],
+      footer: "You're getting this because you're part of Etivio. You can reply to this email.",
+    },
+  },
+  {
     key: "welcome",
     label: "Welcome Notes from the CEO",
     group: "app",
