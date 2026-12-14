@@ -43,6 +43,27 @@ const AUTOSAVE_MS = 1200;
 type SaveState = "saved" | "pending" | "saving" | "error";
 let uid = 0;
 const nextKey = () => ++uid;
+// The browser backup of a course being created (see draftKey).
+type NewCourseDraft = {
+  v: 1;
+  savedAt: string;
+  step: number;
+  title: string;
+  summary: string;
+  description: string;
+  skills: string;
+  instructorId: string;
+  categoryId: string;
+  level: Level;
+  coverUrl: string;
+  paid: boolean;
+  listed: boolean;
+  accessDays: number | null;
+  customAccess: boolean;
+  group: GroupBuy;
+  price: string;
+  modules: { title: string; lessons: Pick<WizLesson, "title" | "videoUrl" | "content" | "files">[] }[];
+};
 const newLesson = (): WizLesson => ({ key: nextKey(), title: "", videoUrl: "", content: "", files: [] });
 
 // Four steps: basics, curriculum outline, pricing, then review. Used to create a course and, with `edit`, to change one.
@@ -226,6 +247,70 @@ export function CourseWizard({
     );
   }
 
+  // A new course only reaches the server when it's created on the last step, so until then it's backed up in this
+  // browser after every change and offered back after a refresh, a crash or a closed tab. Cleared once it's created.
+  const draftKey = `etivio:new-course:${base}`;
+  const hasWork = !edit && (title.trim() !== "" || summary.trim() !== "" || description.trim() !== "" || modules.some((m) => m.lessons.some((l) => l.title.trim() || l.videoUrl.trim() || l.content.trim() || l.files.length)));
+  const [foundDraft, setFoundDraft] = useState<NewCourseDraft | null>(null);
+
+  useEffect(() => {
+    if (edit) return;
+    try {
+      const raw = localStorage.getItem(draftKey);
+      const d = raw ? (JSON.parse(raw) as NewCourseDraft) : null;
+      if (d?.v === 1) queueMicrotask(() => setFoundDraft(d));
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    // Don't overwrite a backup that hasn't been restored or dismissed yet with an empty form.
+    if (edit || foundDraft || !hasWork) return;
+    const t = setTimeout(() => {
+      try {
+        const d: NewCourseDraft = { v: 1, savedAt: new Date().toISOString(), step, title, summary, description, skills, instructorId, categoryId, level, coverUrl, paid, listed, accessDays, customAccess, group, price, modules: modules.map((m) => ({ title: m.title, lessons: m.lessons.map((l) => ({ title: l.title, videoUrl: l.videoUrl, content: l.content, files: l.files })) })) };
+        localStorage.setItem(draftKey, JSON.stringify(d));
+      } catch {}
+    }, 600);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [snapshot, step, foundDraft, hasWork]);
+
+  function restoreDraft(d: NewCourseDraft) {
+    setTitle(d.title ?? "");
+    setSummary(d.summary ?? "");
+    setDescription(d.description ?? "");
+    setSkills(d.skills ?? "");
+    if (d.instructorId && instructors.some((i) => i.id === d.instructorId)) setInstructorId(d.instructorId);
+    setCategoryId(d.categoryId ?? "");
+    setLevel(d.level ?? "beginner");
+    setCoverUrl(d.coverUrl ?? "");
+    setPaid(!!d.paid);
+    setListed(d.listed ?? true);
+    setAccessDays(d.accessDays ?? null);
+    setCustomAccess(!!d.customAccess);
+    if (d.group) setGroup(d.group);
+    setPrice(d.price ?? "");
+    if (d.modules?.length) setModules(d.modules.map((m) => ({ key: nextKey(), title: m.title, lessons: (m.lessons.length ? m.lessons : [newLesson()]).map((l) => ({ ...newLesson(), ...l, key: nextKey() })) })));
+    setStep(Math.min(Math.max(d.step ?? 0, 0), STEPS.length - 1));
+    setFoundDraft(null);
+  }
+
+  function discardDraft() {
+    try {
+      localStorage.removeItem(draftKey);
+    } catch {}
+    setFoundDraft(null);
+  }
+
+  // Warn before leaving a new course that hasn't been created yet.
+  useEffect(() => {
+    if (edit || !hasWork) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [edit, hasWork]);
+
   // Existing courses save themselves shortly after each change. Publishing still happens from the Review step.
   useEffect(() => {
     if (!edit || !dirty || inFlight.current || snapshot === failedSnap) return;
@@ -305,6 +390,9 @@ export function CourseWizard({
         setError(res.error);
         return show(res);
       }
+      try {
+        localStorage.removeItem(draftKey);
+      } catch {}
       show(res.ok ?? (publish ? "Course published." : "Course created as a draft."));
       router.push(tutor ? `${base}/${res.id}` : `${base}/${res.id}?tab=curriculum`);
     });
@@ -317,6 +405,35 @@ export function CourseWizard({
         <Link href={base}>Courses</Link> <span>/</span>{" "}
         {edit ? <Link href={`${base}/${edit.courseId}`}>{initial?.title}</Link> : "New course"} <span>/</span> {edit ? "Edit" : STEPS[step]}
       </p>
+      {foundDraft && (
+        <div className="et-wiz-restore" role="alert">
+          <div>
+            <b>You have an unsaved course{foundDraft.title ? `: ${foundDraft.title}` : ""}</b>
+            <span>
+              Saved in this browser {new Date(foundDraft.savedAt).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+              {(() => {
+                const n = foundDraft.modules.reduce((k, m) => k + m.lessons.filter((l) => l.title.trim()).length, 0);
+                return n ? `, with ${n} ${n === 1 ? "lesson" : "lessons"}` : "";
+              })()}
+              . Pick up where you left off?
+            </span>
+          </div>
+          <div className="et-wiz-restore-btns">
+            <button type="button" className="et-btn et-btn-primary" onClick={() => restoreDraft(foundDraft)}>
+              Restore it
+            </button>
+            <button
+              type="button"
+              className="et-btn et-btn-ghost"
+              onClick={async () => {
+                if (await confirmDialog({ title: "Discard the unsaved course?", body: "It can't be brought back after this.", confirmLabel: "Discard", danger: true })) discardDraft();
+              }}
+            >
+              Discard
+            </button>
+          </div>
+        </div>
+      )}
       <div className="et-page-head">
         <div>
           <h1>{edit ? "Edit course" : "New course"}</h1>
