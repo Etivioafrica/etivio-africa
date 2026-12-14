@@ -271,7 +271,7 @@ export function MobileTopBar({
   };
 
   return (
-    <header className={`et-mtop${scrolled ? " is-scrolled" : ""}`}>
+    <header className={`et-mtop${scrolled ? " is-scrolled" : ""}${root && !home ? " is-root" : ""}`}>
       <div className="et-mtop-side">
         {home ? (
           // eslint-disable-next-line @next/next/no-img-element
