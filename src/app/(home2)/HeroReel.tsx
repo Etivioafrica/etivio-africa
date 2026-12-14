@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useRef } from "react";
 
-// Each portrait appears twice in the loop, ordered so men and women alternate.
-const PEOPLE = [2, 1, 3, 5, 4, 6, 7].map((n) => `/home2/people-${n}.jpg`);
-const PHOTOS = [...PEOPLE, ...PEOPLE];
+// The hero portraits, repeated so one pass of the strip (16 frames) is wide enough for any screen. The strip renders
+// that pass twice below so it loops without a jump.
+const PEOPLE = [1, 2, 3, 4].map((n) => `/home2/hero-${n}.jpg`);
+const PHOTOS = [...PEOPLE, ...PEOPLE, ...PEOPLE, ...PEOPLE];
 
 // An endless strip of photos. Each frame turns toward the viewer and grows as it nears the edges, so the row
 // reads as the inside of a curve. Pauses on hover, off screen, and for reduced motion.
