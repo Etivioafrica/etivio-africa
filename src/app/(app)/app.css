@@ -2203,6 +2203,21 @@ select.et-input:focus,.et-field select:focus{border-color:var(--accent)}
 .et-wd-ok{margin:0;font-size:13px;color:#16a34a;font-weight:600}
 .et-wd-bank{display:block;margin-top:2px;font-family:var(--font-geist-mono),monospace;font-size:11.5px;color:var(--a-fg)}
 .et-wd-ref{width:150px;height:32px;font-size:12.5px}
+/* Admin › Finance › Payouts: one row per payout, its actions on their own line so nothing spills out of the card. */
+.et-po-list{list-style:none;margin:0;padding:0}
+.et-po-list li{padding:16px 20px;display:flex;flex-direction:column;gap:10px}
+.et-po-list li + li{border-top:1px solid var(--a-border)}
+.et-po-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.et-po-who{min-width:0;display:flex;flex-direction:column;gap:2px}
+.et-po-who b{font-size:14px;font-weight:600}
+.et-po-who small{font-size:12.5px;color:var(--a-muted)}
+.et-po-who .et-wd-bank{overflow-wrap:anywhere}
+.et-po-amount{flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.et-po-amount b{font-size:15px}
+.et-po-note{margin:0;font-size:12.5px;color:var(--a-muted)}
+.et-po-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.et-po-send,.et-po-hand{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0}
+.et-po-send .et-flash{flex-basis:100%;margin:0}
 /* Student-tutor messages */
 .et-inbox{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
 .et-inbox li+li{border-top:1px solid var(--a-border)}

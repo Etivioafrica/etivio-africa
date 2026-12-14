@@ -37,3 +37,25 @@ export function validSignature(rawBody: string, signature: string | null) {
   const expected = createHmac("sha512", secret()).update(rawBody).digest("hex");
   return expected.length === signature.length && timingSafeEqual(Buffer.from(expected), Buffer.from(signature));
 }
+
+// Transfers (tutor payouts). Paystack sends from the account's Paystack balance, so the balance must cover the amount,
+// and "Confirm transfers before sending" (OTP) must be off in Paystack → Settings → Preferences for API transfers.
+export function createTransferRecipient(input: { name: string; accountNumber: string; bankCode: string }) {
+  return call<{ recipient_code: string }>("/transferrecipient", {
+    method: "POST",
+    body: JSON.stringify({ type: "nuban", name: input.name, account_number: input.accountNumber, bank_code: input.bankCode, currency: "NGN" }),
+  });
+}
+
+export type Transfer = { status: string; reference: string; transfer_code: string; amount: number };
+
+export function initiateTransfer(input: { amountMinor: number; recipient: string; reference: string; reason: string }) {
+  return call<Transfer>("/transfer", {
+    method: "POST",
+    body: JSON.stringify({ source: "balance", amount: input.amountMinor, recipient: input.recipient, reference: input.reference, reason: input.reason }),
+  });
+}
+
+export function verifyTransfer(reference: string) {
+  return call<Transfer>(`/transfer/verify/${encodeURIComponent(reference)}`);
+}
