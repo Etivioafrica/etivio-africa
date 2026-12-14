@@ -123,7 +123,7 @@ export function MobileTeachHome({
           <ul className="et-mteach-list">
             {students.slice(0, 6).map((s) => (
               <li key={`${s.userId}:${s.courseId}`}>
-                <Link href="/teach/students">
+                <Link href={`/teach/students/${s.userId}`}>
                   <span>
                     <b>{s.name}</b>
                     <small>{s.courseTitle}</small>
