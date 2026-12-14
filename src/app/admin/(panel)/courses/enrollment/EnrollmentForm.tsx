@@ -2,114 +2,111 @@
 import Link from "next/link";
 import { useActionState, useEffect, useMemo, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
-import { BadgeCheck, BookOpen, CheckCircle2, Search, UserCheck, UserPlus, Wallet, X } from "lucide-react";
+import { BadgeCheck, BookOpen, CheckCircle2, Search, UserCheck, UserPlus, Users, Wallet, X } from "lucide-react";
 import { formatDate, formatMoney } from "@/lib/format";
-import { checkEnrolment, enrolStudent, findStudents, type EnrolmentCheck, type EnrolState, type FoundStudent } from "./actions";
+import { checkEnrolment, enrolStudent, findStudents, findStudentsByEmail, type EnrolmentCheck, type EnrolState, type FoundStudent } from "./actions";
 
 type Course = { id: string; title: string; price: string; draft: boolean };
+type Picked = FoundStudent & { check?: EnrolmentCheck; loading?: boolean };
 
-// Admin › Courses › Enrollment: pick a course, find the student, say why they're being added.
+const MAX = 50;
+const EMAIL = /[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+const blockedBy = (c?: EnrolmentCheck) => !!c?.enrolled && !c.expired;
+
+// Admin › Courses › Enrollment: pick a course, pick one or more students, say why they're being added.
 export function EnrollmentForm({ courses }: { courses: Course[] }) {
   const [state, run] = useActionState<EnrolState, FormData>(enrolStudent, null);
   const [course, setCourse] = useState<Course | null>(null);
-  const [student, setStudent] = useState<FoundStudent | null>(null);
+  const [picked, setPicked] = useState<Picked[]>([]);
   const [kind, setKind] = useState<"offline" | "paid">("offline");
-  const [check, setCheck] = useState<EnrolmentCheck>(null);
-  const [checking, startCheck] = useTransition();
-  const [orderId, setOrderId] = useState("manual");
-  // Bumped after each enrolment so the student picker and the payment fields start fresh for the next one.
-  const [round, setRound] = useState(0);
   const [seen, setSeen] = useState<EnrolState>(null);
 
+  // Students who went through leave the list; anyone who failed stays so the problem can be fixed.
   if (state !== seen) {
     setSeen(state);
-    if (state?.ok) {
-      setStudent(null);
-      setCheck(null);
-      setRound((n) => n + 1);
-    }
+    if (state?.done?.length) setPicked((cur) => cur.filter((p) => !state.done!.includes(p.id)));
   }
 
-  useEffect(() => {
-    if (!course || !student) return;
-    let live = true;
-    startCheck(async () => {
-      const c = await checkEnrolment(student.id, course.id);
-      if (!live) return;
-      setCheck(c);
-      setOrderId(c?.orders[0]?.id ?? "manual");
-    });
-    return () => {
-      live = false;
-    };
-  }, [course, student]);
+  // Looks each student up against the course: enrolled already, unpaid checkouts, price.
+  const runChecks = (ids: string[], courseId: string) => {
+    for (const id of ids)
+      checkEnrolment(id, courseId).then((check) =>
+        setPicked((cur) => cur.map((p) => (p.id === id ? { ...p, check: check ?? undefined, loading: false } : p))),
+      );
+  };
+  const add = (rows: FoundStudent[]) => {
+    const have = new Set(picked.map((p) => p.id));
+    const fresh = rows.filter((r) => !have.has(r.id)).slice(0, MAX - picked.length);
+    setPicked((cur) => [...cur, ...fresh.map((r) => ({ ...r, loading: !!course }))]);
+    if (course) runChecks(fresh.map((r) => r.id), course.id);
+  };
+  const remove = (id: string) => setPicked((cur) => cur.filter((p) => p.id !== id));
+  const changeCourse = (c: Course | null) => {
+    setCourse(c);
+    // Their status depends on the course, so it's checked again.
+    setPicked((cur) => cur.map((p) => ({ id: p.id, name: p.name, email: p.email, avatar: p.avatar, loading: !!c })));
+    if (c) runChecks(picked.map((p) => p.id), c.id);
+  };
 
-  const ready = !!course && !!student && !!check && !checking;
-  const blocked = !!check?.enrolled && !check.expired;
+  const loading = picked.some((p) => p.loading || (course && !p.check));
+  const enrollable = picked.filter((p) => p.check && !blockedBy(p.check));
+  const ready = !!course && !loading && enrollable.length > 0;
 
   return (
     <div className="et-as-layout">
       <form action={run} className="et-card et-card-pad et-as-form">
         <input type="hidden" name="course_id" value={course?.id ?? ""} />
-        <input type="hidden" name="user_id" value={student?.id ?? ""} />
         <input type="hidden" name="kind" value={kind} />
+        {enrollable.map((p) => (
+          <input key={p.id} type="hidden" name="user_id" value={p.id} />
+        ))}
 
-        <CoursePicker
-          courses={courses}
-          value={course}
-          onChange={(c) => {
-            setCourse(c);
-            setCheck(null);
-          }}
-        />
-        <StudentPicker
-          key={round}
-          value={student}
-          onChange={(s) => {
-            setStudent(s);
-            setCheck(null);
-          }}
-        />
+        <CoursePicker courses={courses} value={course} onChange={changeCourse} />
 
-        {course && student && (checking || !check) && (
-          <p className="et-muted" style={{ margin: 0 }}>
-            Checking their account…
-          </p>
-        )}
-        {ready && check?.enrolled && (
-          <p className={`et-flash ${blocked ? "et-flash-err" : "et-flash-ok"}`}>
-            {blocked
-              ? `${student!.name || student!.email} already has this course.`
-              : "Their access to this course has ended. Enrolling them again starts a fresh access period."}
-          </p>
-        )}
+        <div className="et-field">
+          <label htmlFor="en-student">
+            Students {picked.length > 0 && <span className="et-muted">({picked.length})</span>}
+          </label>
+          {picked.length > 0 && (
+            <ul className="et-en-picked">
+              {picked.map((p) => (
+                <li key={p.id} className={blockedBy(p.check) ? "is-blocked" : undefined}>
+                  <Avatar s={p} />
+                  <span>
+                    <b>{p.name || p.email}</b>
+                    <small>
+                      {p.email}
+                      {p.loading ? " · Checking…" : blockedBy(p.check) ? " · Already has this course, skipped" : p.check?.expired ? " · Access ended, will be renewed" : ""}
+                    </small>
+                  </span>
+                  <button type="button" aria-label={`Remove ${p.name || p.email}`} onClick={() => remove(p.id)}>
+                    <X size={14} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {picked.length < MAX ? (
+            <StudentSearch picked={picked} onAdd={add} />
+          ) : (
+            <small>That&apos;s the most for one go ({MAX}). Enrol these, then add more.</small>
+          )}
+        </div>
 
-        {ready && !blocked && (
+        {course && enrollable.length > 0 && (
           <>
             <div className="et-field">
               <label>Why are they being added?</label>
               <div className="et-en-kinds" role="radiogroup">
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={kind === "offline"}
-                  className={`et-en-kind${kind === "offline" ? " is-on" : ""}`}
-                  onClick={() => setKind("offline")}
-                >
+                <button type="button" role="radio" aria-checked={kind === "offline"} className={`et-en-kind${kind === "offline" ? " is-on" : ""}`} onClick={() => setKind("offline")}>
                   <UserCheck size={18} />
-                  <b>Offline student</b>
+                  <b>Offline students</b>
                   <span>Taught outside Etivio. They get access; no payment is recorded and nothing counts as revenue.</span>
                 </button>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={kind === "paid"}
-                  className={`et-en-kind${kind === "paid" ? " is-on" : ""}`}
-                  onClick={() => setKind("paid")}
-                >
+                <button type="button" role="radio" aria-checked={kind === "paid"} className={`et-en-kind${kind === "paid" ? " is-on" : ""}`} onClick={() => setKind("paid")}>
                   <Wallet size={18} />
                   <b>Paid, but enrolment failed</b>
-                  <span>They paid and never got the course. The payment is recorded as a sale, with the tutor&apos;s share.</span>
+                  <span>They paid and never got the course. Each payment is recorded as a sale, with the tutor&apos;s share.</span>
                 </button>
               </div>
             </div>
@@ -120,7 +117,21 @@ export function EnrollmentForm({ courses }: { courses: Course[] }) {
                 <span>Email them that they&apos;re enrolled, with a link to the course.</span>
               </label>
             ) : (
-              <PaidFields key={`${round}-${course!.id}-${student!.id}`} check={check!} orderId={orderId} setOrderId={setOrderId} />
+              <>
+                <div className="et-en-payments">
+                  {enrollable.map((p) => (
+                    <PaidRow key={`${course.id}-${p.id}`} student={p} check={p.check!} />
+                  ))}
+                </div>
+                <div className="et-field">
+                  <label htmlFor="en-note">Note (optional)</label>
+                  <input id="en-note" name="note" maxLength={500} placeholder="e.g. Paid by transfer to GTBank on 12 Dec" />
+                  <small>Saved on each payment recorded by hand.</small>
+                </div>
+                <p className="et-as-reach">
+                  <BadgeCheck size={15} /> Each counts as a sale: revenue and the tutor&apos;s share are recorded, and they get a receipt by email.
+                </p>
+              </>
             )}
           </>
         )}
@@ -131,7 +142,7 @@ export function EnrollmentForm({ courses }: { courses: Course[] }) {
             <CheckCircle2 size={15} /> {state.ok}
           </p>
         )}
-        <EnrolButton disabled={!ready || blocked} paid={kind === "paid"} />
+        <EnrolButton disabled={!ready} paid={kind === "paid"} count={enrollable.length} />
       </form>
 
       <aside className="et-card et-card-pad">
@@ -140,16 +151,16 @@ export function EnrollmentForm({ courses }: { courses: Course[] }) {
           <li>
             <span>1</span>
             <div>
-              <b>Offline student</b>
-              You taught them in person or elsewhere and were paid outside Etivio. They just need access.
+              <b>Offline students</b>
+              You taught them in person or elsewhere and were paid outside Etivio. They just need access. Paste a list of emails to add a whole class at once.
             </div>
           </li>
           <li>
             <span>2</span>
             <div>
               <b>Paid, but enrolment failed</b>
-              The money left their account but the course never appeared. If their checkout is listed, pick it and we ask Paystack to confirm it. Otherwise
-              record the amount and reference yourself.
+              The money left their account but the course never appeared. If their checkout is listed, pick it and we ask Paystack to confirm it. Otherwise record
+              the amount and reference yourself.
             </div>
           </li>
           <li>
@@ -219,53 +230,81 @@ function CoursePicker({ courses, value, onChange }: { courses: Course[]; value: 
   );
 }
 
-function StudentPicker({ value, onChange }: { value: FoundStudent | null; onChange: (s: FoundStudent | null) => void }) {
+// Type a name or email to search, or paste several emails to add them all at once.
+function StudentSearch({ picked, onAdd }: { picked: Picked[]; onAdd: (rows: FoundStudent[]) => void }) {
   const [q, setQ] = useState("");
-  const [found, setFound] = useState<{
-    q: string;
-    rows: FoundStudent[];
-  } | null>(null);
-  const [, start] = useTransition();
+  const [found, setFound] = useState<{ q: string; rows: FoundStudent[] } | null>(null);
+  const [missing, setMissing] = useState<string[]>([]);
+  const [busy, start] = useTransition();
+  const emails = useMemo(() => [...new Set((q.match(EMAIL) ?? []).map((e) => e.toLowerCase()))], [q]);
+  const bulk = emails.length > 1;
+  const term = q.trim();
 
   useEffect(() => {
-    const term = q.trim();
-    if (term.length < 2) return;
+    if (bulk || term.length < 2) return;
     const t = setTimeout(() => start(async () => setFound({ q: term, rows: await findStudents(term) })), 250);
     return () => clearTimeout(t);
-  }, [q]);
+  }, [term, bulk]);
 
-  if (value)
-    return (
-      <div className="et-field">
-        <label>Student</label>
-        <div className="et-en-chosen">
-          <Avatar s={value} />
-          <div>
-            <b>{value.name || value.email}</b>
-            <small>{value.email}</small>
-          </div>
-          <button type="button" className="et-btn et-btn-ghost et-btn-sm" onClick={() => onChange(null)}>
-            <X size={14} /> Change
-          </button>
-        </div>
-      </div>
-    );
+  const have = new Set(picked.map((p) => p.id));
+  const rows = !bulk && found && found.q === term ? found.rows.filter((r) => !have.has(r.id)) : null;
 
-  const term = q.trim();
-  const rows = found && found.q === term ? found.rows : null;
   return (
-    <div className="et-field">
-      <label htmlFor="en-student">Student</label>
+    <>
       <div className="et-en-search">
         <Search size={15} />
-        <input id="en-student" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name or email" autoComplete="off" />
+        <input
+          id="en-student"
+          value={q}
+          onChange={(e) => {
+            setQ(e.target.value);
+            setMissing([]);
+          }}
+          placeholder="Search by name or email, or paste a list of emails"
+          autoComplete="off"
+        />
       </div>
-      {term.length >= 2 && (
+      {bulk && (
+        <div className="et-en-bulk">
+          <span>
+            <Users size={15} /> {emails.length} emails pasted
+          </span>
+          <button
+            type="button"
+            className="et-btn et-btn-ghost et-btn-sm"
+            disabled={busy}
+            onClick={() =>
+              start(async () => {
+                const r = await findStudentsByEmail(emails.slice(0, MAX));
+                onAdd(r.found);
+                setMissing(r.missing);
+                setQ("");
+              })
+            }
+          >
+            {busy ? "Looking them up…" : "Add them"}
+          </button>
+        </div>
+      )}
+      {missing.length > 0 && (
+        <p className="et-flash et-flash-err">
+          {missing.length} {missing.length === 1 ? "email has" : "emails have"} no Etivio account: {missing.slice(0, 5).join(", ")}
+          {missing.length > 5 ? " …" : ""}. <Link href="/admin/courses/students/add">Invite them by email</Link> instead.
+        </p>
+      )}
+      {!bulk && term.length >= 2 && (
         <ul className="et-en-results">
           {!rows && <li className="et-en-empty">Searching…</li>}
           {rows?.map((s) => (
             <li key={s.id}>
-              <button type="button" className="et-en-person" onClick={() => onChange(s)}>
+              <button
+                type="button"
+                className="et-en-person"
+                onClick={() => {
+                  onAdd([s]);
+                  setQ("");
+                }}
+              >
                 <Avatar s={s} />
                 <span>
                   <b>{s.name || s.email}</b>
@@ -276,12 +315,18 @@ function StudentPicker({ value, onChange }: { value: FoundStudent | null; onChan
           ))}
           {rows && !rows.length && (
             <li className="et-en-empty">
-              Nobody on Etivio matches &ldquo;{term}&rdquo;. <Link href="/admin/courses/students/add">Invite them by email</Link> instead.
+              {found!.rows.length ? (
+                "Everyone matching is already picked."
+              ) : (
+                <>
+                  Nobody on Etivio matches &ldquo;{term}&rdquo;. <Link href="/admin/courses/students/add">Invite them by email</Link> instead.
+                </>
+              )}
             </li>
           )}
         </ul>
       )}
-    </div>
+    </>
   );
 }
 
@@ -295,70 +340,73 @@ function Avatar({ s }: { s: FoundStudent }) {
   );
 }
 
-function PaidFields({ check, orderId, setOrderId }: { check: NonNullable<EnrolmentCheck>; orderId: string; setOrderId: (id: string) => void }) {
+// One student's payment: their unpaid checkout for this course (Paystack confirms it), or the amount and reference.
+function PaidRow({ student, check }: { student: FoundStudent; check: NonNullable<EnrolmentCheck> }) {
+  const [orderId, setOrderId] = useState(check.orders[0]?.id ?? "manual");
   const manual = orderId === "manual";
+  const id = student.id;
   return (
-    <>
-      <input type="hidden" name="order_id" value={orderId} />
+    <fieldset className="et-en-payment">
+      <legend>
+        <Avatar s={student} />
+        <span>
+          <b>{student.name || student.email}</b>
+          <small>{student.email}</small>
+        </span>
+      </legend>
+      <input type="hidden" name={`order_id:${id}`} value={orderId} />
       {check.orders.length > 0 && (
-        <div className="et-field">
-          <label>Their checkout for this course</label>
-          <div className="et-en-orders">
-            {check.orders.map((o) => (
-              <label key={o.id} className={`et-en-order${orderId === o.id ? " is-on" : ""}`}>
-                <input type="radio" name="order_pick" checked={orderId === o.id} onChange={() => setOrderId(o.id)} />
-                <span>
-                  <b>
-                    {o.reference} · {formatMoney(o.totalMinor, o.currency)}
-                  </b>
-                  <small>
-                    {formatDate(o.createdAt)} · marked {o.status === "failed" ? "failed" : "unpaid"}
-                  </small>
-                </span>
-              </label>
-            ))}
-            <label className={`et-en-order${manual ? " is-on" : ""}`}>
-              <input type="radio" name="order_pick" checked={manual} onChange={() => setOrderId("manual")} />
+        <div className="et-en-orders">
+          {check.orders.map((o) => (
+            <label key={o.id} className={`et-en-order${orderId === o.id ? " is-on" : ""}`}>
+              <input type="radio" name={`pick:${id}`} checked={orderId === o.id} onChange={() => setOrderId(o.id)} />
               <span>
-                <b>Record the payment myself</b>
-                <small>Bank transfer, or a payment not listed here</small>
+                <b>
+                  {o.reference} · {formatMoney(o.totalMinor, o.currency)}
+                </b>
+                <small>
+                  {formatDate(o.createdAt)} · marked {o.status === "failed" ? "failed" : "unpaid"} · Paystack confirms it
+                </small>
               </span>
             </label>
-          </div>
-          {!manual && <small>We&apos;ll ask Paystack to confirm this payment before enrolling them.</small>}
+          ))}
+          <label className={`et-en-order${manual ? " is-on" : ""}`}>
+            <input type="radio" name={`pick:${id}`} checked={manual} onChange={() => setOrderId("manual")} />
+            <span>
+              <b>Record the payment myself</b>
+              <small>Bank transfer, or a payment not listed here</small>
+            </span>
+          </label>
         </div>
       )}
-
       {manual && (
-        <>
-          <div className="et-en-row">
-            <div className="et-field">
-              <label htmlFor="en-amount">Amount paid (₦)</label>
-              <input id="en-amount" name="amount" inputMode="decimal" defaultValue={check.priceMinor ? String(check.priceMinor / 100) : ""} required />
-            </div>
-            <div className="et-field">
-              <label htmlFor="en-ref">Payment reference</label>
-              <input id="en-ref" name="reference" maxLength={120} placeholder="Paystack, bank or receipt reference" required />
-            </div>
+        <div className="et-en-row">
+          <div className="et-field">
+            <label htmlFor={`en-amount-${id}`}>Amount paid (₦)</label>
+            <input id={`en-amount-${id}`} name={`amount:${id}`} inputMode="decimal" defaultValue={check.priceMinor ? String(check.priceMinor / 100) : ""} required />
           </div>
           <div className="et-field">
-            <label htmlFor="en-note">Note (optional)</label>
-            <input id="en-note" name="note" maxLength={500} placeholder="e.g. Paid by transfer to GTBank on 12 Dec" />
+            <label htmlFor={`en-ref-${id}`}>Payment reference</label>
+            <input id={`en-ref-${id}`} name={`reference:${id}`} maxLength={120} placeholder="Paystack, bank or receipt reference" required />
           </div>
-        </>
+        </div>
       )}
-      <p className="et-as-reach">
-        <BadgeCheck size={15} /> It counts as a sale: revenue and the tutor&apos;s share are recorded, and they get a receipt by email.
-      </p>
-    </>
+    </fieldset>
   );
 }
 
-function EnrolButton({ disabled, paid }: { disabled: boolean; paid: boolean }) {
+function EnrolButton({ disabled, paid, count }: { disabled: boolean; paid: boolean; count: number }) {
   const { pending } = useFormStatus();
+  const label = paid
+    ? count > 1
+      ? `Record ${count} payments and enrol`
+      : "Record payment and enrol"
+    : count > 1
+      ? `Enrol ${count} students`
+      : "Enrol student";
   return (
     <button type="submit" className="et-btn et-btn-primary" disabled={disabled || pending}>
-      <UserPlus size={15} /> {pending ? "Enrolling…" : paid ? "Record payment and enrol" : "Enrol student"}
+      <UserPlus size={15} /> {pending ? "Enrolling…" : label}
     </button>
   );
 }

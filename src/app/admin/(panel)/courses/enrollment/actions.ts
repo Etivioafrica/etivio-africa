@@ -31,7 +31,7 @@ export type EnrolmentCheck = {
   currency: string;
   orders: UnpaidOrder[];
 } | null;
-export type EnrolState = { ok?: string; error?: string } | null;
+export type EnrolState = { ok?: string; error?: string; done?: string[] } | null;
 
 const str = (fd: FormData, key: string) => String(fd.get(key) ?? "").trim();
 
@@ -50,6 +50,26 @@ export async function findStudents(q: string): Promise<FoundStudent[]> {
     email: u.email,
     avatar: u.avatar_url,
   }));
+}
+
+// A pasted list of emails: the accounts that use them, and the emails nobody has signed up with.
+export async function findStudentsByEmail(emails: string[]): Promise<{ found: FoundStudent[]; missing: string[] }> {
+  const { db } = await requireSuperAdmin();
+  const wanted = [...new Set(emails.map((e) => e.trim().toLowerCase()).filter((e) => e.includes("@")))].slice(0, 50);
+  const found: FoundStudent[] = [];
+  const missing: string[] = [];
+  await Promise.all(
+    wanted.map(async (email) => {
+      const { data } = await db.rpc("admin_list_users", { p_search: email, p_deleted: false, p_limit: 5 });
+      const u = (data ?? []).find((r) => r.email.toLowerCase() === email);
+      if (u) found.push({ id: u.id, name: u.full_name ?? "", email: u.email, avatar: u.avatar_url });
+      else missing.push(email);
+    }),
+  );
+  // Keep the order they were pasted in.
+  const order = new Map(wanted.map((e, i) => [e, i]));
+  found.sort((a, b) => (order.get(a.email.toLowerCase()) ?? 0) - (order.get(b.email.toLowerCase()) ?? 0));
+  return { found, missing };
 }
 
 // What we know about this student and course: already enrolled, the price, and any checkout for it that never cleared.
@@ -112,39 +132,52 @@ async function unpaidOrders(userId: string, email: string | null, courseId: stri
     }));
 }
 
+export const MAX_ENROL = 50;
+
+// Enrols every picked student in one course. Each is done on its own: one failing (already enrolled, Paystack says
+// unpaid) doesn't stop the rest. `done` lists the ones that went through, so the form can clear them.
 export async function enrolStudent(_prev: EnrolState, fd: FormData): Promise<EnrolState> {
   const { admin, db } = await requireSuperAdmin();
-  const userId = str(fd, "user_id");
   const courseId = str(fd, "course_id");
+  const userIds = [...new Set(fd.getAll("user_id").map((v) => String(v).trim()).filter(Boolean))];
   if (!courseId) return { error: "Pick a course." };
-  if (!userId) return { error: "Find and pick the student." };
-  const [{ data: profile }, { data: auth }, { data: course }] = await Promise.all([
-    db.from("profiles").select("full_name, deleted_at").eq("id", userId).maybeSingle(),
-    db.auth.admin.getUserById(userId),
-    db.from("courses").select("id, title").eq("id", courseId).maybeSingle(),
-  ]);
-  if (!profile || profile.deleted_at || !auth.user?.email) return { error: "That account can't be enrolled." };
+  if (!userIds.length) return { error: "Find and pick at least one student." };
+  if (userIds.length > MAX_ENROL) return { error: `That's ${userIds.length} students. Enrol up to ${MAX_ENROL} at a time.` };
+  const { data: course } = await db.from("courses").select("id, title").eq("id", courseId).maybeSingle();
   if (!course) return { error: "That course wasn't found." };
-  const who = profile.full_name || auth.user.email;
+  const paid = str(fd, "kind") === "paid";
 
-  return str(fd, "kind") === "paid"
-    ? enrolPaid(fd, {
-        adminId: admin.id,
-        adminName: admin.name,
-        userId,
-        email: auth.user.email,
-        fullName: profile.full_name ?? "",
-        courseId,
-        courseTitle: course.title,
-        who,
-      })
-    : enrolOffline(fd, {
-        adminId: admin.id,
-        userId,
-        courseId,
-        courseTitle: course.title,
-        who,
-      });
+  const done: string[] = [];
+  const oks: string[] = [];
+  const errors: string[] = [];
+  for (const userId of userIds) {
+    const [{ data: profile }, { data: auth }] = await Promise.all([
+      db.from("profiles").select("full_name, deleted_at").eq("id", userId).maybeSingle(),
+      db.auth.admin.getUserById(userId),
+    ]);
+    if (!profile || profile.deleted_at || !auth.user?.email) {
+      errors.push("One account can't be enrolled (deleted or missing).");
+      continue;
+    }
+    const who = profile.full_name || auth.user.email;
+    const r = paid
+      ? await enrolPaid(fd, { adminId: admin.id, adminName: admin.name, userId, email: auth.user.email, fullName: profile.full_name ?? "", courseId, courseTitle: course.title, who })
+      : await enrolOffline(fd, { adminId: admin.id, userId, courseId, courseTitle: course.title, who });
+    if (r?.ok) {
+      done.push(userId);
+      oks.push(r.ok);
+    } else if (r?.error) errors.push(r.error);
+  }
+  if (done.length) refresh();
+
+  const notified = !paid && fd.get("notify") === "on";
+  const ok =
+    done.length === 1
+      ? oks[0]
+      : done.length
+        ? `${done.length} students now have ${course.title}. ${paid ? "Their payments were recorded and each was sent a receipt." : `No payment was recorded.${notified ? " They've been emailed." : ""}`}`
+        : undefined;
+  return { ok, error: errors.length ? errors.join(" ") : undefined, done };
 }
 
 // Taught outside Etivio: access only. No order or payment, so nothing reaches revenue or the tutor's earnings.
@@ -169,7 +202,6 @@ async function enrolOffline(
   await audit(x.adminId, "enrolment.offline", { type: "course", id: x.courseId }, { user_id: x.userId });
   const notify = fd.get("notify") === "on";
   if (notify) after(() => emailEnrolled(x.userId, x.courseId));
-  refresh();
   return {
     ok: `${x.who} now has ${x.courseTitle}. No payment was recorded.${notify ? " They've been emailed." : ""}`,
   };
@@ -189,9 +221,14 @@ type PaidCtx = {
 // They paid but never got the course. Either an existing checkout that Paystack confirms, or a payment recorded by
 // hand. Both go through the normal order path, so revenue, the tutor's split and the receipt are all right.
 async function enrolPaid(fd: FormData, x: PaidCtx): Promise<EnrolState> {
+  const r = await recordPaid(fd, x);
+  return r?.error ? { error: `${x.who}: ${r.error}` } : r;
+}
+
+async function recordPaid(fd: FormData, x: PaidCtx): Promise<EnrolState> {
   const { db } = await requireSuperAdmin();
-  const orderId = str(fd, "order_id");
-  const enteredRef = str(fd, "reference").slice(0, 120);
+  const orderId = str(fd, `order_id:${x.userId}`);
+  const enteredRef = str(fd, `reference:${x.userId}`).slice(0, 120);
 
   // An Etivio checkout reference typed into the manual box is the same as picking that order.
   let existing = orderId && orderId !== "manual" ? orderId : null;
@@ -234,7 +271,6 @@ async function enrolPaid(fd: FormData, x: PaidCtx): Promise<EnrolState> {
             : "Could not complete the order. Try again.",
       };
     await audit(x.adminId, "enrolment.paid_recovered", { type: "course", id: x.courseId }, { user_id: x.userId, order: order.reference, amount: tx.amount });
-    refresh();
     return {
       ok: `Paystack confirmed ${order.reference}. ${x.who} now has ${x.courseTitle} and has been sent a receipt.`,
     };
@@ -245,7 +281,7 @@ async function enrolPaid(fd: FormData, x: PaidCtx): Promise<EnrolState> {
     return {
       error: "Enter the payment reference (Paystack, bank transfer or receipt number).",
     };
-  const amount = nairaToMinor(str(fd, "amount"));
+  const amount = nairaToMinor(str(fd, `amount:${x.userId}`));
   if (!(amount > 0)) return { error: "Enter the amount they paid." };
   const { count: used } = await db.from("payments").select("id", { count: "exact", head: true }).eq("reference", enteredRef);
   if (used) return { error: `The reference ${enteredRef} is already recorded.` };
@@ -301,7 +337,6 @@ async function enrolPaid(fd: FormData, x: PaidCtx): Promise<EnrolState> {
       amount,
     },
   );
-  refresh();
   return {
     ok: `Recorded ${formatMoney(amount, item.currency)} (${enteredRef}). ${x.who} now has ${x.courseTitle} and has been sent a receipt.`,
   };
