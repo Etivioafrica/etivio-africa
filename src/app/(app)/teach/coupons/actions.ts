@@ -21,6 +21,8 @@ export async function saveTutorCoupon(_prev: FormState, fd: FormData): Promise<F
   const user = await tutor();
   const db = createAdminClient();
   const id = String(fd.get("id") ?? "").trim().slice(0, 40);
+  // Coupons can't be edited after they're created (delete it and make a new one).
+  if (id) return { error: "Coupons can't be edited once they're created. Delete it and make a new one." };
   const parsed = readCouponForm(fd);
   if ("error" in parsed) return parsed;
   const row = parsed.row;
@@ -34,17 +36,9 @@ export async function saveTutorCoupon(_prev: FormState, fd: FormData): Promise<F
     if ((courses ?? []).length !== row.course_ids.length || (products ?? []).length !== row.product_ids.length) return { error: "You can only add your own courses and products to a coupon." };
   }
 
-  if (id) {
-    const { data: mine } = await db.from("coupons").select("id").eq("id", id).eq("owner_id", user.id).maybeSingle();
-    if (!mine) return { error: "That coupon wasn't found." };
-  }
-  const res = id
-    ? await db.from("coupons").update(row).eq("id", id).eq("owner_id", user.id).select("id").single()
-    : await db.from("coupons").insert({ ...row, owner_id: user.id, created_by: user.id }).select("id").single();
+  const res = await db.from("coupons").insert({ ...row, owner_id: user.id, created_by: user.id }).select("id").single();
   if (res.error) return { error: res.error.code === "23505" ? `The code ${row.code} is already taken on Etivio. Try another.` : "Couldn't save the coupon." };
-  if (!id) redirect(`/teach/coupons/${res.data.id}?created=1`);
-  refresh();
-  return { ok: "Coupon saved." };
+  redirect(`/teach/coupons/${res.data.id}?created=1`);
 }
 
 export async function setTutorCouponActive(id: string, active: boolean) {
