@@ -7,10 +7,9 @@ import { canTeach } from "@/lib/roles";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { couponLabel, couponState, type CouponRow } from "@/lib/data/coupons";
 import { formatDateTime, formatMoney } from "@/lib/format";
-import { CouponForm } from "@/app/admin/(panel)/coupons/CouponForm";
+import { CouponDetails } from "@/app/admin/(panel)/coupons/CouponDetails";
 import { CouponActions, CopyCode } from "@/app/admin/(panel)/coupons/CouponActions";
-import { deleteTutorCoupon, saveTutorCoupon, setTutorCouponActive } from "../actions";
-import { myPickableItems } from "../data";
+import { deleteTutorCoupon, setTutorCouponActive } from "../actions";
 
 export const metadata = { title: "Coupon" };
 
@@ -20,10 +19,9 @@ export default async function TutorCoupon({ params, searchParams }: Props) {
   const [{ id }, { created }, user] = await Promise.all([params, searchParams, getCurrentUser()]);
   if (!canTeach(user.roles)) redirect("/teach");
   const db = createAdminClient();
-  const [{ data }, { data: uses }, items] = await Promise.all([
+  const [{ data }, { data: uses }] = await Promise.all([
     db.from("coupons").select("*").eq("id", id).eq("owner_id", user.id).maybeSingle(),
     db.from("coupon_redemptions").select("id, email, discount_minor, created_at, order:orders(reference, total_minor, currency)").eq("coupon_id", id).order("created_at", { ascending: false }),
-    myPickableItems(user.id),
   ]);
   if (!data) notFound();
   const coupon = data as CouponRow;
@@ -66,7 +64,7 @@ export default async function TutorCoupon({ params, searchParams }: Props) {
         </div>
       </section>
 
-      <CouponForm coupon={coupon} items={items} save={saveTutorCoupon} mine />
+      <CouponDetails coupon={coupon} mine />
 
       <section className="et-card">
         <div className="et-card-head">
