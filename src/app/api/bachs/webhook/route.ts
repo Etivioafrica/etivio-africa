@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { validBachsSignature } from "@/lib/bachs";
-import { fulfillBachsPayment } from "@/lib/data/checkout";
+import { bachsReferenceFor, fulfillBachsPayment } from "@/lib/data/checkout";
 
 // Bachs tells us a dollar card payment went through. The signature (HMAC over timestamp + raw body) is the proof;
 // delivery is at least once and fulfilment only acts once, so repeats are harmless.
@@ -23,7 +23,9 @@ export async function POST(request: NextRequest) {
 
   const d = event.data ?? {};
   const meta = (d.metadata ?? {}) as Record<string, unknown>;
-  const reference = String(d.reference ?? meta.reference ?? "");
+  let reference = String(d.reference ?? meta.reference ?? "");
+  // If the payload doesn't carry our reference, find the order by the checkout id we stored.
+  if (!/^ET[A-Z0-9]{8,40}$/.test(reference)) reference = (await bachsReferenceFor(String(d.checkout_id ?? d.checkout_session_id ?? ""))) ?? "";
   if (!/^ET[A-Z0-9]{8,40}$/.test(reference)) return NextResponse.json({ received: true });
   const amount = Number(d.amount);
   const res = await fulfillBachsPayment(reference, {

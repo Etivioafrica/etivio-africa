@@ -400,14 +400,20 @@ export async function createTopupOrder(userId: string, billing: Billing, amountM
 }
 
 // A dollar card payment confirmed by a signed Bachs webhook. The amount is checked against what we asked Bachs to
-// charge; anything else closes the order as a mismatch. Safe to call again (fulfillOrder only acts once).
+// charge; a wrong amount grants nothing and leaves the order pending with a note for an admin to look at. Safe to call again (fulfillOrder only acts once).
+export async function bachsReferenceFor(checkoutId: string): Promise<string | null> {
+  if (!/^chk_[A-Za-z0-9_]{4,80}$/.test(checkoutId)) return null;
+  const { data } = await createAdminClient().from("orders").select("reference").eq("bachs_checkout_id", checkoutId).maybeSingle();
+  return data?.reference ?? null;
+}
+
 export async function fulfillBachsPayment(reference: string, paid: { usdCents: number | null; currency: string | null }): Promise<{ ok: boolean; reason?: string }> {
   const db = createAdminClient();
   const { data: o } = await db.from("orders").select("total_minor, currency, bachs_usd_minor, status").eq("reference", reference).maybeSingle();
   if (!o || !o.bachs_usd_minor) return { ok: false, reason: "unknown reference" };
   if (o.status === "success") return { ok: true };
   if (paid.usdCents === null || paid.currency?.toUpperCase() !== "USD" || paid.usdCents < o.bachs_usd_minor) {
-    await db.from("orders").update({ status: "failed", note: `Amount mismatch: paid ${paid.usdCents ?? "?"} ${paid.currency ?? "?"} cents` }).eq("reference", reference).eq("status", "pending");
+    await db.from("orders").update({ note: `Bachs amount check failed: got ${paid.usdCents ?? "?"} ${paid.currency ?? "?"} cents, expected ${o.bachs_usd_minor} USD cents` }).eq("reference", reference).eq("status", "pending");
     return { ok: false, reason: "amount mismatch" };
   }
   const res = await fulfillOrder({ status: "success", reference, amount: o.total_minor, currency: o.currency, paid_at: new Date().toISOString(), channel: "bachs", customer: { email: "" } });
