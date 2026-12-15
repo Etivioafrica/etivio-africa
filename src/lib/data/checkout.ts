@@ -398,3 +398,18 @@ export async function createTopupOrder(userId: string, billing: Billing, amountM
     .single();
   return data;
 }
+
+// A dollar card payment confirmed by a signed Bachs webhook. The amount is checked against what we asked Bachs to
+// charge; anything else closes the order as a mismatch. Safe to call again (fulfillOrder only acts once).
+export async function fulfillBachsPayment(reference: string, paid: { usdCents: number | null; currency: string | null }): Promise<{ ok: boolean; reason?: string }> {
+  const db = createAdminClient();
+  const { data: o } = await db.from("orders").select("total_minor, currency, bachs_usd_minor, status").eq("reference", reference).maybeSingle();
+  if (!o || !o.bachs_usd_minor) return { ok: false, reason: "unknown reference" };
+  if (o.status === "success") return { ok: true };
+  if (paid.usdCents === null || paid.currency?.toUpperCase() !== "USD" || paid.usdCents < o.bachs_usd_minor) {
+    await db.from("orders").update({ status: "failed", note: `Amount mismatch: paid ${paid.usdCents ?? "?"} ${paid.currency ?? "?"} cents` }).eq("reference", reference).eq("status", "pending");
+    return { ok: false, reason: "amount mismatch" };
+  }
+  const res = await fulfillOrder({ status: "success", reference, amount: o.total_minor, currency: o.currency, paid_at: new Date().toISOString(), channel: "bachs", customer: { email: "" } });
+  return { ok: res.ok, reason: res.reason };
+}

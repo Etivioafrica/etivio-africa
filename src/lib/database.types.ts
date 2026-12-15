@@ -2982,6 +2982,8 @@ export type Database = {
       }
       orders: {
         Row: {
+          bachs_checkout_id: string | null
+          bachs_usd_minor: number | null
           country: string | null
           coupon_id: string | null
           created_at: string
@@ -3006,6 +3008,8 @@ export type Database = {
           wallet_minor: number
         }
         Insert: {
+          bachs_checkout_id?: string | null
+          bachs_usd_minor?: number | null
           country?: string | null
           coupon_id?: string | null
           created_at?: string
@@ -3030,6 +3034,8 @@ export type Database = {
           wallet_minor?: number
         }
         Update: {
+          bachs_checkout_id?: string | null
+          bachs_usd_minor?: number | null
           country?: string | null
           coupon_id?: string | null
           created_at?: string
@@ -3449,6 +3455,7 @@ export type Database = {
       }
       platform_settings: {
         Row: {
+          usd_rate_naira: number | null
           announcement_active: boolean
           announcement_link: string | null
           announcement_text: string | null
@@ -3488,6 +3495,7 @@ export type Database = {
           book_link_commission_percent: number
         }
         Insert: {
+          usd_rate_naira?: number | null
           announcement_active?: boolean
           announcement_link?: string | null
           announcement_text?: string | null
@@ -3527,6 +3535,7 @@ export type Database = {
           book_link_commission_percent?: number
         }
         Update: {
+          usd_rate_naira?: number | null
           announcement_active?: boolean
           announcement_link?: string | null
           announcement_text?: string | null
