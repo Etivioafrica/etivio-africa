@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sessionUser } from "@/lib/supabase/session";
 import { walletBalance } from "@/lib/data/wallet";
+import { bachsReady } from "@/lib/bachs";
 import { CheckoutForm, type Prefill } from "./CheckoutForm";
 
 export const metadata: Metadata = { title: "Checkout | Etivio", robots: { index: false } };
@@ -40,5 +41,7 @@ async function Checkout({ searchParams }: Props) {
     const [first = "", ...rest] = (billing?.name || profile?.full_name || "").trim().split(/\s+/);
     prefill = { firstName: first, lastName: rest.join(" "), email: viewer.email, country: billing?.country ?? "", state: billing?.city ?? "" };
   }
-  return <CheckoutForm prefill={prefill} walletMinor={wallet} initialCoupon={(coupon ?? "").slice(0, 32).toUpperCase()} />;
+  const { data: rate } = bachsReady() ? await createAdminClient().from("platform_settings").select("usd_rate_naira").maybeSingle() : { data: null };
+  const usdRate = Number(rate?.usd_rate_naira) > 0 ? Number(rate?.usd_rate_naira) : 0;
+  return <CheckoutForm prefill={prefill} walletMinor={wallet} usdRate={usdRate} initialCoupon={(coupon ?? "").slice(0, 32).toUpperCase()} />;
 }

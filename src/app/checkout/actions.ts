@@ -5,6 +5,9 @@ import { sessionUser } from "@/lib/supabase/session";
 import { completeFreeOrder, createOrder, paystackCheckoutUrl, priceItems, type Billing, type CartRef, type PricedItem } from "@/lib/data/checkout";
 import { accountIdByEmail, isEmail } from "@/lib/data/guest";
 import { paystackReady } from "@/lib/paystack";
+import { bachsReady, createCheckoutSession, usdCents } from "@/lib/bachs";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { siteUrl } from "@/lib/email/site";
 import { walletBalance } from "@/lib/data/wallet";
 import { evaluateCoupon } from "@/lib/data/coupons";
 
@@ -81,13 +84,26 @@ export async function placeOrder(_prev: PlaceOrderState, fd: FormData): Promise<
   // Signed-in buyers spend their wallet first; if the wallet and coupon cover everything, Paystack isn't needed.
   const total = items.reduce((n, i) => n + i.priceMinor, 0) - (coupon?.discounts.reduce((n, d) => n + d, 0) ?? 0);
   const wallet = viewer ? Math.min(await walletBalance(viewer.id), total) : 0;
-  if (wallet < total && !paystackReady()) return { error: "Payments aren't available right now. Please try again later." };
+  const useBachs = str(fd, "provider", 10) === "bachs";
+  if (useBachs && !(bachsReady() && items[0].currency === "NGN")) return { error: "International card payments aren't available right now. Please pay with Paystack." };
+  if (wallet < total && !useBachs && !paystackReady()) return { error: "Payments aren't available right now. Please try again later." };
   const order = await createOrder(viewer?.id ?? null, billing, items, { walletMinor: wallet, coupon });
   if (!order) return { error: "We couldn't start your order. Please try again." };
   if (order.total_minor === 0) {
     const done = await completeFreeOrder(order.id);
     if (!done.ok || !done.destination) return { error: wallet > 0 ? "We couldn't use your wallet just now. Please try again." : "We couldn't complete your order. Please try again." };
     redirect(done.destination);
+  }
+  if (useBachs) {
+    const db = createAdminClient();
+    const { data: st } = await db.from("platform_settings").select("usd_rate_naira").maybeSingle();
+    const cents = usdCents(order.total_minor, Number(st?.usd_rate_naira));
+    if (!cents) return { error: "International card payments aren't available right now. Please pay with Paystack." };
+    const site = siteUrl();
+    const session = await createCheckoutSession({ reference: order.reference, usdCentsAmount: cents, email: billing.email, name: `${billing.firstName} ${billing.lastName}`.trim(), successUrl: `${site}/api/bachs/callback?reference=${order.reference}`, cancelUrl: `${site}/checkout/cancelled?order=${order.reference}` });
+    if (!session) return { error: "We couldn't reach the payment provider. Please try again." };
+    await db.from("orders").update({ bachs_usd_minor: cents, bachs_checkout_id: session.id || null }).eq("id", order.id);
+    redirect(session.url);
   }
   const url = await paystackCheckoutUrl(order, billing, items.map((i) => i.title));
   if (!url) return { error: "We couldn't reach the payment provider. Please try again." };

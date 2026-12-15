@@ -56,6 +56,7 @@ export async function savePlatformSettings(_prev: FormState, fd: FormData): Prom
       referral_friend_percent: friendPercent,
       referral_cap_minor: Math.round(cap * 100),
       referral_days: days,
+      usd_rate_naira: (() => { const n = Number(str(fd, "usd_rate_naira")); return n > 0 && n < 100000 ? Math.round(n * 100) / 100 : null; })(),
       support_email: str(fd, "support_email") || null,
       support_whatsapp: whatsapp || null,
       ...socials,

@@ -112,6 +112,11 @@ export default async function PlatformSettings() {
         </div>
         <div className="et-card-pad et-form-grid">
           <div className="et-field">
+            <label htmlFor="usd_rate_naira">Naira per US dollar</label>
+            <input id="usd_rate_naira" name="usd_rate_naira" inputMode="decimal" defaultValue={s?.usd_rate_naira ?? ""} placeholder="e.g. 1500" />
+            <small>Used to show dollar prices for the international card option at checkout. Leave empty to turn that option off.</small>
+          </div>
+          <div className="et-field">
             <label htmlFor="support_email">Support email</label>
             <input id="support_email" name="support_email" type="email" defaultValue={s?.support_email ?? ""} placeholder="support@etivio.co" />
           </div>

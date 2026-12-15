@@ -16,7 +16,7 @@ const COUNTRIES = ["Nigeria", "Ghana", "Kenya", "South Africa", "Rwanda", "Ugand
 
 type Applied = Extract<CouponPreview, { ok: true }>;
 
-export function CheckoutForm({ prefill, walletMinor = 0, initialCoupon = "" }: { prefill: Prefill | null; walletMinor?: number; initialCoupon?: string }) {
+export function CheckoutForm({ prefill, walletMinor = 0, initialCoupon = "", usdRate = 0 }: { prefill: Prefill | null; walletMinor?: number; initialCoupon?: string; usdRate?: number }) {
   const { cart, items, total, currency, blocked } = useCartPrices();
   const [coupon, setCoupon] = useState<Applied | null>(null);
   // If the server turns the coupon down at payment (expired, used up), drop it so the buyer sees the full price.
@@ -199,6 +199,9 @@ export function CheckoutForm({ prefill, walletMinor = 0, initialCoupon = "" }: {
           </p>
         )}
         <PayButton ready={ready && !applying} label={!items ? "Pay" : toPay > 0 ? `Pay ${formatPrice(toPay, currency)}` : fromWallet > 0 ? "Pay with wallet" : "Get it free"} />
+        {usdRate > 0 && toPay > 0 && currency === "NGN" && (
+          <IntlCardButton ready={ready && !applying} label={`Pay ${(Math.max(100, Math.ceil(toPay / usdRate)) / 100).toFixed(2)} with an international card`} />
+        )}
         <p className="et-guest-alt">
           <Lock size={12} /> Secure payment by Paystack · card, bank transfer or USSD
         </p>
@@ -259,6 +262,15 @@ function CouponField({ applied, error, busy, onApply, onRemove }: { applied: App
       </div>
       {error && <p className="et-co-error">{error}</p>}
     </div>
+  );
+}
+
+function IntlCardButton({ ready, label }: { ready: boolean; label: string }) {
+  const { pending } = useFormStatus();
+  return (
+    <button type="submit" name="provider" value="bachs" className="et-btn et-btn-ghost et-ud-cta" disabled={!ready || pending}>
+      {label}
+    </button>
   );
 }
 
