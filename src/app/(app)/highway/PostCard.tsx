@@ -3,7 +3,7 @@ import { Fragment, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
-import { BadgeCheck, Bookmark, CalendarDays, ExternalLink, Heart, Link2, Mail, MapPin, MessageCircle, MoreHorizontal, PenLine, Repeat2, Share2, Trash2, X } from "lucide-react";
+import { Bookmark, CalendarDays, ExternalLink, Heart, Link2, Mail, MapPin, MessageCircle, MoreHorizontal, PenLine, Repeat2, Share2, Trash2, X } from "lucide-react";
 import { FollowButton } from "./FollowButton";
 import { Avatar } from "@/components/dash/Avatar";
 import { alertDialog, confirmDialog } from "@/components/dash/dialogs";
@@ -144,11 +144,6 @@ function Who({ author, at, plain }: { author: CampusAuthor; at: string; plain?: 
         </HoverProfile>
       ) : (
         <span className="et-cps-name">{author.name}</span>
-      )}
-      {author.badge && (
-        <span className="et-cps-verified" title={`Verified: ${author.badge}`} aria-label={`Verified: ${author.badge}`}>
-          <BadgeCheck size={15} />
-        </span>
       )}
       <span className="et-cps-meta">
         {author.username && <>@{author.username} · </>}
