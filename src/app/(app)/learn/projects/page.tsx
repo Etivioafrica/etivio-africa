@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { ProjectTabs } from "./ProjectTabs";
 import { Empty, PageHead, Status } from "@/components/dash/ui";
 import { getCurrentUser } from "@/lib/auth";
 import { mySubmissions, openProjects, LEVELS } from "@/lib/data/projects";
@@ -13,6 +14,7 @@ export default async function LearnProjects() {
   const handedIn = new Set(mine.map((s) => s.projectId));
   return (
     <div className="et-page">
+      <ProjectTabs on="briefs" />
       <PageHead title="Projects" sub="Practical briefs from Etivio tutors. Build it, hand it in and get feedback.">
         <Link href="/projects" className="et-btn et-btn-ghost">
           See the showcase

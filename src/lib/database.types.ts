@@ -14,6 +14,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      campus_follows: {
+        Row: { created_at: string; followee_id: string; follower_id: string }
+        Insert: { created_at?: string; followee_id: string; follower_id: string }
+        Update: { created_at?: string; followee_id?: string; follower_id?: string }
+        Relationships: []
+      }
       event_attendees: {
         Row: { created_at: string; event_id: string; user_id: string }
         Insert: { created_at?: string; event_id: string; user_id: string }
@@ -1057,6 +1063,8 @@ export type Database = {
       }
       campus_teams: {
         Row: {
+          open_roles: number
+          stage: string
           course_id: string | null
           created_at: string
           done_at: string | null
@@ -1074,6 +1082,8 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          open_roles?: number
+          stage?: string
           course_id?: string | null
           created_at?: string
           done_at?: string | null
@@ -1091,6 +1101,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          open_roles?: number
+          stage?: string
           course_id?: string | null
           created_at?: string
           done_at?: string | null

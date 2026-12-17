@@ -33,6 +33,19 @@ export function NewTeamForm({ courses }: { courses: { id: string; title: string 
         <input id="tm-skills" name="skills" maxLength={400} placeholder="Separate with commas: design, React, writing" />
       </div>
       <div className="et-field">
+        <label htmlFor="tm-stage">Stage</label>
+        <select id="tm-stage" name="stage" defaultValue="idea">
+          <option value="idea">Idea</option>
+          <option value="planning">Planning</option>
+          <option value="building">Building</option>
+          <option value="launched">Launched</option>
+        </select>
+      </div>
+      <div className="et-field">
+        <label htmlFor="tm-roles">Open roles</label>
+        <input id="tm-roles" name="open_roles" type="number" min={0} max={50} defaultValue={0} />
+      </div>
+      <div className="et-field">
         <label htmlFor="tm-max">Most people in the team</label>
         <input id="tm-max" name="max_members" type="number" min={2} max={TEAM_MAX_LIMIT} defaultValue={TEAM_MAX_DEFAULT} />
       </div>

@@ -1,8 +1,9 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, Plus, Search, Users } from "lucide-react";
+import { Plus, Search, Users } from "lucide-react";
 import { PageHead } from "@/components/dash/ui";
+import { ProjectTabs } from "@/app/(app)/learn/projects/ProjectTabs";
 import { getCurrentUser } from "@/lib/auth";
 import { campusOn } from "@/lib/data/campus";
 import { TEAM_KINDS, isTeamKind, listTeams, type TeamCard } from "@/lib/data/campus-teams";
@@ -40,10 +41,7 @@ async function Teams({ searchParams }: Props) {
 
   return (
     <>
-      <Link href="/highway" className="et-back">
-        <ArrowLeft size={14} />
-        Highway
-      </Link>
+      <ProjectTabs on="teams" />
       <PageHead title="Teams" sub="Work on a project or study with other learners. Start a team, or ask to join one that needs your skills.">
         <Link href="/highway/teams/new" className="et-btn et-btn-primary">
           <Plus size={15} /> Start a team

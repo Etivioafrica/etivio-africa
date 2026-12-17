@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Bookmark, CalendarDays, ChevronDown, Clock, Flame, Hammer, Hash, Layers, Search, MessagesSquare, TrendingUp, Users, X } from "lucide-react";
+import { BadgeCheck, Bookmark, CalendarDays, Check, Hammer, Hash, Layers, Search, MessagesSquare, UserPlus, Users, X } from "lucide-react";
 import { Avatar } from "@/components/dash/Avatar";
 import { getCurrentUser } from "@/lib/auth";
 import { featureOn } from "@/lib/data/features";
@@ -9,13 +9,16 @@ import { listCommunities } from "@/lib/data/communities";
 import { isStaff } from "@/lib/roles";
 import { activeProjects, listUpcomingEvents, topCommunities } from "@/lib/data/events";
 import { EventDate } from "../events/EventDate";
-import { CAMPUS_KINDS, campusFeed, campusOn, campusSidebar, type CampusKind, type CampusSort, type FeedQuery } from "@/lib/data/campus";
+import { CAMPUS_KINDS, campusFeed, campusOn, campusSidebar, peopleToFollow, type CampusKind, type CampusSort, type FeedQuery } from "@/lib/data/campus";
 import { Composer, FeedList, NewPosts, StarterPrompts } from "./CampusFeed";
 import { JoinCommunity, OnlineNow } from "./CampusSide";
 import { KIND_STYLE } from "./kinds";
+import { FollowButton } from "./FollowButton";
 import "./campus.css";
 
 export const metadata = { title: "Highway" };
+
+const STAGES: Record<string, string> = { idea: "Idea", planning: "Planning", building: "Building", launched: "Launched" };
 
 type Props = {
   searchParams: Promise<{
@@ -27,10 +30,11 @@ type Props = {
   }>;
 };
 
-const SORTS: { value: CampusSort; label: string; hint: string }[] = [
-  { value: "latest", label: "Latest", hint: "Newest first" },
-  { value: "hot", label: "Hot", hint: "Popular right now" },
-  { value: "top", label: "Top", hint: "Most liked this month" },
+const SORTS: { value: CampusSort; label: string }[] = [
+  { value: "foryou", label: "For you" },
+  { value: "hot", label: "Popular" },
+  { value: "following", label: "Following" },
+  { value: "latest", label: "Latest" },
 ];
 
 export default function CampusPage({ searchParams }: Props) {
@@ -47,7 +51,7 @@ async function Highway({ searchParams }: Props) {
   const [sp, user] = await Promise.all([searchParams, getCurrentUser()]);
   if (!(await campusOn())) redirect("/learn");
   const kind = CAMPUS_KINDS.find((k) => k.value === sp.kind)?.value as CampusKind | undefined;
-  const sort = SORTS.find((s) => s.value === sp.sort)?.value ?? "latest";
+  const sort = SORTS.find((s) => s.value === sp.sort)?.value ?? "foryou";
   const tag =
     sp.tag
       ?.toLowerCase()
@@ -62,7 +66,14 @@ async function Highway({ searchParams }: Props) {
     name: user.name || user.email,
     avatar: user.avatarUrl,
   };
-  const [{ posts, more }, side, communitiesOn, eventsOn, projects] = await Promise.all([campusFeed(viewer, query), campusSidebar(), featureOn("communities"), featureOn("events"), activeProjects()]);
+  const [{ posts, more }, side, communitiesOn, eventsOn, projects, people] = await Promise.all([
+    campusFeed(viewer, query),
+    campusSidebar(),
+    featureOn("communities"),
+    featureOn("events"),
+    activeProjects(),
+    peopleToFollow(user.id),
+  ]);
   // Right side, ranked by activity this week: communities, projects, upcoming events.
   const [topGroups, events, groups] = await Promise.all([
     communitiesOn ? topCommunities() : Promise.resolve([]),
@@ -84,7 +95,7 @@ async function Highway({ searchParams }: Props) {
     const p = new URLSearchParams();
     const merged = {
       kind: kind ?? "",
-      sort: sort === "latest" ? "" : sort,
+      sort: sort === "foryou" ? "" : sort,
       tag: tag ?? "",
       saved: saved ? "1" : "",
       q: search ?? "",
@@ -112,6 +123,15 @@ async function Highway({ searchParams }: Props) {
         </div>
       </div>
 
+      {!saved && (
+        <nav className="et-cps-sorts" aria-label="Feed">
+          {SORTS.map((x) => (
+            <Link key={x.value} href={href({ sort: x.value === "foryou" ? "" : x.value, saved: "" })} className={sort === x.value ? "is-on" : ""}>
+              {x.label}
+            </Link>
+          ))}
+        </nav>
+      )}
       <div className="et-cps-top">
         <div className="et-cps-bar">
           <nav className="et-cps-tabs" aria-label="Post type">
@@ -126,47 +146,14 @@ async function Highway({ searchParams }: Props) {
                 </Link>
               );
             })}
-            <Link href="/highway/teams">
-              <Users size={15} /> Teams
-            </Link>
           </nav>
-          <details className="et-cps-sortmenu" data-menu key={`${sort}-${saved}`}>
-            <summary>
-              {saved ? <Bookmark size={14} /> : sort === "hot" ? <Flame size={14} /> : sort === "top" ? <TrendingUp size={14} /> : <Clock size={14} />}
-              {saved ? "Saved" : SORTS.find((x) => x.value === sort)?.label}
-              <ChevronDown size={14} />
-            </summary>
-            <div role="menu">
-              {SORTS.map((x) => (
-                <Link
-                  key={x.value}
-                  role="menuitem"
-                  href={href({
-                    sort: x.value === "latest" ? "" : x.value,
-                    saved: "",
-                  })}
-                  className={!saved && sort === x.value ? "is-on" : ""}
-                >
-                  {x.value === "hot" ? <Flame size={15} /> : x.value === "top" ? <TrendingUp size={15} /> : <Clock size={15} />}
-                  <span>
-                    <b>{x.label}</b>
-                    <small>{x.hint}</small>
-                  </span>
-                </Link>
-              ))}
-              <Link role="menuitem" href={href({ kind: "", saved: "1", tag: "", sort: "" })} className={saved ? "is-on" : ""}>
-                <Bookmark size={15} />
-                <span>
-                  <b>Saved</b>
-                  <small>Posts you bookmarked</small>
-                </span>
-              </Link>
-            </div>
-          </details>
+          <Link href={href({ kind: "", saved: saved ? "" : "1", tag: "", sort: "" })} className={`et-cps-savedlink${saved ? " is-on" : ""}`} aria-label="Saved posts" title="Saved posts">
+            <Bookmark size={15} />
+          </Link>
         </div>
         <form action="/highway" role="search" className="et-cps-search">
           {kind && <input type="hidden" name="kind" value={kind} />}
-          {sort !== "latest" && <input type="hidden" name="sort" value={sort} />}
+          {sort !== "foryou" && <input type="hidden" name="sort" value={sort} />}
           {tag && <input type="hidden" name="tag" value={tag} />}
           <Search size={16} />
           <input type="search" name="q" defaultValue={search ?? ""} placeholder="Search Highway" aria-label="Search Highway" maxLength={80} />
@@ -219,6 +206,30 @@ async function Highway({ searchParams }: Props) {
         </div>
 
         <aside className="et-cps-side">
+          {people.length > 0 && (
+            <section className="et-card et-card-pad">
+              <h2 className="et-cps-side-title">
+                <UserPlus size={15} /> People to follow
+              </h2>
+              <ul className="et-cps-people">
+                {people.map((p) => (
+                  <li key={p.id}>
+                    <Link href={p.username ? `/u/${p.username}` : "#"} className="et-cps-person">
+                      <Avatar src={p.avatar} initial={(p.name || "E").charAt(0).toUpperCase()} seed={p.name} className="et-cps-face is-sm" />
+                      <span>
+                        <b>
+                          {p.name}
+                          {p.badge && <BadgeCheck size={14} className="et-cps-verified" aria-label={`Verified: ${p.badge}`} />}
+                        </b>
+                        <small>{p.headline || (p.username ? `@${p.username}` : "On Highway")}</small>
+                      </span>
+                    </Link>
+                    <FollowButton userId={p.id} following={false} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <section className="et-card et-card-pad">
             <h2 className="et-cps-side-title">
               <Hash size={15} /> Trending hashtags
@@ -257,7 +268,13 @@ async function Highway({ searchParams }: Props) {
                         </small>
                       </span>
                     </Link>
-                    {c.joinMode === "open" && !joinedIds.has(c.id) && <JoinCommunity slug={c.slug} />}
+                    {joinedIds.has(c.id) ? (
+                      <span className="et-cps-joined">
+                        <Check size={13} /> Joined
+                      </span>
+                    ) : (
+                      c.joinMode === "open" && <JoinCommunity slug={c.slug} />
+                    )}
                   </li>
                 ))}
               </ul>
@@ -275,10 +292,14 @@ async function Highway({ searchParams }: Props) {
                 {projects.map((t) => (
                   <li key={t.id}>
                     <Link href={`/highway/teams/${t.id}`}>
-                      <b>{t.title}</b>
+                      <span className="et-cps-project-top">
+                        <b>{t.title}</b>
+                        <span className={`et-cps-stage is-${t.stage}`}>{STAGES[t.stage] ?? "Idea"}</span>
+                      </span>
                       <small>
                         {t.members} {t.members === 1 ? "member" : "members"}
                         {t.kind === "study" ? " · Study group" : ""}
+                        {t.openRoles > 0 ? ` · ${t.openRoles} open ${t.openRoles === 1 ? "role" : "roles"}` : ""}
                       </small>
                       {t.lookingFor && <small className="et-cps-looking">Looking for: {t.lookingFor}</small>}
                     </Link>

@@ -360,6 +360,19 @@ function OwnerTools({ team }: { team: Team }) {
             <input id="tm-e-skills" name="skills" defaultValue={team.skills.join(", ")} maxLength={400} />
           </div>
           <div className="et-field">
+            <label htmlFor="tm-e-stage">Stage</label>
+            <select id="tm-e-stage" name="stage" defaultValue={team.stage}>
+              <option value="idea">Idea</option>
+              <option value="planning">Planning</option>
+              <option value="building">Building</option>
+              <option value="launched">Launched</option>
+            </select>
+          </div>
+          <div className="et-field">
+            <label htmlFor="tm-e-roles">Open roles</label>
+            <input id="tm-e-roles" name="open_roles" type="number" min={0} max={50} defaultValue={team.openRoles} />
+          </div>
+          <div className="et-field">
             <label htmlFor="tm-e-max">Most people</label>
             <input id="tm-e-max" name="max_members" type="number" min={Math.max(2, team.members)} max={50} defaultValue={team.maxMembers} />
           </div>
