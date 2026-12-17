@@ -56,6 +56,7 @@ export async function sendCommunityDigests(): Promise<number> {
     }
     const first = sections[0].posts[0].community!;
     const email = render({
+      banner: "announcement",
       preheader: `What's new in ${first.name} this week.`,
       heading: "This week in your communities",
       greeting: r.name,
