@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BadgeCheck, Bookmark, CalendarDays, Check, Hammer, Hash, Layers, Search, MessagesSquare, UserPlus, Users, X } from "lucide-react";
+import { Bookmark, CalendarDays, Check, Hammer, Hash, Layers, Search, MessagesSquare, UserPlus, Users, X } from "lucide-react";
 import { Avatar } from "@/components/dash/Avatar";
 import { getCurrentUser } from "@/lib/auth";
 import { featureOn } from "@/lib/data/features";
@@ -219,7 +219,6 @@ async function Highway({ searchParams }: Props) {
                       <span>
                         <b>
                           {p.name}
-                          {p.badge && <BadgeCheck size={14} className="et-cps-verified" aria-label={`Verified: ${p.badge}`} />}
                         </b>
                         <small>{p.headline || (p.username ? `@${p.username}` : "On Highway")}</small>
                       </span>
