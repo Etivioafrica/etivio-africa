@@ -155,3 +155,17 @@ describe("acceptFor", () => {
     expect(acceptFor("avatar")).toBe(".jpg,.jpeg,.png,.gif,.webp,.avif");
   });
 });
+
+describe("work uploads (learner project files)", () => {
+  it("takes documents, zips and images", () => {
+    expect(checkUpload("work", "design.pdf", PDF).ok).toBe(true);
+    expect(checkUpload("work", "code.zip", ZIP).ok).toBe(true);
+    expect(checkUpload("work", "shot.png", PNG).ok).toBe(true);
+  });
+  it("refuses programs, scripts and a file whose bytes don't match its name", () => {
+    expect(checkName("work", "setup.exe")).not.toBeNull();
+    expect(checkName("work", "page.html")).not.toBeNull();
+    expect(checkUpload("work", "fake.pdf", PNG).ok).toBe(false);
+  });
+  it("refuses video (too big for this)", () => expect(checkName("work", "demo.mp4")).not.toBeNull());
+});
