@@ -34,7 +34,7 @@ function loadImage(src: string) {
   });
 }
 
-// Edit a photo before it goes on a Campus post: crop to a shape, drag and zoom, rotate, pick a filter and adjust
+// Edit a photo before it goes on a Highway post: crop to a shape, drag and zoom, rotate, pick a filter and adjust
 // light and colour. `onDone` gets the edited photo as a new file; nothing is uploaded until then.
 export function PhotoEditor({ file, onDone, onCancel }: { file: File; onDone: (edited: File) => void; onCancel: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);

@@ -21,7 +21,7 @@ export default async function NewTeam() {
   const { data: courses } = ids.length ? await db.from("courses").select("id, title").in("id", ids).order("title") : { data: [] as { id: string; title: string }[] };
   return (
     <div className="et-page">
-      <Link href="/campus/teams" className="et-back">
+      <Link href="/highway/teams" className="et-back">
         <ArrowLeft size={14} />
         Teams
       </Link>

@@ -67,6 +67,7 @@ export const ADMIN_AREAS = {
   coupons: ["super_admin", "accountant"],
   coaching: ["super_admin"],
   communities: ["super_admin"],
+  events: ["super_admin", "event_manager"],
   team: ["super_admin"],
   emails: ["super_admin"],
   settings: ["super_admin", "editor", "accountant"],

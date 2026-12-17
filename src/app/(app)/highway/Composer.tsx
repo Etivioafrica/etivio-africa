@@ -19,7 +19,7 @@ export const OPEN_EVENT = "et-campus-compose";
 const LIMIT = 5000;
 const PLACEHOLDER: Record<CampusKind, string> = {
   update: "What are you learning today?",
-  question: "What do you want to ask Campus?",
+  question: "What do you want to ask Highway?",
   win: "Finished a course? Landed a role? Tell everyone…",
   poll: "Ask your poll question…",
   opportunity: "Share a job, gig, scholarship or internship…",
@@ -28,7 +28,7 @@ const QUICK: [CampusKind, string][] = [
   ["question", "Ask"],
   ["win", "Win"],
   ["poll", "Poll"],
-  ["opportunity", "Opportunity"],
+  ["opportunity", "Work"],
 ];
 const EMOJIS = ["😀", "😂", "🥹", "😍", "🤩", "😎", "🤔", "😅", "😭", "🙌", "👏", "🙏", "💪", "🤝", "👀", "🔥", "✨", "🎉", "🏆", "🚀", "💡", "📚", "✍️", "💻", "🎯", "✅", "💯", "❤️", "🌍", "🇳🇬"];
 
@@ -491,7 +491,7 @@ export function Composer({ viewer }: { viewer: CampusViewer }) {
               <span>
                 <b>{viewer.name}</b>
                 <small>
-                  <Globe size={12} /> Everyone on Campus can see and reply
+                  <Globe size={12} /> Everyone on Highway can see and reply
                 </small>
               </span>
             </div>
@@ -622,7 +622,7 @@ export function Composer({ viewer }: { viewer: CampusViewer }) {
             {kind === "opportunity" && (
               <div className="et-cps-job">
                 <div className="et-cps-job-head">
-                  <b>Opportunity details</b>
+                  <b>Work details</b>
                   <small>Optional. Posts with details get more applicants.</small>
                 </div>
                 <div className="et-cps-job-pay" role="radiogroup" aria-label="Pay">

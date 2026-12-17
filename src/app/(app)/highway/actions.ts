@@ -18,20 +18,20 @@ const HOURLY_POSTS = 10;
 
 async function member() {
   const user = await getCurrentUser();
-  if (!(await campusOn())) throw new Error("Campus isn't available right now.");
+  if (!(await campusOn())) throw new Error("Highway isn't available right now.");
   return { user, viewer: { id: user.id, staff: isStaff(user.roles) }, db: createAdminClient() };
 }
 
 // @usernames in a post or comment, lowercased, at most 10.
 const mentionsIn = (text: string) => [...new Set([...text.matchAll(/(?:^|[^\w@])@([a-z0-9_.]{2,30})/gi)].map((m) => m[1].toLowerCase().replace(/\.+$/, "")))].slice(0, 10);
 
-// Tells people about a Campus post or comment: whoever it replies to, and everyone @mentioned. One notification per
+// Tells people about a Highway post or comment: whoever it replies to, and everyone @mentioned. One notification per
 // person (a reply beats a mention), never to the writer. Held posts (waiting for a moderation check) notify nobody.
 async function notifyCampus(
   db: ReturnType<typeof createAdminClient>,
   { from, fromName, postId, text, replyTo }: { from: string; fromName: string; postId: string; text: string; replyTo: { userId: string; title: string }[] },
 ) {
-  const href = `/campus/${postId}`;
+  const href = `/highway/${postId}`;
   const body = text.slice(0, 200);
   const sent = new Set([from]);
   const rows: { user_id: string; kind: string; title: string; body: string; href: string }[] = [];
@@ -250,7 +250,7 @@ export async function addCampusComment(postId: string, body: string, parentId: s
     parent = p ? (p.parent_id ?? p.id) : null;
     parentAuthor = p?.author_id ?? null;
   }
-  const check = await moderate("campus_comment", user.id, [text], `/campus/${postId}`);
+  const check = await moderate("campus_comment", user.id, [text], `/highway/${postId}`);
   if (check.error) return { error: check.error };
   const { data, error } = await db.from("campus_comments").insert({ post_id: postId, parent_id: parent, author_id: user.id, body: text, hidden: check.hold }).select("id").single();
   if (error || !data) return { error: "Couldn't comment. Try again." };

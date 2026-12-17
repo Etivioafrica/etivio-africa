@@ -4,7 +4,7 @@ import { OPEN_AI } from "./AiWidget";
 import { AiAvatar } from "@/components/learn/AiAvatar";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, PenLine, Plus, BookOpen, ChevronLeft, Compass, House, Inbox, LayoutDashboard, Library, School, UserRound, Users, Wallet, type LucideIcon } from "lucide-react";
+import { Bell, PenLine, Plus, BookOpen, ChevronLeft, Compass, House, Inbox, LayoutDashboard, Library, Route, UserRound, Users, Wallet, type LucideIcon } from "lucide-react";
 import { Avatar as PhotoAvatar } from "@/components/dash/Avatar";
 import type { FeatureMap } from "@/lib/features";
 import "./mobile-app.css";
@@ -42,13 +42,13 @@ function useTyping() {
 
 const starts = (p: string, ...prefixes: string[]) => prefixes.some((x) => p === x || p.startsWith(`${x}/`));
 
-// Campus takes the fourth tab; Messages and Announcements then live on the Me screen. With Campus off, it's Inbox again.
+// Highway takes the fourth tab; Messages and Announcements then live on the Me screen. With Highway off, it's Inbox again.
 const learnTabs = (inbox: string, campus: boolean): Tab[] => [
   { label: "Home", href: "/learn", icon: House, match: (p) => p === "/learn" },
   { label: "Learn", href: "/learn/courses", icon: BookOpen, match: (p) => starts(p, "/learn/courses", "/learn/browse", "/learn/library", "/learn/saved") },
   { label: "Explore", href: "/learn/explore", icon: Compass, match: (p) => starts(p, "/learn/explore") },
   campus
-    ? { label: "Campus", href: "/campus", icon: School, match: (p) => starts(p, "/campus") }
+    ? { label: "Highway", href: "/highway", icon: Route, match: (p) => starts(p, "/highway") }
     : { label: "Inbox", href: inbox, icon: Inbox, match: (p) => starts(p, "/learn/messages", "/learn/announcements") },
   {
     label: "Me",
@@ -83,7 +83,7 @@ const sections = (messages: boolean): Section[] => [
     ],
   },
   { title: "Explore", match: (p) => p === "/learn/explore" },
-  { title: "Campus", match: (p) => p === "/campus" },
+  { title: "Highway", match: (p) => p === "/highway" },
   {
     title: "Inbox",
     match: (p) => p === "/learn/messages" || p === "/learn/announcements",
@@ -105,18 +105,18 @@ const sections = (messages: boolean): Section[] => [
 ];
 
 // Screens a tab opens (no back arrow). Everything else is a pushed screen with a back arrow.
-const rootPaths = ["/learn", "/teach", "/me", "/campus", "/learn/explore", "/learn/courses", "/learn/browse", "/learn/library", "/learn/saved", "/learn/messages", "/learn/announcements", "/teach/courses", "/teach/products", "/teach/students", "/teach/messages", "/teach/coaching", "/teach/earnings"];
+const rootPaths = ["/learn", "/teach", "/me", "/highway", "/learn/explore", "/learn/courses", "/learn/browse", "/learn/library", "/learn/saved", "/learn/messages", "/learn/announcements", "/teach/courses", "/teach/products", "/teach/students", "/teach/messages", "/teach/coaching", "/teach/earnings"];
 
 export function mobileTabs({ teach, canTeach, coach, features }: { teach: boolean; canTeach: boolean; coach: boolean; features: Partial<FeatureMap> }) {
   const messages = features.messages !== false;
   return teach ? teachTabs(canTeach, coach, messages) : learnTabs(messages ? "/learn/messages" : "/learn/announcements", features.campus !== false);
 }
 
-// Campus listens for this to open its composer (see campus/Composer.tsx, OPEN_EVENT).
+// Highway listens for this to open its composer (see campus/Composer.tsx, OPEN_EVENT).
 const CAMPUS_COMPOSE = "et-campus-compose";
 
 // The phone's floating + button, above the tab bar like X's post button. Tapping it fans out the two things you
-// start from anywhere: a Campus post and a chat with Etivio AI.
+// start from anywhere: a Highway post and a chat with Etivio AI.
 export function MobileFab({ pathname, features }: { pathname: string; features: Partial<FeatureMap> }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -134,8 +134,8 @@ export function MobileFab({ pathname, features }: { pathname: string; features: 
 
   const post = () => {
     setOpen(false);
-    if (pathname === "/campus") window.dispatchEvent(new CustomEvent(CAMPUS_COMPOSE, { detail: { text: "" } }));
-    else router.push("/campus?compose=1");
+    if (pathname === "/highway") window.dispatchEvent(new CustomEvent(CAMPUS_COMPOSE, { detail: { text: "" } }));
+    else router.push("/highway?compose=1");
   };
   const askAi = () => {
     setOpen(false);

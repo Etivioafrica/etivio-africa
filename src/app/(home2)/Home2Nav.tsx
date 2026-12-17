@@ -40,7 +40,7 @@ const MENUS: Mega[] = [
         title: "Learn",
         items: [
           { href: "/explore", icon: BookOpen, title: "Courses", body: "Practical courses with lessons, quizzes and a certificate at the end." },
-          { href: "#campus", icon: MessagesSquare, title: "Campus", body: "The Etivio feed. Share wins, ask questions and mention classmates.", tag: "New" },
+          { href: "#campus", icon: MessagesSquare, title: "Highway", body: "The Etivio feed. Share wins, ask questions and mention classmates.", tag: "New" },
           { href: "#features", icon: Sparkles, title: "Etivio AI", body: "A study partner that explains, quizzes you and knows your lessons." },
         ],
       },
@@ -98,7 +98,7 @@ const MENUS: Mega[] = [
 // Solid colour behind each menu icon, so every item reads at a glance.
 const ICON_COLORS: Record<string, string> = {
   Courses: "#2563eb",
-  Campus: "#7c3aed",
+  Highway: "#7c3aed",
   "Etivio AI": "#0891b2",
   Tutors: "#4f46e5",
   Certificates: "#0d9488",

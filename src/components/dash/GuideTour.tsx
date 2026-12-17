@@ -34,7 +34,7 @@ const STEPS: Step[] = [
   { targets: ["/learn/browse"], icon: Compass, title: "Find courses", body: "Browse courses from instructors across Africa. For you shows the best matches for your goals." },
   { targets: ["/learn/courses"], icon: Library, title: "My courses", body: "Everything you're enrolled in, with your progress. Open one to pick up exactly where you stopped." },
   { targets: ["/learn/explore"], icon: Store, title: "Marketplace", body: "Courses plus templates, e-books, resource packs and bundles from creators. Filter by type, level, category or price." },
-  { targets: ["/campus"], icon: School, title: "Campus", body: "The learner community: share wins, ask questions, run polls and find opportunities.", feature: "campus" },
+  { targets: ["/highway"], icon: School, title: "Highway", body: "The learner community: share wins, ask questions, run polls and find opportunities.", feature: "campus" },
   { targets: ["/learn/announcements"], icon: Megaphone, title: "Announcements", body: "News from the Etivio team: new courses, features and events." },
   { targets: ["/learn/saved"], icon: Heart, title: "Saved", body: "Courses you've hearted, kept here until you're ready to start." },
   { targets: ["/learn/messages"], icon: MessagesSquare, title: "Messages", body: "Talk to the tutors of your courses. Ask about a lesson any time." },

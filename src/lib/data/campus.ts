@@ -2,9 +2,9 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { featureOn } from "@/lib/data/features";
 import type { AppRole } from "@/lib/roles";
-import type { CampusJob, CampusLink } from "@/app/(app)/campus/job";
+import type { CampusJob, CampusLink } from "@/app/(app)/highway/job";
 
-// Campus (migration 0051): the shared feed for every learner, after the old app's In-House feed. Reads go through the
+// Highway (migration 0051): the shared feed for every learner, after the old app's In-House feed. Reads go through the
 // service role with the viewer passed in, so held posts and comments only show to whoever wrote them (and staff).
 
 export type CampusKind = "update" | "question" | "win" | "poll" | "opportunity";
@@ -15,7 +15,7 @@ export const CAMPUS_KINDS: { value: CampusKind; label: string; plural: string }[
   { value: "question", label: "Question", plural: "Questions" },
   { value: "win", label: "Win", plural: "Wins" },
   { value: "poll", label: "Poll", plural: "Polls" },
-  { value: "opportunity", label: "Opportunity", plural: "Opportunities" },
+  { value: "opportunity", label: "Work", plural: "Work" },
 ];
 
 export type CampusAuthor = { id: string; name: string; username: string | null; avatar: string | null; badge: string | null };
@@ -222,7 +222,7 @@ export async function campusComments(postId: string, viewer: Viewer): Promise<Ca
   return rows.map((c) => ({ id: c.id, parentId: c.parent_id, body: c.body, createdAt: c.created_at, hidden: c.hidden, author: people.get(c.author_id) ?? nobody(c.author_id) }));
 }
 
-// The side column: trending hashtags this week, the latest from Etivio's blog, and how many people are on Campus.
+// The side column: trending hashtags this week, the latest from Etivio's blog, and how many people are on Highway.
 export async function campusSidebar() {
   const db = createAdminClient();
   const weekAgo = new Date(Date.now() - 7 * 86_400_000).toISOString();

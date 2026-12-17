@@ -1,6 +1,6 @@
 // "The problem" band after the statement (AgentLab style): black, a serif heading, and three bordered cards with a
 // small isometric icon and a title; the one-line explanation slides in under the title on hover (always shown on touch
-// screens). The story: people learn alone, with no place to share resources or find each other, and the Campus row that follows is the answer.
+// screens). The story: people learn alone, with no place to share resources or find each other, and the Highway row that follows is the answer.
 
 const CARDS = [
   { id: "share", title: "Resources get lost", body: "Notes, templates and useful links end up scattered across chat groups and get lost. There is no shared place to keep them." },

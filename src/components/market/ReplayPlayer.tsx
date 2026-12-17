@@ -1,7 +1,7 @@
 import type { PostVideo } from "@/lib/video-link";
 
 // A recording: the site's own player for YouTube, Vimeo, Loom and the like, a plain player for video files. The same
-// players Campus uses, with inline styles so it needs no stylesheet from Campus.
+// players Highway uses, with inline styles so it needs no stylesheet from Highway.
 export function ReplayPlayer({ video, title }: { video: PostVideo; title: string }) {
   const frame = { position: "relative", aspectRatio: "16 / 9", borderRadius: 16, overflow: "hidden", background: "#000" } as const;
   if (video.kind === "file")

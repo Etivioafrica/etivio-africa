@@ -15,11 +15,11 @@ import { Ticker } from "./Ticker";
 const ROWS = [
   {
     id: "campus",
-    label: "Campus",
-    title: "So we built Campus: your learning feed, with real people in it.",
+    label: "Highway",
+    title: "So we built Highway: your learning feed, with real people in it.",
     body: "Share notes, templates and wins, ask questions and meet smart people who are learning what you are. Add photos and video links, mention classmates and get replies as they happen.",
     points: ["Updates, questions, wins, polls and opportunities", "Photos, video links and @mentions", "Save posts and follow the topics you care about"],
-    cta: { href: "/signup", label: "Join Campus" },
+    cta: { href: "/signup", label: "Join Highway" },
   },
   {
     id: "learn",

@@ -12,7 +12,12 @@ const nextConfig: NextConfig = {
   // The old-PWA kill switch must never be cached, so browsers pick it up on their next update check.
   // "Teach on Etivio" became "Become a creator"; old links and shares keep working.
   async redirects() {
-    return [{ source: "/teach-on-etivio", destination: "/become-a-creator", permanent: true }];
+    return [
+      { source: "/teach-on-etivio", destination: "/become-a-creator", permanent: true },
+      // Campus was renamed Highway (white paper plan step 2); old links, shares and notifications keep working.
+      { source: "/campus", destination: "/highway", permanent: true },
+      { source: "/campus/:path*", destination: "/highway/:path*", permanent: true },
+    ];
   },
   async headers() {
     return [

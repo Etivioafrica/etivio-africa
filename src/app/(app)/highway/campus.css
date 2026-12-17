@@ -455,3 +455,20 @@ a.et-cps-name:hover{text-decoration:underline}
 .et-cps-video.is-file video{display:block;width:100%;max-height:560px;background:#000}
 .et-cps-vidprev{position:relative}
 .et-cps-vidprev .et-cps-photo-x{z-index:2}
+
+/* Right side: hashtag chips, active projects, upcoming events, one-line rules */
+.et-cps-chips{display:flex;flex-wrap:wrap;gap:6px}
+.et-cps-chip{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--a-border);background:var(--a-panel);font-size:13px;font-weight:600;color:var(--accent);text-decoration:none}
+.et-cps-chip small{font-size:11.5px;font-weight:600;color:var(--a-muted)}
+.et-cps-chip:hover{background:var(--a-hover)}
+.et-cps-chip.is-on{background:var(--accent);border-color:var(--accent);color:#fff}
+.et-cps-chip.is-on small{color:#fff}
+.et-cps-projects,.et-cps-events{display:flex;flex-direction:column;gap:2px;margin:0 0 8px;padding:0;list-style:none}
+.et-cps-projects a{display:flex;flex-direction:column;gap:2px;padding:8px;margin:0 -8px;border-radius:8px;color:inherit;text-decoration:none}
+.et-cps-projects a:hover,.et-cps-events a:hover{background:var(--a-hover)}
+.et-cps-projects b,.et-cps-events b{font-size:13.5px;line-height:1.35}
+.et-cps-projects small,.et-cps-events small{font-size:12px;color:var(--a-muted)}
+.et-cps-looking{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.et-cps-events li{display:flex;align-items:center;gap:10px}
+.et-cps-events a{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0;padding:6px 8px;border-radius:8px;color:inherit;text-decoration:none}
+.et-cps-rules-line{margin:2px 4px 0;font-size:12px;line-height:1.5;color:var(--a-muted)}

@@ -8,7 +8,7 @@ import { campusComments, campusOn, campusPost } from "@/lib/data/campus";
 import { PostCard } from "../PostCard";
 import "../campus.css";
 
-export const metadata = { title: "Campus post" };
+export const metadata = { title: "Highway post" };
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -17,9 +17,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export default function CampusPostPage({ params }: Props) {
   return (
     <div className="et-page et-cps et-cps-single">
-      <Link href="/campus" className="et-back">
+      <Link href="/highway" className="et-back">
         <ArrowLeft size={14} />
-        Campus
+        Highway
       </Link>
       <Suspense fallback={<div className="et-skel" style={{ height: 420 }} />}>
         <Post params={params} />

@@ -117,7 +117,7 @@ export default function AboutPage() {
               </p>
               <p>
                 So we built Etivio: short practical courses from African tutors, an AI study partner that knows your lessons, a
-                Campus to learn alongside others, and certificates anyone can verify. We are just getting started.
+                Highway to learn alongside others, and certificates anyone can verify. We are just getting started.
               </p>
               <small>The Etivio team</small>
             </div>

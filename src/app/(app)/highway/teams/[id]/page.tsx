@@ -36,7 +36,7 @@ async function TeamView({ params }: Props) {
 
   return (
     <>
-      <Link href="/campus/teams" className="et-back">
+      <Link href="/highway/teams" className="et-back">
         <ArrowLeft size={14} />
         Teams
       </Link>
@@ -105,7 +105,7 @@ function JoinBox({ team }: { team: Team }) {
     return (
       <section className="et-card et-tm-sec">
         <h2>{team.status === "done" ? "This team has finished" : "This team is closed"}</h2>
-        <p style={{ margin: 0 }}>It isn&apos;t taking new people. <Link href="/campus/teams">Find another team</Link>.</p>
+        <p style={{ margin: 0 }}>It isn&apos;t taking new people. <Link href="/highway/teams">Find another team</Link>.</p>
       </section>
     );
   }
@@ -114,7 +114,7 @@ function JoinBox({ team }: { team: Team }) {
       <section className="et-card et-tm-sec">
         <h2>Team is full</h2>
         <p style={{ margin: 0 }}>
-          All {team.maxMembers} places are taken. <Link href="/campus/teams">Find another team</Link>.
+          All {team.maxMembers} places are taken. <Link href="/highway/teams">Find another team</Link>.
         </p>
       </section>
     );

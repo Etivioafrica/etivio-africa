@@ -30,6 +30,6 @@ export const PAGE_TIPS: Record<string, { title: string; body: string }> = {
   "/learn/messages": { title: "Messages", body: "Your conversations with the tutors of your courses. Ask about a lesson any time." },
   "/learn/announcements": { title: "News from Etivio", body: "Updates from the Etivio team: new courses, features and events." },
   "/learn/sessions": { title: "1-on-1 coaching", body: "Your 1-on-1 sessions with Etivio coaches, over video or phone, all in one place." },
-  "/campus": { title: "Welcome to Campus", body: "Share wins, ask questions, run polls and find opportunities with other learners. Start by saying hello." },
+  "/highway": { title: "Welcome to Highway", body: "Share wins, ask questions, run polls and find opportunities with other learners. Start by saying hello." },
   "/communities": { title: "Communities", body: "Join groups of learners around a topic and learn together." },
 };
