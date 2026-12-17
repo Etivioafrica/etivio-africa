@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { siteUrl } from "@/lib/email/site";
 import { Suspense } from "react";
 import { VisitTracker } from "@/components/analytics/VisitTracker";
+import { MetaPixel } from "@/components/analytics/MetaPixel";
 import { RegisterServiceWorker } from "@/components/pwa/RegisterServiceWorker";
 import { FeedbackQueueFlusher } from "@/components/feedback/FeedbackQueueFlusher";
 import { DialogHost } from "@/components/dash/dialogs";
@@ -66,6 +67,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <MenuCloser />
         <Suspense fallback={null}>
           <VisitTracker />
+          <MetaPixel />
         </Suspense>
       </body>
     </html>
