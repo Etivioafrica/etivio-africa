@@ -22,6 +22,7 @@ export type UserRow = {
   enrolled: number;
   courses: number;
   joined: string;
+  country: string;
   lastSignIn: string | null;
   confirmed: boolean;
 };
@@ -124,6 +125,7 @@ export function UsersTable({ rows, local, serverTotal, initial, deleted, adminId
                 <th>Status</th>
                 <th className="et-th-right">Enrolled</th>
                 <th className="et-th-right">Courses</th>
+                <th>Country</th>
                 <th>Joined</th>
                 <th>Last sign-in</th>
               </tr>
@@ -161,6 +163,7 @@ export function UsersTable({ rows, local, serverTotal, initial, deleted, adminId
                   </td>
                   <td className="et-td-right">{u.enrolled}</td>
                   <td className="et-td-right">{u.courses}</td>
+                  <td>{u.country}</td>
                   <td>{formatDate(u.joined)}</td>
                   <td>{u.lastSignIn ? formatDate(u.lastSignIn) : "Never"}</td>
                 </tr>

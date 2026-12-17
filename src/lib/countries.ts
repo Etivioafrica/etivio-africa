@@ -13,3 +13,15 @@ export const COUNTRIES = [
 export type Country = (typeof COUNTRIES)[number];
 
 export const isCountry = (v: unknown): v is Country => typeof v === "string" && (COUNTRIES as readonly string[]).includes(v);
+
+// Country code (ISO-2) to a readable English name. Unknown or missing codes read "Unknown".
+const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
+
+export function countryName(code: string | null | undefined) {
+  if (!code || !/^[A-Z]{2}$/.test(code)) return "Unknown";
+  try {
+    return regionNames.of(code) ?? code;
+  } catch {
+    return code;
+  }
+}

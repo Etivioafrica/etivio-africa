@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { countryName } from "@/lib/countries";
 import { Inbox } from "lucide-react";
 import { PageHead } from "@/components/dash/ui";
 import { requireAdmin } from "@/lib/admin";
@@ -13,7 +14,7 @@ export const metadata = { title: "Users" };
 const LOAD_ALL = 2000;
 const PAGE = 25;
 
-export default async function UsersPage({ searchParams }: { searchParams: Promise<{ q?: string; role?: string; page?: string; deleted?: string }> }) {
+export default async function UsersPage({ searchParams }: { searchParams: Promise<{ q?: string; role?: string; page?: string; deleted?: string; country?: string }> }) {
   const { db, admin } = await requireAdmin("users");
   const sp = await searchParams;
   const q = sp.q?.trim() ?? "";
@@ -22,11 +23,15 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const deleted = sp.deleted === "1";
 
   await purgeExpiredUsers(db);
-  const [{ data: all }, { count: pendingApps }] = await Promise.all([
+  const country = /^([A-Z]{2}|\?\?)$/.test(sp.country ?? "") ? sp.country! : null;
+  const [{ data: all }, { count: pendingApps }, { data: places }] = await Promise.all([
     db.rpc("admin_list_users", { p_deleted: deleted, p_limit: LOAD_ALL, p_offset: 0 }),
     db.from("role_applications").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    db.from("profiles").select("id, signup_country"),
   ]);
-  const everyone = all ?? [];
+  // Where each account signed up from (country codes, shown as names).
+  const countryOf = new Map((places ?? []).map((p) => [p.id, p.signup_country]));
+  const everyone = (all ?? []).filter((u) => !country || (countryOf.get(u.id) ?? "??") === country);
   const total = Number(everyone[0]?.total_count ?? 0);
   const local = total <= LOAD_ALL;
 
@@ -45,7 +50,10 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="et-page">
-      <PageHead title={deleted ? "Deleted users" : "Users"} sub={deleted ? "Restorable for 30 days, then erased automatically." : `${total} ${total === 1 ? "account" : "accounts"}`}>
+      <PageHead
+        title={deleted ? "Deleted users" : "Users"}
+        sub={deleted ? "Restorable for 30 days, then erased automatically." : `${country ? everyone.length : total} ${(country ? everyone.length : total) === 1 ? "account" : "accounts"}${country ? ` from ${countryName(country === "??" ? null : country)}` : ""}`}
+      >
         <div className="et-inline">
           <Link href="/admin/users/applications" className="et-btn et-btn-ghost">
             <Inbox size={15} />
@@ -68,6 +76,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
           enrolled: u.enrollment_count,
           courses: u.course_count,
           joined: u.created_at,
+          country: countryName(countryOf.get(u.id) ?? null),
           lastSignIn: u.last_sign_in_at,
           confirmed: u.email_confirmed,
         }))}

@@ -3905,6 +3905,8 @@ export type Database = {
       }
       profiles: {
         Row: {
+          signup_city: string | null
+          signup_country: string | null
           avatar_url: string | null
           bio: string | null
           cover_url: string | null
@@ -3941,6 +3943,8 @@ export type Database = {
           x_url: string | null
         }
         Insert: {
+          signup_city?: string | null
+          signup_country?: string | null
           avatar_url?: string | null
           bio?: string | null
           cover_url?: string | null
@@ -3977,6 +3981,8 @@ export type Database = {
           x_url?: string | null
         }
         Update: {
+          signup_city?: string | null
+          signup_country?: string | null
           avatar_url?: string | null
           bio?: string | null
           cover_url?: string | null
@@ -4598,6 +4604,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_signups_by_country: {
+        Args: { p_since?: string | null }
+        Returns: { country: string; signups: number; active_30d: number; paying: number }[]
+      }
       renew_enrollments: {
         Args: { p_course_ids: string[]; p_user_id: string }
         Returns: undefined

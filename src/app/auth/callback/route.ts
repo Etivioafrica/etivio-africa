@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { claimReferralFromCookie } from "@/lib/data/referrals";
 import { safeNext } from "@/lib/safe-next";
+import { recordSignupLocation } from "@/lib/signup-location";
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
@@ -16,6 +17,7 @@ export async function GET(request: Request) {
     if (!error) {
       // New Google accounts that came through an invite link.
       if (data.user) await claimReferralFromCookie(data.user.id);
+      if (data.user) await recordSignupLocation(data.user.id, data.user.created_at, request.headers);
       return NextResponse.redirect(`${origin}${safeNextPath}`);
     }
   }

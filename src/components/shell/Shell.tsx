@@ -202,8 +202,7 @@ const adminNav = (roles: AppRole[], badges: Record<string, number>): Group[] =>
         items: [
           { label: "Team", href: "/admin/team", icon: ShieldCheck, area: "team" },
           { label: "Users", href: "/admin/users", icon: Users, area: "users", badge: badges.applications },
-          // Its own page arrives with signups by country (docs/WHITEPAPER-PLAN.md step 1).
-          { label: "User analytics", href: "/admin/tracking?tab=learners", icon: UserRound, area: "tracking" },
+          { label: "User analytics", href: "/admin/users/analytics", icon: UserRound, area: "users" },
           { label: "Referrals", href: "/admin/referrals", icon: Gift, area: "financials" },
         ],
       },
