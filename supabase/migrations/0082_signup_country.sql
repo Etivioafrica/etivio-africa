@@ -28,7 +28,7 @@ where p.signup_country is null and p.id = v.user_id;
 -- isn't used). Paying = at least one successful payment.
 create or replace function public.admin_signups_by_country(p_since timestamptz default null)
 returns table (country text, signups bigint, active_30d bigint, paying bigint)
-language sql stable
+language sql stable security definer
 set search_path = public
 as $$
   with active as (
