@@ -1,24 +1,26 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { BadgeCheck, CalendarDays, Heart, MessageCircle, Repeat2 } from "lucide-react";
+import { BadgeCheck, CalendarDays, Heart, MessageCircle, Repeat2, UserPlus } from "lucide-react";
 import { Cover, Progress } from "@/components/dash/ui";
 import { ProfileHero } from "@/components/dash/ProfileView";
-import { Badges } from "@/components/dash/Badges";
-import { allBadges } from "@/lib/badges";
-import { getPublicProfile, type PublicCourse, type PublicProfile } from "@/lib/data/public-profile";
+import { getPublicProfile, type PublicCourse } from "@/lib/data/public-profile";
 import Link from "next/link";
 import { formatDate } from "@/lib/format";
-import { campusFeed, type CampusPost } from "@/lib/data/campus";
+import { campusFeed, followCounts, peopleToFollow, viewerFollows, type CampusPost } from "@/lib/data/campus";
+import { createClient } from "@/lib/supabase/server";
+import { sessionUser } from "@/lib/supabase/session";
+import { getCurrentUser } from "@/lib/auth";
+import { isStaff } from "@/lib/roles";
+import { Avatar } from "@/components/dash/Avatar";
+import { FollowButton } from "@/app/(app)/highway/FollowButton";
+import { ProfileFeed, ShareProfile } from "./ProfileFeed";
 import { myTeams } from "@/lib/data/campus-teams";
 import { eventsForUser } from "@/lib/data/events";
 import { CampusText } from "@/app/(app)/highway/PostCard";
 import "@/app/(app)/highway/campus.css";
 import { normalizeUsername } from "@/lib/username";
 import { ReportButton } from "@/components/moderation/ReportButton";
-import { earnedMilestones } from "@/lib/data/seller-badges";
-import { milestoneAt } from "@/lib/seller-badges";
-import { creatorTags } from "@/lib/data/creator-tags";
 
 type Props = { params: Promise<{ username: string }>; searchParams: Promise<{ tab?: string }> };
 
@@ -49,17 +51,22 @@ async function PublicProfileContent({ params, searchParams }: Props) {
   const data = await getPublicProfile(username);
   if (!data) notFound();
   const { profile, teaching } = data;
-  const [milestones, tags, feed, teams, events, sp] = await Promise.all([
-    earnedMilestones(profile.id),
-    creatorTags(profile.id),
-    campusFeed(NOBODY, { authorId: profile.id }),
+  // Signed-in visitors get the real post cards (like, repost, reply) and a Follow button.
+  const session = await sessionUser(await createClient());
+  const me = session ? await getCurrentUser() : null;
+  const viewer = me ? { id: me.id, staff: isStaff(me.roles), name: me.name || me.email, avatar: me.avatarUrl } : null;
+  const self = me?.id === profile.id;
+  const [feed, teams, events, sp, follows, myFollows, people] = await Promise.all([
+    campusFeed(viewer ?? NOBODY, { authorId: profile.id }),
     myTeams(profile.id),
     eventsForUser(profile.id),
     searchParams,
+    followCounts(profile.id),
+    me && !self ? viewerFollows(me.id) : Promise.resolve(new Set<string>()),
+    me ? peopleToFollow(me.id, 4) : Promise.resolve([]),
   ]);
-  const sellerBadges = milestones.map(milestoneAt).filter((m) => !!m);
   const posts = feed.posts.filter((p) => !p.repostOf);
-  const reposts = feed.posts.filter((p) => p.repostOf).map((p) => p.repostOf!);
+  const reposts = feed.posts.filter((p) => p.repostOf);
   const projects = teams.filter((t) => t.mine?.status === "active" && !t.hidden);
   const first = profile.name.split(" ")[0];
 
@@ -76,35 +83,36 @@ async function PublicProfileContent({ params, searchParams }: Props) {
 
   return (
     <>
-      <ProfileHero profile={profile} badges={publicBadge(data)} skills={data.skills} tags={tags} />
+      <div className={viewer ? "et-cps-layout" : undefined}>
+      <div className={`et-pub-col${self ? " is-self" : ""}`}>
+      <ProfileHero
+        profile={profile}
+        follows={follows}
+        actions={
+          self ? (
+            <>
+              <ShareProfile username={profile.username} />
+              <Link href="/settings" className="et-btn et-btn-ghost">Edit profile</Link>
+            </>
+          ) : me ? (
+            <FollowButton userId={profile.id} following={myFollows.has(profile.id)} small={false} />
+          ) : (
+            <Link href="/signup" className="et-btn et-btn-primary">Follow</Link>
+          )
+        }
+      />
 
-      {sellerBadges.length > 0 && (
-        <section className="et-card">
-          <div className="et-card-head">
-            <h2>Seller badges</h2>
-          </div>
-          <div className="et-card-pad et-sb-grid">
-            {sellerBadges.map((m) => (
-              <div key={m!.at} className="et-sb">
-                <b>{m!.name}</b>
-                <small>{m!.blurb}</small>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <section className="et-card">
-        <nav className="et-pub-tabs">
+      <nav className="et-pub-tabs">
           {tabs.map((t) => (
             <Link key={t.id} href={t.id === "posts" ? "?" : `?tab=${t.id}`} scroll={false} className={tab === t.id ? "is-on" : undefined}>
               {t.label} <small>{t.n}</small>
             </Link>
           ))}
         </nav>
+      <section className="et-card et-pub-body">
 
-        {tab === "posts" && (posts.length ? <PostList posts={posts} /> : <p className="et-empty">{first} hasn&apos;t posted on Highway yet.</p>)}
-        {tab === "reposts" && (reposts.length ? <PostList posts={reposts} /> : <p className="et-empty">No reposts yet.</p>)}
+        {tab === "posts" && (posts.length ? (viewer ? <ProfileFeed posts={posts} viewer={viewer} /> : <PostList posts={posts} />) : <p className="et-empty">{first} hasn&apos;t posted on Highway yet.</p>)}
+        {tab === "reposts" && (reposts.length ? (viewer ? <ProfileFeed posts={reposts} viewer={viewer} /> : <PostList posts={reposts.map((p) => p.repostOf!)} />) : <p className="et-empty">No reposts yet.</p>)}
         {tab === "projects" &&
           (projects.length ? (
             <ul className="et-pub-list">
@@ -169,9 +177,36 @@ async function PublicProfileContent({ params, searchParams }: Props) {
         )}
       </section>
 
-      <p className="et-report-foot">
-        <ReportButton type="profile" id={profile.id} label="Report this profile" />
-      </p>
+      {!self && (
+        <p className="et-report-foot">
+          <ReportButton type="profile" id={profile.id} label="Report this profile" />
+        </p>
+      )}
+      </div>
+      {viewer && people.length > 0 && (
+        <aside className="et-cps-side">
+          <section className="et-card et-card-pad">
+            <h2 className="et-cps-side-title">
+              <UserPlus size={15} /> People to follow
+            </h2>
+            <ul className="et-cps-people">
+              {people.filter((p) => p.id !== profile.id).map((p) => (
+                <li key={p.id}>
+                  <Link href={p.username ? `/u/${p.username}` : "#"} className="et-cps-person">
+                    <Avatar src={p.avatar} initial={(p.name || "E").charAt(0).toUpperCase()} seed={p.name} className="et-cps-face is-sm" />
+                    <span>
+                      <b>{p.name}</b>
+                      <small>{p.headline || (p.username ? `@${p.username}` : "On Highway")}</small>
+                    </span>
+                  </Link>
+                  <FollowButton userId={p.id} following={false} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        </aside>
+      )}
+      </div>
     </>
   );
 }
@@ -181,10 +216,16 @@ function PostList({ posts }: { posts: CampusPost[] }) {
     <ul className="et-pub-list">
       {posts.map((p) => (
         <li key={p.id}>
-          <Link href={`/highway/${p.id}`} className="et-pub-item">
-            <small className="et-muted">
-              {p.author.name} · {formatDate(p.createdAt)}
-            </small>
+          <Link href={`/highway/${p.id}`} className="et-pub-item et-pub-post">
+            <Avatar src={p.author.avatar} initial={(p.author.name || "E").charAt(0).toUpperCase()} seed={p.author.name} className="et-cps-face" />
+            <span className="et-pub-post-body">
+            <span className="et-pub-post-head">
+              <b>{p.author.name}</b>
+              <span className="et-muted">
+                {p.author.username && <>@{p.author.username} · </>}
+                {formatDate(p.createdAt)}
+              </span>
+            </span>
             {p.body && <CampusText text={p.body} clamp={280} />}
             {p.imageUrl && (
               // eslint-disable-next-line @next/next/no-img-element
@@ -194,6 +235,7 @@ function PostList({ posts }: { posts: CampusPost[] }) {
               <span><Heart size={14} /> {p.likes}</span>
               <span><MessageCircle size={14} /> {p.comments}</span>
               <span><Repeat2 size={14} /> {p.reposts}</span>
+            </span>
             </span>
           </Link>
         </li>
@@ -214,18 +256,4 @@ function CourseGrid({ courses }: { courses: PublicCourse[] }) {
       ))}
     </div>
   );
-}
-
-// Latest badge for visitors; hidden until the learner has earned one.
-function publicBadge({ profile, stats, heatmap, latestBadge }: PublicProfile) {
-  const earned = allBadges({
-    joinedAt: profile.joinedAt,
-    lessonsDone: stats.lessonsDone,
-    coursesCompleted: stats.completed,
-    longestStreak: heatmap.longestStreak,
-    teaches: stats.teaching > 0,
-  }).filter((b) => b.earned);
-  const featured = (latestBadge && earned.find((b) => b.badge.id === latestBadge.id)) || earned[0];
-  if (!featured) return undefined;
-  return <Badges featured={featured} earnedAt={latestBadge?.id === featured.badge.id ? latestBadge.earnedAt : undefined} earned={earned.length} />;
 }

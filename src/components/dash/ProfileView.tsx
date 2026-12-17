@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Activity, BookCheck, CalendarDays, CheckCircle2, Clock, Compass, Globe, Library, MapPin, PartyPopper } from "lucide-react";
+import { Activity, BookCheck, Briefcase, CalendarDays, CheckCircle2, Clock, Compass, Globe, Library, MapPin, PartyPopper } from "lucide-react";
 import { Cover, EmptyMini, Progress, StatStrip, Status } from "@/components/dash/ui";
 import type { LearnerProfile, ProfileActivity, ProfileCourse, ProfileDetails } from "@/lib/data/profile";
 import { ActivityHeatmap } from "@/components/dash/ActivityHeatmap";
@@ -34,7 +34,7 @@ const host = (url: string) => {
 };
 
 // Banner, avatar, name, bio, interests, and links. Used by /profile, a tutor's student view, and public /@username pages.
-export function ProfileHero({ profile: p, actions, badges, skills = [], tags = [] }: { profile: ProfileDetails; actions?: React.ReactNode; badges?: React.ReactNode; skills?: string[]; tags?: string[] }) {
+export function ProfileHero({ profile: p, actions, badges, skills = [], tags = [], follows }: { profile: ProfileDetails; actions?: React.ReactNode; badges?: React.ReactNode; skills?: string[]; tags?: string[]; follows?: { followers: number; following: number } }) {
   const initial = p.name.charAt(0).toUpperCase();
   const links = [
     p.websiteUrl && { href: p.websiteUrl, label: host(p.websiteUrl), icon: <Globe size={14} /> },
@@ -50,6 +50,44 @@ export function ProfileHero({ profile: p, actions, badges, skills = [], tags = [
       </div>
       <div className="et-pf-main">
                 <Avatar src={p.avatarUrl} initial={initial} seed={p.name} className="et-avatar et-pf-avatar" />
+        {follows ? (
+          // Public profile, Twitter-style: name, handle, bio, one info row, joined, counts.
+          <div className="et-pf-id">
+            <h1>{p.name}</h1>
+            {p.username && <p className="et-pf-handle">@{p.username}</p>}
+            {p.bio && <p className="et-pf-bio et-pf-bio-top">{p.bio}</p>}
+            <ul className="et-pf-meta et-pf-meta-pub">
+              {p.headline && (
+                <li>
+                  <Briefcase size={15} />
+                  {p.headline}
+                </li>
+              )}
+              {p.location && (
+                <li>
+                  <MapPin size={15} />
+                  {p.location}
+                </li>
+              )}
+              {links.map((l) => (
+                <li key={l.href}>
+                  <a href={l.href} target="_blank" rel="noopener noreferrer nofollow">
+                    {l.icon}
+                    {l.label}
+                  </a>
+                </li>
+              ))}
+              <li className="is-joined">
+                <CalendarDays size={15} />
+                Joined {formatDate(p.joinedAt)}
+              </li>
+            </ul>
+            <p className="et-pf-follows">
+              <span><b>{follows.following}</b> Following</span>
+              <span><b>{follows.followers}</b> {follows.followers === 1 ? "Follower" : "Followers"}</span>
+            </p>
+          </div>
+        ) : (
         <div className="et-pf-id">
           <h1>{p.name}</h1>
           {tags.length > 0 && (
@@ -76,12 +114,13 @@ export function ProfileHero({ profile: p, actions, badges, skills = [], tags = [
             </li>
           </ul>
         </div>
+        )}
         {actions && <div className="et-pf-actions">{actions}</div>}
       </div>
-      {(p.bio || links.length > 0 || p.interests.length > 0 || skills.length > 0 || badges) && (
+      {!follows && (p.bio || links.length > 0 || p.interests.length > 0 || skills.length > 0 || badges) && (
         <div className={`et-pf-about${badges ? " has-badges" : ""}`}>
           <div className="et-pf-about-main">
-            {p.bio && <p className="et-pf-bio">{p.bio}</p>}
+            {!follows && p.bio && <p className="et-pf-bio">{p.bio}</p>}
             {skills.length > 0 && (
               <div className="et-pf-skills">
                 <span>Skills</span>
@@ -101,7 +140,7 @@ export function ProfileHero({ profile: p, actions, badges, skills = [], tags = [
                 ))}
               </div>
             )}
-            {links.length > 0 && (
+            {!follows && links.length > 0 && (
               <div className="et-pf-links">
                 {links.map((l) => (
                   <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer nofollow">
