@@ -47,6 +47,8 @@ import {
   TrendingUp,
   ChartSpline,
   Hammer,
+  HandCoins,
+  Receipt,
   CircleHelp,
   UsersRound,
   Target,
@@ -107,10 +109,8 @@ const adminNav = (roles: AppRole[], badges: Record<string, number>): Group[] =>
         label: "Panel",
         items: [
           { label: "Dashboard", href: "/admin", icon: LayoutDashboard, exact: true, area: "dashboard" },
-          { label: "Review queue", href: "/admin/review", icon: ClipboardCheck, area: "review", badge: badges.queue },
-          { label: "Moderation", href: "/admin/moderation", icon: ShieldAlert, area: "moderation", badge: badges.moderation },
           { label: "Announcements", href: "/admin/announcements", icon: Megaphone, area: "announcements" },
-          { label: "Feedback", href: "/admin/feedback", icon: MessageSquareText, area: "feedback" },
+          { label: "Feedback", href: "/admin/feedback", icon: MessageSquareText, area: "feedback", badge: badges.feedback },
           {
             label: "Blog",
             href: "/admin/blog",
@@ -169,16 +169,18 @@ const adminNav = (roles: AppRole[], badges: Record<string, number>): Group[] =>
               { label: "Seller rewards", href: "/admin/marketplace/rewards" },
             ],
           },
-          { label: "Communities", href: "/admin/communities", icon: UsersRound, area: "communities" },
           { label: "Group buys", href: "/admin/group-buys", icon: ShoppingBasket, area: "marketplace" },
-          { label: "Coaching", href: "/admin/coaching", icon: CalendarClock, area: "coaching" },
           { label: "Documents", href: "/admin/documents", icon: FileText, area: "documents" },
+          { label: "Communities", href: "/admin/communities", icon: UsersRound, area: "communities" },
+          { label: "Coaching", href: "/admin/coaching", icon: CalendarClock, area: "coaching" },
+          { label: "Projects", href: "/admin/projects", icon: Hammer, area: "coaching" },
         ],
       },
       {
         label: "Support",
         items: [
-          { label: "Users", href: "/admin/users", icon: Users, area: "users", badge: badges.applications },
+          { label: "Review queue", href: "/admin/review", icon: ClipboardCheck, area: "review", badge: badges.queue },
+          { label: "Moderation", href: "/admin/moderation", icon: ShieldAlert, area: "moderation", badge: badges.moderation },
           { label: "Chats", href: "/admin/chats", icon: MessagesSquare, area: "chats", badge: badges.chats },
           // Questions from students on courses this account teaches (answered on the Teach side).
           { label: "Course messages", href: "/admin/course-messages", icon: MessageCircle, area: "chats" },
@@ -193,22 +195,61 @@ const adminNav = (roles: AppRole[], badges: Record<string, number>): Group[] =>
               { label: "From the CEO", href: "/admin/emails/templates/ceo_letter" },
             ],
           },
+        ],
+      },
+      {
+        label: "People",
+        items: [
           { label: "Team", href: "/admin/team", icon: ShieldCheck, area: "team" },
+          { label: "Users", href: "/admin/users", icon: Users, area: "users", badge: badges.applications },
+          // Its own page arrives with signups by country (docs/WHITEPAPER-PLAN.md step 1).
+          { label: "User analytics", href: "/admin/tracking?tab=learners", icon: UserRound, area: "tracking" },
+          { label: "Referrals", href: "/admin/referrals", icon: Gift, area: "financials" },
+        ],
+      },
+      {
+        label: "Analytics",
+        items: [
+          {
+            label: "Charts",
+            href: "/admin/charts",
+            icon: ChartSpline,
+            area: "financials",
+            children: METRICS.filter((m) => m.group !== "Money").map((m) => ({ label: m.label, href: `/admin/charts/${m.key}` })),
+          },
+          { label: "Tracking", href: "/admin/tracking", icon: BarChart3, area: "tracking" },
+          { label: "AI usage", href: "/admin/ai", icon: Sparkles, area: "tracking" },
         ],
       },
       {
         label: "Finance",
         items: [
           { label: "Wallets", href: "/admin/wallets", icon: Wallet, area: "financials" },
-          { label: "Referrals", href: "/admin/referrals", icon: Gift, area: "financials" },
           {
-            label: "Charts",
-            href: "/admin/charts",
-            icon: ChartSpline,
+            label: "Payouts",
+            href: "/admin/financials/payouts",
+            icon: HandCoins,
             area: "financials",
-            children: METRICS.map((m) => ({ label: m.label, href: `/admin/charts/${m.key}` })),
+            badge: badges.payouts,
+            children: [
+              { label: "Overview", href: "/admin/financials/payouts" },
+              { label: "Requests", href: "/admin/financials/payouts/requests", badge: badges.payouts },
+              { label: "Failed", href: "/admin/financials/payouts/failed", badge: badges.payoutsFailed },
+              { label: "Paid", href: "/admin/financials/payouts/paid" },
+              { label: "All payouts", href: "/admin/financials/payouts/all" },
+            ],
           },
-          { label: "Finance analytics", href: "/admin/financials", icon: TrendingUp, area: "financials" },
+          { label: "All payments", href: "/admin/financials/payments", icon: Receipt, area: "financials" },
+          {
+            label: "Finance analytics",
+            href: "/admin/financials",
+            icon: TrendingUp,
+            area: "financials",
+            children: [
+              { label: "Overview", href: "/admin/financials" },
+              ...METRICS.filter((m) => m.group === "Money").map((m) => ({ label: m.label, href: `/admin/charts/${m.key}` })),
+            ],
+          },
           { label: "Coupons", href: "/admin/coupons", icon: Tag, area: "coupons" },
         ],
       },
@@ -217,8 +258,6 @@ const adminNav = (roles: AppRole[], badges: Record<string, number>): Group[] =>
         items: [
           { label: "Settings", href: "/admin/settings", icon: Settings, area: "settings" },
           { label: "Features", href: "/admin/settings/features", icon: ToggleRight, area: "platform" },
-          { label: "Tracking", href: "/admin/tracking", icon: BarChart3, area: "tracking" },
-          { label: "AI usage", href: "/admin/ai", icon: Sparkles, area: "tracking" },
         ],
       },
     ] satisfies Group[]

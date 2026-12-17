@@ -39,6 +39,16 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
         db.from("product_reviews").select("id", { count: "exact", head: true }).eq("approved", false),
       ])
     : [{ count: 0 }, { count: 0 }];
+  const { count: feedback } = canAccess(admin.roles, "feedback")
+    ? await db.from("feedback").select("id", { count: "exact", head: true }).eq("status", "new")
+    : { count: 0 };
+  // Payouts waiting to be paid, and failed transfers that need a retry.
+  const [{ count: payouts }, { count: payoutsFailed }] = canAccess(admin.roles, "financials")
+    ? await Promise.all([
+        db.from("payouts").select("id", { count: "exact", head: true }).eq("status", "pending").is("failed_at", null),
+        db.from("payouts").select("id", { count: "exact", head: true }).eq("status", "pending").not("failed_at", "is", null),
+      ])
+    : [{ count: 0 }, { count: 0 }];
   // Tutor courses and products waiting in the review queue.
   const [{ count: queuedCourses }, { count: queuedProducts }] = canAccess(admin.roles, "review")
     ? await Promise.all([
@@ -59,7 +69,7 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
   return (
     <Shell
       mode="admin"
-      badges={{ chats: chats ?? 0, applications: applications ?? 0, comments: comments ?? 0, reviews: reviews ?? 0, products: products ?? 0, productReviews: productReviews ?? 0, queue: (queuedCourses ?? 0) + (queuedProducts ?? 0), moderation: flagged ?? 0 }}
+      badges={{ chats: chats ?? 0, applications: applications ?? 0, comments: comments ?? 0, reviews: reviews ?? 0, products: products ?? 0, productReviews: productReviews ?? 0, queue: (queuedCourses ?? 0) + (queuedProducts ?? 0), moderation: flagged ?? 0, payouts: payouts ?? 0, payoutsFailed: payoutsFailed ?? 0, feedback: feedback ?? 0 }}
       user={{ id: admin.id, name: admin.name, email: admin.email, roles: admin.roles, avatarUrl: admin.avatarUrl }}
     >
       {needs2fa && (
