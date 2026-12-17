@@ -297,3 +297,13 @@ export async function peopleToFollow(viewerId: string, limit = 4) {
   const people = await authors(top);
   return top.map((id) => people.get(id)).filter((p): p is CampusAuthor => !!p);
 }
+
+// Followers and following counts for a profile.
+export async function followCounts(userId: string) {
+  const db = createAdminClient();
+  const [{ count: followers }, { count: following }] = await Promise.all([
+    db.from("campus_follows").select("follower_id", { count: "exact", head: true }).eq("followee_id", userId),
+    db.from("campus_follows").select("followee_id", { count: "exact", head: true }).eq("follower_id", userId),
+  ]);
+  return { followers: followers ?? 0, following: following ?? 0 };
+}

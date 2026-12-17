@@ -504,3 +504,11 @@ a.et-cps-name:hover{text-decoration:underline}
 /* Lighter post cards: bigger text, softer box */
 .et-cps-post{border-radius:14px;box-shadow:none}
 .et-cps-post .et-cps-text,.et-cps-post > p:not(.et-cps-context):not(.et-cps-held){font-size:15.5px;line-height:1.55}
+/* Desktop: the page holds still and only the post column scrolls (right column scrolls on its own if it's long). */
+@media(min-width:1081px){
+  .et-page.et-cps{height:calc(100dvh - 116px);min-height:480px}
+  .et-cps-layout{flex:1;min-height:0;align-items:stretch}
+  .et-cps-feed{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 4px 24px 0;scrollbar-width:thin}
+  .et-cps-side{min-height:0;max-height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding-bottom:24px}
+  .et-cps-side::-webkit-scrollbar{display:none}
+}
