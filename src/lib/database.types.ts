@@ -3399,6 +3399,12 @@ export type Database = {
       payouts: {
         Row: {
           amount_minor: number
+          approved_at: string | null
+          approved_by: string | null
+          failed_at: string | null
+          failure_reason: string | null
+          method: string | null
+          paid_to: string | null
           bank_details: string | null
           created_at: string
           created_by: string | null
@@ -3413,6 +3419,12 @@ export type Database = {
         }
         Insert: {
           amount_minor: number
+          approved_at?: string | null
+          approved_by?: string | null
+          failed_at?: string | null
+          failure_reason?: string | null
+          method?: string | null
+          paid_to?: string | null
           bank_details?: string | null
           created_at?: string
           created_by?: string | null
@@ -3427,6 +3439,12 @@ export type Database = {
         }
         Update: {
           amount_minor?: number
+          approved_at?: string | null
+          approved_by?: string | null
+          failed_at?: string | null
+          failure_reason?: string | null
+          method?: string | null
+          paid_to?: string | null
           bank_details?: string | null
           created_at?: string
           created_by?: string | null

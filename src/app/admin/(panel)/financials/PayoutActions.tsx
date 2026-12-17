@@ -5,7 +5,7 @@ import { ActionForm, SubmitButton } from "@/components/dash/ActionForm";
 import { sendPayout, setPayoutStatus } from "./actions";
 
 // A waiting payout's actions: send it through Paystack (the usual way), or record one paid by hand, or cancel it.
-export function PayoutActions({ id, sending }: { id: string; sending: boolean }) {
+export function PayoutActions({ id, sending, failed = false }: { id: string; sending: boolean; failed?: boolean }) {
   const [byHand, setByHand] = useState(false);
   if (sending) return null;
   return (
@@ -13,7 +13,7 @@ export function PayoutActions({ id, sending }: { id: string; sending: boolean })
       <ActionForm action={sendPayout} className="et-po-send">
         <input type="hidden" name="id" value={id} />
         <SubmitButton className="et-btn et-btn-primary et-btn-sm">
-          <Send size={14} /> Approve &amp; send
+          <Send size={14} /> {failed ? "Retry send" : <>Approve &amp; send</>}
         </SubmitButton>
       </ActionForm>
       {byHand ? (

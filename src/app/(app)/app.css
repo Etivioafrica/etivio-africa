@@ -3899,3 +3899,18 @@ button.et-pl-box:hover{border-color:var(--accent)}
 .et-en-payment legend b{font-size:13.5px}
 .et-en-payment legend small{font-size:12px;color:var(--a-muted)}
 .et-en-payment .et-en-avatar{width:28px;height:28px;font-size:12px}
+
+/* Admin feedback inbox */
+.et-fb-list{list-style:none;margin:0;padding:0;display:grid}
+.et-fb-item{padding:16px 20px;border-top:1px solid var(--a-border)}
+.et-fb-item:first-child{border-top:0}
+.et-fb-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+.et-fb-kind{height:22px;padding:0 10px;border-radius:999px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;color:#fff;background:#64748b}
+.et-fb-kind.is-bug{background:#dc2626}
+.et-fb-kind.is-idea{background:#2563eb}
+.et-fb-kind.is-praise{background:#16a34a}
+.et-fb-stars{color:#f59e0b;letter-spacing:1px;font-size:13px}
+.et-fb-date{margin-left:auto;font-size:12.5px}
+.et-fb-msg{white-space:pre-wrap;margin:10px 0 12px;font-size:14.5px;line-height:1.55;color:var(--a-fg)}
+.et-fb-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.et-fb-who{color:var(--a-fg);font-weight:600}

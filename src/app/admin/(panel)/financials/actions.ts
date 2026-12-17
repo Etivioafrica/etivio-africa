@@ -3,7 +3,7 @@ import { refresh } from "next/cache";
 import { after } from "next/server";
 import { emailPayoutPaid } from "@/lib/email/notify";
 import { createTransferRecipient, initiateTransfer, paystackReady } from "@/lib/paystack";
-import { SENDING_NOTE, TRANSFER_PREFIX, settlePayoutTransfer } from "@/lib/data/payouts";
+import { SENDING_NOTE, TRANSFER_PREFIX, payoutDestination, settlePayoutTransfer } from "@/lib/data/payouts";
 import { renewAccess } from "@/lib/data/access";
 import { audit, requireAdmin } from "@/lib/admin";
 import { nairaToMinor } from "@/lib/format";
@@ -86,6 +86,7 @@ export async function createPayout(_prev: FormState, fd: FormData): Promise<Form
     status: markPaid ? "paid" : "pending",
     paid_at: markPaid ? new Date().toISOString() : null,
     created_by: admin.id,
+    ...(markPaid ? { approved_by: admin.id, approved_at: new Date().toISOString(), method: "manual", paid_to: await payoutDestination(instructorId) } : {}),
   }).select("id").single();
   if (error || !payout) return { error: "Could not record the payout." };
   if (markPaid) after(() => emailPayoutPaid(payout.id));
@@ -100,11 +101,16 @@ export async function setPayoutStatus(fd: FormData) {
   const status = str(fd, "status") === "paid" ? "paid" : "cancelled";
   const reference = str(fd, "reference").slice(0, 80);
   // While Paystack is sending it, the transfer decides: paying by hand or cancelling could pay twice or lose track.
-  const { data: current } = await db.from("payouts").select("note").eq("id", id).maybeSingle();
-  if (current?.note === SENDING_NOTE) return;
+  const { data: current } = await db.from("payouts").select("note, instructor_id, bank_details").eq("id", id).maybeSingle();
+  if (!current || current.note === SENDING_NOTE) return;
+  const now = new Date().toISOString();
+  const paidFields =
+    status === "paid"
+      ? { approved_by: admin.id, approved_at: now, method: "manual", paid_to: await payoutDestination(current.instructor_id, current.bank_details), failed_at: null, failure_reason: null, ...(reference ? { reference } : {}) }
+      : {};
   const { data: changed } = await db
     .from("payouts")
-    .update({ status, paid_at: status === "paid" ? new Date().toISOString() : null, ...(status === "paid" && reference ? { reference } : {}) })
+    .update({ status, paid_at: status === "paid" ? now : null, ...paidFields })
     .eq("id", id)
     .eq("status", "pending")
     .select("id");
@@ -126,7 +132,7 @@ export async function sendPayout(_prev: FormState, fd: FormData): Promise<FormSt
     await settlePayoutTransfer(payout.reference);
     return { error: "Paystack is already sending this payout. Refresh in a minute." };
   }
-  const { data: account } = await db.from("payout_accounts").select("account_name, account_number, bank_code, verified_at").eq("user_id", payout.instructor_id).maybeSingle();
+  const { data: account } = await db.from("payout_accounts").select("account_name, account_number, bank_name, bank_code, verified_at").eq("user_id", payout.instructor_id).maybeSingle();
   if (!account?.account_number || !account.bank_code) return { error: "This tutor hasn't added a bank account." };
   if (!account.verified_at) return { error: "This tutor's bank account isn't verified yet." };
 
@@ -134,10 +140,24 @@ export async function sendPayout(_prev: FormState, fd: FormData): Promise<FormSt
   if (!recipient.status || !recipient.data) return { error: `Paystack: ${recipient.message}` };
   const reference = `${TRANSFER_PREFIX}${payout.id.replaceAll("-", "")}_${Date.now().toString(36)}`;
   // Saved before sending, so the webhook can find the payout even if it arrives before Paystack's reply here.
-  await db.from("payouts").update({ reference, note: SENDING_NOTE }).eq("id", payout.id).eq("status", "pending");
+  await db
+    .from("payouts")
+    .update({
+      reference,
+      note: SENDING_NOTE,
+      approved_by: admin.id,
+      approved_at: new Date().toISOString(),
+      method: "paystack",
+      paid_to: `${account.account_name} · ${account.bank_name} · ••••${account.account_number.slice(-4)}`.slice(0, 200),
+      failed_at: null,
+      failure_reason: null,
+    })
+    .eq("id", payout.id)
+    .eq("status", "pending");
   const transfer = await initiateTransfer({ amountMinor: payout.amount_minor, recipient: recipient.data.recipient_code, reference, reason: "Etivio payout" });
   if (!transfer.status || !transfer.data) {
-    await db.from("payouts").update({ note: `Paystack didn't send: ${transfer.message}` }).eq("id", payout.id).eq("status", "pending");
+    const reason = `Paystack didn't send: ${transfer.message}`.slice(0, 500);
+    await db.from("payouts").update({ note: reason, failed_at: new Date().toISOString(), failure_reason: reason }).eq("id", payout.id).eq("status", "pending");
     refresh();
     return { error: `Paystack: ${transfer.message}` };
   }
