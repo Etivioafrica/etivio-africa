@@ -2,8 +2,12 @@
 import { refresh } from "next/cache";
 import { getCurrentUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { keyFromUrl } from "@/lib/r2";
 import { moderate } from "@/lib/moderation";
 import type { FormState } from "@/app/(app)/teach/actions";
+
+// Only files we stored ourselves under the work folder count as uploads; anything else must be a typed link.
+const isOurUpload = (url: string) => (keyFromUrl(url) ?? "").startsWith("work/");
 
 // A learner hands in (or updates) their work for an open project. One submission per person per project.
 export async function submitProject(_prev: FormState, fd: FormData): Promise<FormState> {
@@ -17,7 +21,10 @@ export async function submitProject(_prev: FormState, fd: FormData): Promise<For
 
   const title = String(fd.get("title") ?? "").trim().slice(0, 120);
   const summary = String(fd.get("summary") ?? "").trim().slice(0, 2000);
-  const link = String(fd.get("link_url") ?? "").trim().slice(0, 500);
+  // An uploaded file (already checked and stored by /api/upload) takes the place of a typed link.
+  const file = String(fd.get("work_file") ?? "").trim();
+  const uploaded = file && isOurUpload(file) ? file : "";
+  const link = uploaded || String(fd.get("link_url") ?? "").trim().slice(0, 500);
   if (title.length < 3) return { error: "Give your work a title." };
   if (summary.length < 20) return { error: "Tell the tutor what you built and how (at least a sentence or two)." };
   if (link && !/^https?:\/\/[^\s]+\.[^\s]+/i.test(link)) return { error: "The link should start with https:// (for example a Figma, GitHub, Google Drive or website link)." };
