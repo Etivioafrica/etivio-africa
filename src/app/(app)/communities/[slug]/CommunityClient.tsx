@@ -8,6 +8,12 @@ import { addComment, createPost, deletePost, editComment, editPost, joinCommunit
 import { CATEGORIES, type Category, type FeedPost, type JoinMode } from "@/lib/data/communities-shared";
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+// "Owner" and "Moderator" next to a name, so people can tell who is running the community.
+function RoleBadge({ role }: { role?: "owner" | "moderator" | "member" }) {
+  if (!role || role === "member") return null;
+  return <span className="et-cm-tag is-role">{role === "owner" ? "Owner" : "Moderator"}</span>;
+}
+
 const categoryLabel = (id: Category) => CATEGORIES.find((c) => c.id === id)?.label ?? "Discussion";
 
 export function JoinBox({ slug, mode, question, invite, pending }: { slug: string; mode: JoinMode; question: string | null; invite: string; pending: boolean }) {
@@ -31,7 +37,7 @@ export function JoinBox({ slug, mode, question, invite, pending }: { slug: strin
   );
 }
 
-export function Composer({ slug }: { slug: string }) {
+export function Composer({ slug, canModerate = false }: { slug: string; canModerate?: boolean }) {
   const [state, action, busy] = useActionState(createPost, null);
   const [text, setText] = useState("");
   const [category, setCategory] = useState<Category>("discussion");
@@ -88,7 +94,7 @@ export function Composer({ slug }: { slug: string }) {
           </button>
           {uploading && <small className="et-muted">{percent === 100 ? "Checking…" : `${percent}%`}</small>}
           <select name="category" value={category} onChange={(e) => setCategory(e.target.value as Category)} aria-label="Post type" className="et-cm-select">
-            {CATEGORIES.map((c) => (
+            {CATEGORIES.filter((c) => c.id !== "announcement" || canModerate).map((c) => (
               <option key={c.id} value={c.id}>
                 {c.label}
               </option>
@@ -142,7 +148,7 @@ export function Feed({ initial, hasMore, slug, category, canModerate, viewerId }
   );
 }
 
-type Comment = { id: string; body: string; createdAt: string; editedAt?: string | null; author: string; mine?: boolean };
+type Comment = { id: string; body: string; createdAt: string; editedAt?: string | null; author: string; role?: "owner" | "moderator" | "member"; mine?: boolean };
 
 function CommentRow({ c }: { c: Comment }) {
   const [body, setBody] = useState(c.body);
@@ -165,7 +171,7 @@ function CommentRow({ c }: { c: Comment }) {
 
   return (
     <div className="et-cm-comment">
-      <b>{c.author}</b> <small>{when(c.createdAt)}{edited ? " · edited" : ""}</small>
+      <b>{c.author}</b> <RoleBadge role={c.role} /> <small>{when(c.createdAt)}{edited ? " · edited" : ""}</small>
       {c.mine ? (
         !editing && (
           <button type="button" className="et-icon-btn et-cm-edit" aria-label="Edit comment" title="Edit comment" onClick={() => (setDraft(body), setEditing(true))}>
@@ -252,7 +258,7 @@ export function PostCard({ post, canModerate, viewerId }: { post: FeedPost; canM
       <header>
         <Avatar src={post.author.avatar} initial={post.author.name.charAt(0).toUpperCase()} seed={post.author.name} className="et-cm-face" />
         <span>
-          <b>{post.author.name}</b>
+          <b>{post.author.name}</b> <RoleBadge role={post.author.role} />
           <small>
             {when(post.createdAt)}
             {edited ? " · edited" : ""}

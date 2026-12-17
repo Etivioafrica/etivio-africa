@@ -6,7 +6,7 @@ import { Avatar } from "@/components/dash/Avatar";
 import { CopyLink } from "@/components/dash/CopyLink";
 import { getCurrentUser } from "@/lib/auth";
 import { CATEGORIES, JOIN_LABEL, communityFeed, communityMembers, getCommunity, isCategory, pendingRequests } from "@/lib/data/communities";
-import { decideRequest, leaveCommunity } from "../actions";
+import { decideRequest, leaveCommunity, toggleMute } from "../actions";
 import { Composer, Feed, JoinBox, RulesEditor } from "./CommunityClient";
 import { ReportButton } from "@/components/moderation/ReportButton";
 
@@ -64,7 +64,7 @@ async function Community({ params, searchParams }: Props) {
         <div className="et-cm-feed">
           {c.isMember ? (
             <>
-              <Composer slug={c.slug} />
+              <Composer slug={c.slug} canModerate={c.canModerate} />
               <nav className="et-cm-chips" aria-label="Filter posts">
                 <Link href={base} className={`et-cm-chip${category ? "" : " is-on"}`} scroll={false}>
                   All
@@ -174,12 +174,20 @@ async function Community({ params, searchParams }: Props) {
             </section>
           )}
           {c.mine?.status === "active" && c.mine.role !== "owner" && (
-            <form action={leaveCommunity}>
-              <input type="hidden" name="slug" value={c.slug} />
-              <button type="submit" className="et-btn et-btn-ghost et-btn-sm">
-                Leave community
-              </button>
-            </form>
+            <div className="et-inline">
+              <form action={toggleMute}>
+                <input type="hidden" name="slug" value={c.slug} />
+                <button type="submit" className="et-btn et-btn-ghost et-btn-sm" title="Announcements and mentions from here are switched off while muted">
+                  {c.mine.muted ? "Unmute" : "Mute"}
+                </button>
+              </form>
+              <form action={leaveCommunity}>
+                <input type="hidden" name="slug" value={c.slug} />
+                <button type="submit" className="et-btn et-btn-ghost et-btn-sm">
+                  Leave community
+                </button>
+              </form>
+            </div>
           )}
         </aside>
       </div>

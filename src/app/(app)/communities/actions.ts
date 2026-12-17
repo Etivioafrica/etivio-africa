@@ -5,7 +5,7 @@ import { refresh } from "next/cache";
 import { getCurrentUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { featureOn } from "@/lib/data/features";
-import { FEED_PAGE, canCreateCommunity, communityFeed, getCommunity, isCategory, type Category, type JoinMode } from "@/lib/data/communities";
+import { FEED_PAGE, canCreateCommunity, communityFeed, getCommunity, isCategory, memberRoles, type Category, type JoinMode } from "@/lib/data/communities";
 import { slugify } from "@/lib/format";
 import { moderate } from "@/lib/moderation";
 import { keyFromUrl } from "@/lib/r2";
@@ -49,6 +49,16 @@ export async function joinCommunity(_prev: Result | null, fd: FormData): Promise
   return { ok: status === "pending" ? "Request sent. You'll get in once a moderator approves it." : `Welcome to ${c.name}.` };
 }
 
+// Turns announcements and mentions from this community off (or back on) without leaving it.
+export async function toggleMute(fd: FormData) {
+  const user = await viewer();
+  const db = createAdminClient();
+  const c = await getCommunity(str(fd, "slug", 80), user.id, user.roles);
+  if (!c || c.mine?.status !== "active") return;
+  await db.from("community_members").update({ muted: !c.mine.muted }).eq("community_id", c.id).eq("user_id", user.id);
+  refresh();
+}
+
 export async function leaveCommunity(fd: FormData) {
   const user = await viewer();
   const db = createAdminClient();
@@ -72,11 +82,27 @@ export async function createPost(_prev: Result | null, fd: FormData): Promise<Re
   const image = keyFromUrl(picture) ? picture : null;
   const rawCategory = str(fd, "category", 20);
   const category: Category = isCategory(rawCategory) ? rawCategory : "discussion";
+  if (category === "announcement" && !c.canModerate) return { error: "Only the owner and moderators can post announcements." };
   const { data, error } = await createAdminClient().from("community_posts").insert({ community_id: c.id, author_id: user.id, body, image_url: image, category, hidden: mod.hold }).select("id").single();
   if (error) return { error: "Couldn't post. Try again." };
   await mod.record(data?.id);
+  if (!mod.hold) await notifyMentions(c, user, body);
   refresh();
   return { ok: mod.hold ? "Posted. It shows to others once the team has checked it." : "Posted." };
+}
+
+// Tells members who are @mentioned in a post or comment (only people in this community, never the writer, and not
+// anyone who has muted it).
+async function notifyMentions(c: { id: string; slug: string; name: string }, from: { id: string; name?: string | null }, text: string) {
+  const names = [...new Set([...text.matchAll(/(?:^|[^\w@])@([a-z0-9_.]{2,30})/gi)].map((m) => m[1].toLowerCase().replace(/\.+$/, "")))].slice(0, 10);
+  if (!names.length) return;
+  const db = createAdminClient();
+  const { data: people } = await db.from("profiles").select("id, username").in("username", names).eq("status", "active");
+  const ids = (people ?? []).map((p) => p.id).filter((id) => id !== from.id);
+  if (!ids.length) return;
+  const { data: members } = await db.from("community_members").select("user_id").eq("community_id", c.id).eq("status", "active").eq("muted", false).in("user_id", ids);
+  const rows = (members ?? []).map((m) => ({ user_id: m.user_id, kind: "mention", title: `${from.name || "Someone"} mentioned you in ${c.name}`, body: text.slice(0, 200), href: `/communities/${c.slug}` }));
+  if (rows.length) await db.from("notifications").insert(rows);
 }
 
 // The post's community, and what this person may do there.
@@ -100,6 +126,7 @@ export async function addComment(postId: string, body: string): Promise<Result &
   const { data, error } = await a.db.from("community_comments").insert({ post_id: postId, author_id: a.user.id, body: text, hidden: mod.hold }).select("id, body, created_at").single();
   if (error || !data) return { error: "Couldn't comment. Try again." };
   await mod.record(data.id);
+  if (!mod.hold) await notifyMentions(a.c, a.user, text);
   return { comment: { id: data.id, body: data.body, createdAt: data.created_at, author: a.user.name || "You" } };
 }
 
@@ -108,7 +135,8 @@ export async function loadComments(postId: string) {
   if (!a || !a.c.isMember) return [];
   const { data } = await a.db.from("community_comments").select("id, body, created_at, edited_at, hidden, author_id, author:profiles(full_name)").eq("post_id", postId).order("created_at").limit(200);
   // Held comments show only to whoever wrote them and to moderators.
-  return (data ?? []).filter((c) => !c.hidden || c.author_id === a.user.id || a.c.canModerate).map((c) => ({ id: c.id, body: c.body, createdAt: c.created_at, editedAt: c.edited_at, author: c.author?.full_name || "Member", mine: c.author_id === a.user.id }));
+  const roles = await memberRoles(a.c.id, (data ?? []).map((c) => c.author_id));
+  return (data ?? []).filter((c) => !c.hidden || c.author_id === a.user.id || a.c.canModerate).map((c) => ({ id: c.id, body: c.body, createdAt: c.created_at, editedAt: c.edited_at, author: c.author?.full_name || "Member", role: roles.get(c.author_id ?? ""), mine: c.author_id === a.user.id }));
 }
 
 export async function toggleLike(postId: string): Promise<{ liked?: boolean; error?: string }> {

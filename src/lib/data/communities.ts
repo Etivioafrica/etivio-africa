@@ -52,12 +52,22 @@ export async function getCommunity(slug: string, userId: string, roles: AppRole[
     .maybeSingle();
   if (!c || (c.status !== "active" && !isStaff(roles))) return null;
   const [{ data: me }, { count: members }] = await Promise.all([
-    db.from("community_members").select("role, status").eq("community_id", c.id).eq("user_id", userId).maybeSingle(),
+    db.from("community_members").select("role, status, muted").eq("community_id", c.id).eq("user_id", userId).maybeSingle(),
     db.from("community_members").select("user_id", { count: "exact", head: true }).eq("community_id", c.id).eq("status", "active"),
   ]);
   const mine = (me as Membership) ?? null;
   const canModerate = isStaff(roles) || (mine?.status === "active" && (mine.role === "owner" || mine.role === "moderator"));
   return { ...c, joinMode: c.join_mode as JoinMode, mine, canModerate, isMember: mine?.status === "active" || isStaff(roles), members: members ?? 0 };
+}
+
+// Owner and moderator roles for some people in a community, to show their badge next to what they write.
+export async function memberRoles(communityId: string, userIds: (string | null)[]) {
+  const ids = [...new Set(userIds.filter((u): u is string => !!u))];
+  const roles = new Map<string, "owner" | "moderator">();
+  if (!ids.length) return roles;
+  const { data } = await createAdminClient().from("community_members").select("user_id, role").eq("community_id", communityId).in("user_id", ids).in("role", ["owner", "moderator"]);
+  for (const m of data ?? []) roles.set(m.user_id, m.role as "owner" | "moderator");
+  return roles;
 }
 
 // One page of the feed. The first page (no `before`) lists pinned posts first; later pages continue with older, unpinned
@@ -81,6 +91,7 @@ export async function communityFeed(
   const ids = posts.map((p) => p.id);
   const { data: liked } = ids.length ? await db.from("community_likes").select("post_id").eq("user_id", userId).in("post_id", ids) : { data: [] };
   const likedSet = new Set((liked ?? []).map((l) => l.post_id));
+  const roles = await memberRoles(communityId, posts.map((p) => p.author_id));
   return {
     hasMore: (rows ?? []).length > limit,
     posts: posts.map((p) => ({
@@ -95,7 +106,7 @@ export async function communityFeed(
       comments: p.comment_count,
       likes: p.like_count,
       liked: likedSet.has(p.id),
-      author: { id: p.author_id, name: p.author?.full_name || "Member", avatar: p.author?.avatar_url ?? null },
+      author: { id: p.author_id, name: p.author?.full_name || "Member", avatar: p.author?.avatar_url ?? null, role: roles.get(p.author_id ?? "") },
     })),
   };
 }

@@ -59,6 +59,14 @@ export function CommunityBrowser({ joined, discover }: { joined: CommunityCard[]
           </div>
         </div>
       )}
+      {joined.length === 0 && !searching && (
+        <section className="et-card et-card-pad et-cm-intro">
+          <b>What are communities?</b>
+          <p className="et-muted" style={{ margin: "4px 0 0" }}>
+            Small groups where you ask questions, share what you&apos;ve made and meet people on the same path. Courses you take come with their own community, and you&apos;re added when you enrol. Pick one below to look around.
+          </p>
+        </section>
+      )}
       {mine.length > 0 && (
         <section className="et-cm-section">
           <h2>Your communities</h2>

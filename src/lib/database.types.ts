@@ -1579,6 +1579,7 @@ export type Database = {
       }
       community_members: {
         Row: {
+          muted: boolean
           answer: string | null
           community_id: string
           joined_at: string
@@ -1587,6 +1588,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          muted?: boolean
           answer?: string | null
           community_id: string
           joined_at?: string
@@ -1595,6 +1597,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          muted?: boolean
           answer?: string | null
           community_id?: string
           joined_at?: string
