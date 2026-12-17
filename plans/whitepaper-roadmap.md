@@ -40,6 +40,29 @@ Done when: no "Campus" text left anywhere a user or admin can see, and old links
 > the Library. Steps would become 3a recognition + staff roles/badges, 3b Library, 3c Highway Q&A, then search.
 > Full thinking in [knowledge-commons.md](knowledge-commons.md).
 
+## What Highway must achieve (white paper sections 6, 8, 19, 20)
+
+Goal: not a social feed. "A successful conversation produces a useful answer, a clarified disagreement, a new
+resource or a project worth pursuing, not merely a large comment count."
+
+| # | Highway goal | Where it is built |
+|---|---|---|
+| 1 | **More conversation types:** evidence-led analysis, debate, request for feedback, experience report (alongside today's Update, Question, Win, Poll, Opportunity) | Highway Q&A step |
+| 2 | **Easy to find later:** topic tags, country label, answers marked personal experience vs official data, with date and place | Highway Q&A step |
+| 3 | **Ranked by usefulness, not popularity:** useful votes, accepted answer, source quality, topic relevance; credentials never win automatically | Highway Q&A step |
+| 4 | **Disagreement without fights:** criticise claims not people, several views side by side, visible corrections, moderation appeals, nonpartisan politics | Rule note in Q&A step; corrections + appeals in Trust step |
+| 5 | **Trust:** source links for factual claims, opinion and sponsored labels, edit history, warnings on health / legal / money topics | Trust step |
+| 6 | **Admins as editors, not police:** weekly seeded question, save best threads as resources, archive outdated advice (admin "Highway" = editor's desk, no all-posts list) | Editorial step |
+| 7 | **Connected to everything:** question -> discussion -> resource -> project -> learning; links to courses, Library and projects | Step 6 (needs search + projects first) |
+
+Measured by: accepted answers, time to a useful answer, answer reuse (feeds step 8).
+
+Highway is split into three steps, built back to back (order relative to recognition and the Library is still open,
+see [knowledge-commons.md](knowledge-commons.md)):
+- **Highway Q&A:** goals 1, 2, 3 and the rule note from 4.
+- **Highway trust:** rest of 4 and 5.
+- **Highway editorial desk:** goal 6.
+
 ## Step 3. Highway: structured questions and answers  [ ]
 Paper: section 8.
 
