@@ -23,7 +23,8 @@ export default async function UserAnalytics({ searchParams }: { searchParams: Pr
   const sp = await searchParams;
   const range = RANGES.find((r) => r.key === sp.range)?.key ?? "30";
   const since = range === "all" ? null : new Date(Date.now() - Number(range) * 864e5).toISOString();
-  const { data } = await db.rpc("admin_signups_by_country", { p_since: since });
+  const { data, error } = await db.rpc("admin_signups_by_country", { p_since: since });
+  if (error) console.error("admin_signups_by_country", error.message);
   const rows = (data ?? []).map((r) => ({ ...r, signups: Number(r.signups), active_30d: Number(r.active_30d), paying: Number(r.paying) }));
   const total = rows.reduce((n, r) => n + r.signups, 0);
   const known = rows.filter((r) => r.country !== "??");
@@ -94,7 +95,7 @@ export default async function UserAnalytics({ searchParams }: { searchParams: Pr
             </table>
           </div>
         ) : (
-          <p className="et-empty">No signups in this period.</p>
+          <p className="et-empty">{error ? "Couldn't load signups. Try again in a minute; if it keeps happening, check the server log." : "No signups in this period."}</p>
         )}
       </section>
     </div>
