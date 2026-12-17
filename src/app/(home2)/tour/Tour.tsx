@@ -865,7 +865,7 @@ const FEED: CampusPost[] = [
   }),
 ];
 
-const PLURAL: Record<CampusKind, string> = { update: "Updates", question: "Questions", win: "Wins", poll: "Polls", opportunity: "Opportunities" };
+const PLURAL: Record<CampusKind, string> = { update: "Updates", question: "Questions", win: "Wins", poll: "Polls", opportunity: "Work" };
 
 const VIEWER: CampusViewer = { id: "ada", staff: false, name: ADA.name, avatar: ADA.photo };
 

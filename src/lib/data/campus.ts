@@ -15,7 +15,7 @@ export const CAMPUS_KINDS: { value: CampusKind; label: string; plural: string }[
   { value: "question", label: "Question", plural: "Questions" },
   { value: "win", label: "Win", plural: "Wins" },
   { value: "poll", label: "Poll", plural: "Polls" },
-  { value: "opportunity", label: "Opportunity", plural: "Opportunities" },
+  { value: "opportunity", label: "Work", plural: "Work" },
 ];
 
 export type CampusAuthor = { id: string; name: string; username: string | null; avatar: string | null; badge: string | null };

@@ -30,6 +30,7 @@ import {
   Moon,
   Presentation,
   Route,
+  CalendarDays,
   Search,
   Settings,
   Sun,
@@ -173,6 +174,7 @@ const adminNav = (roles: AppRole[], badges: Record<string, number>): Group[] =>
           { label: "Documents", href: "/admin/documents", icon: FileText, area: "documents" },
           { label: "Communities", href: "/admin/communities", icon: UsersRound, area: "communities" },
           { label: "Coaching", href: "/admin/coaching", icon: CalendarClock, area: "coaching" },
+          { label: "Events", href: "/admin/events", icon: CalendarDays, area: "events" },
           { label: "Projects", href: "/admin/projects", icon: Hammer, area: "coaching" },
         ],
       },
@@ -270,6 +272,7 @@ const learnNav: Group[] = [
     items: [
       { label: "Dashboard", href: "/learn", icon: LayoutDashboard, exact: true },
       { label: "Highway", href: "/highway", icon: Route, feature: "campus" },
+      { label: "Events", href: "/events", icon: CalendarDays, feature: "events" },
       { label: "Announcements", href: "/learn/announcements", icon: Megaphone },
       { label: "FAQs", href: "/learn/faq", icon: CircleHelp },
     ],

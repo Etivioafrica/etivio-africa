@@ -16,7 +16,7 @@ import { VideoPlayer } from "./VideoPlayer";
 import { parseVideo } from "./video";
 
 
-const CAMPUS_PLURAL: Record<CampusKind, string> = { update: "Updates", question: "Questions", win: "Wins", poll: "Polls", opportunity: "Opportunities" };
+const CAMPUS_PLURAL: Record<CampusKind, string> = { update: "Updates", question: "Questions", win: "Wins", poll: "Polls", opportunity: "Work" };
 
 export type CampusViewer = { id: string; staff: boolean; name: string; avatar: string | null };
 
@@ -237,7 +237,7 @@ function JobCard({ job }: { job: CampusJob }) {
       </div>
       {(job.title || job.company) && (
         <b className="et-cps-jobcard-title">
-          {job.title || "Opportunity"}
+          {job.title || "Work"}
           {job.company && <span> at {job.company}</span>}
         </b>
       )}

@@ -7,5 +7,5 @@ export const KIND_STYLE: Record<CampusKind, { label: string; icon: LucideIcon; c
   question: { label: "Question", icon: HelpCircle, className: "is-question" },
   win: { label: "Win", icon: Trophy, className: "is-win" },
   poll: { label: "Poll", icon: BarChart3, className: "is-poll" },
-  opportunity: { label: "Opportunity", icon: Briefcase, className: "is-opportunity" },
+  opportunity: { label: "Work", icon: Briefcase, className: "is-opportunity" },
 };

@@ -1,18 +1,17 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, Bookmark, Briefcase, ChevronDown, Clock, Flame, Hash, HelpCircle, Layers, MapPin, Search, MessagesSquare, Newspaper, PlayCircle, TrendingUp, Users, X } from "lucide-react";
+import { Bookmark, CalendarDays, ChevronDown, Clock, Flame, Hammer, Hash, Layers, Search, MessagesSquare, TrendingUp, Users, X } from "lucide-react";
 import { Avatar } from "@/components/dash/Avatar";
-import { Cover, Progress } from "@/components/dash/ui";
 import { getCurrentUser } from "@/lib/auth";
 import { featureOn } from "@/lib/data/features";
 import { listCommunities } from "@/lib/data/communities";
 import { isStaff } from "@/lib/roles";
-import { getMyCourses } from "@/lib/data/learn";
-import { CAMPUS_KINDS, campusFeed, campusOn, campusSideFeeds, campusSidebar, type CampusKind, type CampusSort, type FeedQuery } from "@/lib/data/campus";
+import { activeProjects, listUpcomingEvents, topCommunities } from "@/lib/data/events";
+import { EventDate } from "../events/EventDate";
+import { CAMPUS_KINDS, campusFeed, campusOn, campusSidebar, type CampusKind, type CampusSort, type FeedQuery } from "@/lib/data/campus";
 import { Composer, FeedList, NewPosts, StarterPrompts } from "./CampusFeed";
 import { JoinCommunity, OnlineNow } from "./CampusSide";
-import { JOB_PAY, JOB_TYPE } from "./job";
 import { KIND_STYLE } from "./kinds";
 import "./campus.css";
 
@@ -63,13 +62,14 @@ async function Highway({ searchParams }: Props) {
     name: user.name || user.email,
     avatar: user.avatarUrl,
   };
-  const [{ posts, more }, side, communitiesOn, feeds, mine] = await Promise.all([campusFeed(viewer, query), campusSidebar(), featureOn("communities"), campusSideFeeds(), getMyCourses()]);
-  const current = mine.find((c) => !c.completed) ?? null;
-  const snippet = (text: string) => (text.length > 90 ? `${text.slice(0, 88).trimEnd()}…` : text);
-  // Communities to join (open ones first), or the ones they're in once they've joined them all.
-  const groups = communitiesOn ? await listCommunities(user.id) : null;
-  const suggested = groups ? [...groups.discover].sort((a, b) => Number(b.joinMode === "open") - Number(a.joinMode === "open") || b.members - a.members).slice(0, 4) : [];
-  const joined = groups && !suggested.length ? groups.joined.slice(0, 4) : [];
+  const [{ posts, more }, side, communitiesOn, eventsOn, projects] = await Promise.all([campusFeed(viewer, query), campusSidebar(), featureOn("communities"), featureOn("events"), activeProjects()]);
+  // Right side, ranked by activity this week: communities, projects, upcoming events.
+  const [topGroups, events, groups] = await Promise.all([
+    communitiesOn ? topCommunities() : Promise.resolve([]),
+    eventsOn ? listUpcomingEvents(user.id, 3) : Promise.resolve([]),
+    communitiesOn ? listCommunities(user.id) : Promise.resolve(null),
+  ]);
+  const joinedIds = new Set((groups?.joined ?? []).map((c) => c.id));
 
   // Filter links keep the other filters.
   const href = (
@@ -219,125 +219,29 @@ async function Highway({ searchParams }: Props) {
         </div>
 
         <aside className="et-cps-side">
-          {current && (
-            <section className="et-card et-card-pad et-cps-resume">
-              <h2 className="et-cps-side-title">
-                <PlayCircle size={15} /> Continue learning
-              </h2>
-              <Link href={`/learn/course/${current.id}`} className="et-cps-resume-course">
-                <Cover url={current.coverUrl} small />
-                <span>
-                  <b>{current.title}</b>
-                  <small>
-                    {current.lessonsLeft} {current.lessonsLeft === 1 ? "lesson" : "lessons"} left
-                  </small>
-                </span>
-              </Link>
-              <Progress value={current.progress} />
-              <Link href={`/learn/course/${current.id}`} className="et-btn et-btn-primary et-btn-sm et-cps-resume-btn">
-                {current.done ? "Resume" : "Start course"} <ArrowRight size={14} />
-              </Link>
-            </section>
-          )}
-          {feeds.unanswered.length > 0 && (
-            <section className="et-card et-card-pad">
-              <h2 className="et-cps-side-title">
-                <HelpCircle size={15} /> Help someone out
-              </h2>
-              <ul className="et-cps-asks">
-                {feeds.unanswered.map((q) => (
-                  <li key={q.id}>
-                    <Link href={`/highway/${q.id}`}>
-                      <Avatar src={q.author.avatar} initial={(q.author.name || "E").charAt(0).toUpperCase()} seed={q.author.name} className="et-cps-face is-xs" />
-                      <span>
-                        <b>{snippet(q.body)}</b>
-                        <small>{q.author.name || "A learner"} · No answers yet</small>
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              <Link href={href({ kind: "question", saved: "" })} className="et-cps-side-more">
-                See all questions
-              </Link>
-            </section>
-          )}
-          {feeds.opportunities.length > 0 && (
-            <section className="et-card et-card-pad">
-              <h2 className="et-cps-side-title">
-                <Briefcase size={15} /> Opportunities
-              </h2>
-              <ul className="et-cps-opps">
-                {feeds.opportunities.map((o) => {
-                  const pay = o.job ? JOB_PAY.find((x) => x.value === o.job!.pay) : null;
-                  const type = o.job ? JOB_TYPE.find((x) => x.value === o.job!.type)?.label : null;
-                  const where = o.job ? (o.job.remote ? "Remote" : o.job.location) : "";
-                  return (
-                    <li key={o.id}>
-                      <Link href={`/highway/${o.id}`}>
-                        <b>{o.job?.title || snippet(o.body)}</b>
-                        {o.job?.company && <small>{o.job.company}</small>}
-                        <span className="et-cps-opp-meta">
-                          {pay && <i style={{ background: pay.color }}>{pay.label}</i>}
-                          {type && <small>{type}</small>}
-                          {where && (
-                            <small>
-                              <MapPin size={11} /> {where}
-                            </small>
-                          )}
-                        </span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-              <Link href={href({ kind: "opportunity", saved: "" })} className="et-cps-side-more">
-                See all opportunities
-              </Link>
-            </section>
-          )}
           <section className="et-card et-card-pad">
             <h2 className="et-cps-side-title">
-              <TrendingUp size={15} /> Trending this week
+              <Hash size={15} /> Trending hashtags
             </h2>
             {side.trending.length === 0 ? (
               <p className="et-cps-side-empty">No tags yet. Add a #tag to your post and it shows up here.</p>
             ) : (
-              <ul className="et-cps-trending">
+              <div className="et-cps-chips">
                 {side.trending.map((t) => (
-                  <li key={t.tag}>
-                    <Link href={`/highway?tag=${t.tag}`}>
-                      <b>#{t.tag}</b>
-                      <small>
-                        {t.posts} {t.posts === 1 ? "post" : "posts"}
-                      </small>
-                    </Link>
-                  </li>
+                  <Link key={t.tag} href={`/highway?tag=${t.tag}`} className={`et-cps-chip${tag === t.tag ? " is-on" : ""}`}>
+                    #{t.tag} <small>{t.posts}</small>
+                  </Link>
                 ))}
-              </ul>
+              </div>
             )}
           </section>
-          {side.blog.length > 0 && (
+          {topGroups.length > 0 && (
             <section className="et-card et-card-pad">
               <h2 className="et-cps-side-title">
-                <Newspaper size={15} /> From Etivio
-              </h2>
-              <ul className="et-cps-blog">
-                {side.blog.map((b) => (
-                  <li key={b.slug}>
-                    <Link href={`/blog/${b.slug}`}>{b.title}</Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-          {groups && (
-            <section className="et-card et-card-pad">
-              <h2 className="et-cps-side-title">
-                <Users size={15} /> {suggested.length ? "Communities to join" : "Your communities"}
+                <Users size={15} /> Top communities
               </h2>
               <ul className="et-cps-groups">
-                {[...suggested, ...joined].map((c) => (
+                {topGroups.map((c) => (
                   <li key={c.id}>
                     <Link href={`/communities/${c.slug}`} className="et-cps-group">
                       {c.coverUrl ? (
@@ -349,24 +253,73 @@ async function Highway({ searchParams }: Props) {
                       <span>
                         <b>{c.name}</b>
                         <small>
-                          {c.members.toLocaleString()} {c.members === 1 ? "member" : "members"}
-                          {c.mine?.status === "pending" ? " · Requested" : ""}
+                          {c.members.toLocaleString()} {c.members === 1 ? "member" : "members"} · {c.activity} new this week
                         </small>
                       </span>
                     </Link>
-                    {c.joinMode === "open" && !c.mine && <JoinCommunity slug={c.slug} />}
+                    {c.joinMode === "open" && !joinedIds.has(c.id) && <JoinCommunity slug={c.slug} />}
                   </li>
                 ))}
               </ul>
               <Link href="/communities" className="et-cps-side-more">
-                {suggested.length || joined.length ? "See all communities" : "Find a community"}
+                See all communities
               </Link>
             </section>
           )}
-          <section className="et-card et-card-pad et-cps-rules">
-            <h2 className="et-cps-side-title">Highway rules</h2>
-            <p>Be kind, stay on learning and work, and keep it clean. No sexual content, harassment or spam: posts that break the rules are removed and can lead to a ban.</p>
+          <section className="et-card et-card-pad">
+            <h2 className="et-cps-side-title">
+              <Hammer size={15} /> Active projects
+            </h2>
+            {projects.length ? (
+              <ul className="et-cps-projects">
+                {projects.map((t) => (
+                  <li key={t.id}>
+                    <Link href={`/highway/teams/${t.id}`}>
+                      <b>{t.title}</b>
+                      <small>
+                        {t.members} {t.members === 1 ? "member" : "members"}
+                        {t.kind === "study" ? " · Study group" : ""}
+                      </small>
+                      {t.lookingFor && <small className="et-cps-looking">Looking for: {t.lookingFor}</small>}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="et-cps-side-empty">No active projects this week. Start one and find people to build with.</p>
+            )}
+            <Link href="/highway/teams" className="et-cps-side-more">
+              {projects.length ? "See all projects" : "Start a project"}
+            </Link>
           </section>
+          {eventsOn && (
+            <section className="et-card et-card-pad">
+              <h2 className="et-cps-side-title">
+                <CalendarDays size={15} /> Upcoming events
+              </h2>
+              {events.length ? (
+                <ul className="et-cps-events">
+                  {events.map((e) => (
+                    <li key={e.id}>
+                      <EventDate at={e.startsAt} />
+                      <Link href={`/events/${e.id}`}>
+                        <b>{e.title}</b>
+                        <small>
+                          {e.mode === "online" ? "Online" : e.city || "In person"} · {e.going} going
+                        </small>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="et-cps-side-empty">No events coming up yet.</p>
+              )}
+              <Link href="/events" className="et-cps-side-more">
+                See all events
+              </Link>
+            </section>
+          )}
+          <p className="et-cps-rules-line">Be kind, stay on learning and work, keep it clean. Posts that break the rules are removed.</p>
         </aside>
       </div>
     </>

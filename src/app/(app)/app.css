@@ -3919,3 +3919,33 @@ button.et-pl-box:hover{border-color:var(--accent)}
 .et-ua-bar{display:flex;align-items:center;gap:10px}
 .et-ua-bar span{display:block;height:8px;border-radius:999px;background:#2563eb;min-width:4px}
 .et-ua-bar small{color:var(--a-muted);font-size:12px;flex-shrink:0}
+
+/* Events */
+.et-ev-date{display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;width:46px;height:50px;border-radius:10px;background:#2563eb;color:#fff;line-height:1}
+.et-ev-date small{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.et-ev-date b{font-size:19px;font-weight:800;margin-top:3px}
+.et-ev-list{list-style:none;margin:0;padding:0}
+.et-ev-row{display:flex;align-items:center;gap:14px;padding:14px 20px;border-top:1px solid var(--a-border)}
+.et-ev-row:first-child{border-top:0}
+.et-ev-main{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0;color:inherit;text-decoration:none}
+.et-ev-main b{font-size:15px}
+.et-ev-main small{font-size:12.5px;color:var(--a-muted)}
+.et-ev-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:2px}
+.et-ev-meta.is-lg{margin:10px 0 16px;font-size:14px}
+.et-ev-place{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--a-muted)}
+.et-ev-meta.is-lg .et-ev-place{font-size:14px;color:var(--a-fg)}
+.et-ev-going{display:inline-flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
+.et-ev-error{font-size:12px;color:#dc2626}
+.et-ev-back{display:inline-block;margin:0 0 12px;font-size:13.5px;font-weight:600;color:var(--accent);text-decoration:none}
+.et-ev-detail{overflow:hidden}
+.et-ev-cover{display:block;width:100%;max-height:340px;object-fit:cover}
+.et-ev-title{margin:6px 0 0;font-size:26px;line-height:1.2}
+.et-ev-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 18px}
+.et-ev-desc{white-space:pre-wrap;font-size:15px;line-height:1.6;margin:0 0 14px}
+.et-ev-form label{display:grid;gap:6px;font-size:13px;font-weight:600}
+.et-ev-form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.et-ev-mode{display:flex;gap:18px;border:0;padding:0;margin:0}
+.et-ev-mode legend{font-size:13px;font-weight:600;margin-bottom:6px}
+.et-ev-mode label{display:inline-flex;align-items:center;gap:6px;font-weight:500}
+.et-ev-people{list-style:none;margin:0;padding:8px 20px 16px;display:grid;gap:8px;font-size:14px}
+@media(max-width:640px){.et-ev-row{flex-wrap:wrap}.et-ev-going{align-items:flex-start}}

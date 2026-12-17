@@ -14,7 +14,7 @@ const KINDS = [
   { k: "question", label: "Question", icon: HelpCircle },
   { k: "win", label: "Win", icon: Trophy },
   { k: "poll", label: "Poll", icon: BarChart3 },
-  { k: "opportunity", label: "Opportunity", icon: Briefcase },
+  { k: "opportunity", label: "Work", icon: Briefcase },
 ] as const;
 const QUICK = KINDS.filter((x) => x.k !== "update");
 

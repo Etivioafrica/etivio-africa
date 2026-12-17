@@ -28,7 +28,7 @@ const QUICK: [CampusKind, string][] = [
   ["question", "Ask"],
   ["win", "Win"],
   ["poll", "Poll"],
-  ["opportunity", "Opportunity"],
+  ["opportunity", "Work"],
 ];
 const EMOJIS = ["😀", "😂", "🥹", "😍", "🤩", "😎", "🤔", "😅", "😭", "🙌", "👏", "🙏", "💪", "🤝", "👀", "🔥", "✨", "🎉", "🏆", "🚀", "💡", "📚", "✍️", "💻", "🎯", "✅", "💯", "❤️", "🌍", "🇳🇬"];
 
@@ -622,7 +622,7 @@ export function Composer({ viewer }: { viewer: CampusViewer }) {
             {kind === "opportunity" && (
               <div className="et-cps-job">
                 <div className="et-cps-job-head">
-                  <b>Opportunity details</b>
+                  <b>Work details</b>
                   <small>Optional. Posts with details get more applicants.</small>
                 </div>
                 <div className="et-cps-job-pay" role="radiogroup" aria-label="Pay">
