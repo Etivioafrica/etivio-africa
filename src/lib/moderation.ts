@@ -57,11 +57,11 @@ export const TARGET_LABELS: Record<TargetType, string> = {
   product: "Product",
   profile: "Profile",
   image: "Image upload",
-  campus_post: "Campus post",
-  campus_comment: "Campus comment",
+  campus_post: "Highway post",
+  campus_comment: "Highway comment",
   project: "Project brief",
   project_submission: "Project submission",
-  campus_team: "Campus team",
+  campus_team: "Highway team",
   campus_team_post: "Team message",
 };
 
@@ -330,8 +330,8 @@ const TARGETS: Partial<Record<TargetType, Target>> = {
     },
   },
   community: { table: "communities", text: "name", author: "owner_id", link: (r) => `/communities/${r.slug}` },
-  campus_post: { table: "campus_posts", text: "body", author: "author_id", link: (r) => `/campus/${r.id}` },
-  campus_comment: { table: "campus_comments", text: "body", author: "author_id", link: (r) => `/campus/${r.post_id}` },
+  campus_post: { table: "campus_posts", text: "body", author: "author_id", link: (r) => `/highway/${r.id}` },
+  campus_comment: { table: "campus_comments", text: "body", author: "author_id", link: (r) => `/highway/${r.post_id}` },
   message: { table: "conversation_messages", text: "body", author: "sender_id", link: () => null },
   blog_comment: { table: "blog_comments", text: "content", author: "user_id", link: () => "/admin/blog/comments" },
   course_review: { table: "course_reviews", text: "body", author: "user_id", link: () => "/admin/courses/reviews" },
@@ -341,8 +341,8 @@ const TARGETS: Partial<Record<TargetType, Target>> = {
   profile: { table: "profiles", text: "full_name", author: "id", link: (r) => (r.username ? `/u/${r.username}` : `/admin/users/${r.id}`) },
   project: { table: "projects", text: "title", author: "author_id", link: (r) => `/projects/${r.id}` },
   project_submission: { table: "project_submissions", text: "summary", author: "user_id", link: (r) => `/projects/${r.project_id}` },
-  campus_team: { table: "campus_teams", text: "title", author: "owner_id", link: (r) => `/campus/teams/${r.id}` },
-  campus_team_post: { table: "campus_team_posts", text: "body", author: "author_id", link: (r) => `/campus/teams/${r.team_id}` },
+  campus_team: { table: "campus_teams", text: "title", author: "owner_id", link: (r) => `/highway/teams/${r.id}` },
+  campus_team_post: { table: "campus_team_posts", text: "body", author: "author_id", link: (r) => `/highway/teams/${r.team_id}` },
 };
 
 export const reportable = (type: string): type is TargetType => type in TARGETS;

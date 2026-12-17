@@ -21,7 +21,7 @@ const PUBLIC_URL = process.env.NEXT_PUBLIC_R2_PUBLIC_URL!.replace(/\/$/, "");
 export const UPLOAD_KINDS = {
   cover: { folder: "covers", maxMb: 10 },
   avatar: { folder: "avatars", maxMb: 5 },
-  // Pictures in Campus posts.
+  // Pictures in Highway posts.
   post: { folder: "posts", maxMb: 10 },
   banner: { folder: "banners", maxMb: 5 },
   // A learner's project work (a design, a document, a zip of code). Any signed-in learner may upload it.

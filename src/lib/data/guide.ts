@@ -25,6 +25,6 @@ export async function getChecklist(userId: string, guide: GuideState, campus: bo
     { key: "photo", label: "Add a profile photo", hint: "Help instructors and classmates know you", href: "/settings", done: !!p?.avatar_url },
     { key: "enroll", label: "Enroll in your first course", hint: "Free and paid courses for your goals", href: "/learn/browse", done: !!enrolled },
     { key: "lesson", label: "Finish your first lesson", hint: "Your streak and badges start here", href: "/learn/courses", done: !!lessons },
-    ...(campus ? [{ key: "campus", label: "Say hello on Campus", hint: "Introduce yourself to other learners", href: "/campus", done: !!posts }] : []),
+    ...(campus ? [{ key: "campus", label: "Say hello on Highway", hint: "Introduce yourself to other learners", href: "/highway", done: !!posts }] : []),
   ];
 }

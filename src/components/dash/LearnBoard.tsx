@@ -29,7 +29,7 @@ type Props = {
 
 const TONES = ["#2563eb", "#16a34a", "#7c3aed", "#ea580c", "#e11d48", "#0891b2"];
 
-// The learner dashboard under the banner: activity, time learning, badges and Campus across the top, then the course to continue,
+// The learner dashboard under the banner: activity, time learning, badges and Highway across the top, then the course to continue,
 // quizzes and the learner's tasks, then courses they can take next.
 export function LearnBoard(p: Props) {
   const week = p.weeks.at(-1) ?? [];
@@ -124,7 +124,7 @@ export function LearnBoard(p: Props) {
 
       <section className="et-card et-lb-card et-lb-campus">
         <div className="et-lb-head is-plain">
-          <h3>Campus</h3>
+          <h3>Highway</h3>
           <span className="et-lb-live">
             <i /> {p.campus.postsToday} {p.campus.postsToday === 1 ? "post" : "posts"} today
           </span>
@@ -149,8 +149,8 @@ export function LearnBoard(p: Props) {
         ) : (
           <p className="et-lb-quiet">No communities yet.</p>
         )}
-        <Link href={p.campusOn ? "/campus" : "/communities"} className="et-lb-campus-btn">
-          <MessagesSquare size={16} /> {p.campusOn ? "Visit Campus" : "See communities"} <ArrowRight size={15} />
+        <Link href={p.campusOn ? "/highway" : "/communities"} className="et-lb-campus-btn">
+          <MessagesSquare size={16} /> {p.campusOn ? "Visit Highway" : "See communities"} <ArrowRight size={15} />
         </Link>
       </section>
 

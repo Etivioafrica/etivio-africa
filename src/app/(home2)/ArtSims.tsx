@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Check, Send } from "lucide-react";
 import { AiAvatar } from "@/components/learn/AiAvatar";
 
-// Looping, hands-off demos for the Learn and Etivio AI cards on the home page (the Campus one is CampusSim). Each only
+// Looping, hands-off demos for the Learn and Etivio AI cards on the home page (the Highway one is CampusSim). Each only
 // runs while on screen; with reduced motion each shows its finished state.
 const REDUCE = "(prefers-reduced-motion: reduce)";
 const subscribeReduce = (cb: () => void) => {

@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 const FAQ = [
   {
     q: "Is Etivio free to join?",
-    a: "Yes. Creating an account and posting on Campus are free. Some courses are free and others are paid; the price is always shown before you enrol.",
+    a: "Yes. Creating an account and posting on Highway are free. Some courses are free and others are paid; the price is always shown before you enrol.",
   },
   {
     q: "Do I get a certificate?",
@@ -42,8 +42,8 @@ const FAQ = [
     a: "Each course shows its access period on its page. Many give lifetime access, and some give access for a set number of months.",
   },
   {
-    q: "What is Campus?",
-    a: "Campus is the Etivio feed. Share wins, ask questions, post photos and videos, and mention other learners.",
+    q: "What is Highway?",
+    a: "Highway is the Etivio feed. Share wins, ask questions, post photos and videos, and mention other learners.",
   },
   {
     q: "Can I teach on Etivio?",
@@ -76,7 +76,7 @@ export default function Home2() {
               <span>Learn, connect</span> <span>and build your career.</span>
             </h1>
             <p>
-              Practical <b>courses</b>, a <b>Campus</b> feed that keeps you
+              Practical <b>courses</b>, a <b>Highway</b> feed that keeps you
               going, and an <b>AI study partner</b> that knows your lessons.
             </p>
             <span className="et-h2-note is-right" aria-hidden="true">

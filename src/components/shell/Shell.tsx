@@ -29,7 +29,7 @@ import {
   Menu,
   Moon,
   Presentation,
-  School,
+  Route,
   Search,
   Settings,
   Sun,
@@ -269,7 +269,7 @@ const learnNav: Group[] = [
     label: "Overview",
     items: [
       { label: "Dashboard", href: "/learn", icon: LayoutDashboard, exact: true },
-      { label: "Campus", href: "/campus", icon: School, feature: "campus" },
+      { label: "Highway", href: "/highway", icon: Route, feature: "campus" },
       { label: "Announcements", href: "/learn/announcements", icon: Megaphone },
       { label: "FAQs", href: "/learn/faq", icon: CircleHelp },
     ],

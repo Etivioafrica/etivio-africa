@@ -1,4 +1,4 @@
-// Campus team constants and pure helpers. No server-only code, so forms in the browser can use them too.
+// Highway team constants and pure helpers. No server-only code, so forms in the browser can use them too.
 
 export type TeamKind = "project" | "study" | "other";
 export type TeamStatus = "open" | "closed" | "done";
@@ -13,7 +13,7 @@ export const isTeamKind = (v: string): v is TeamKind => TEAM_KINDS.some((k) => k
 
 export const TEAM_MAX_DEFAULT = 6;
 export const TEAM_MAX_LIMIT = 50;
-// How many teams one student can own at once, so nobody fills Campus with empty teams.
+// How many teams one student can own at once, so nobody fills Highway with empty teams.
 export const TEAMS_PER_OWNER = 5;
 
 // "design, React ,  react" -> ["design", "React"]. At most 8 skills of 30 characters, no repeats.

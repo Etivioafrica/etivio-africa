@@ -12,7 +12,7 @@ const CHAPTERS: { label: string; icon: LucideIcon; caption: string }[] = [
   { label: "Username", icon: AtSign, caption: "Pick the name people find and @mention you by." },
   { label: "Badge", icon: Award, caption: "Earn badges from day one as you learn." },
   { label: "Profile", icon: UserRound, caption: "A public profile with your skills, badges and certificates." },
-  { label: "Campus", icon: School, caption: "Share wins, ask questions and find opportunities with other learners." },
+  { label: "Highway", icon: School, caption: "Share wins, ask questions and find opportunities with other learners." },
   { label: "Learn", icon: PlayCircle, caption: "Pick up where you left off and watch your next lesson." },
 ];
 

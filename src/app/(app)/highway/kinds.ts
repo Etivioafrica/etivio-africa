@@ -1,4 +1,4 @@
-// Shared by the server page and the browser: how each Campus post type looks.
+// Shared by the server page and the browser: how each Highway post type looks.
 import { BarChart3, Briefcase, HelpCircle, Megaphone, Trophy, type LucideIcon } from "lucide-react";
 import type { CampusKind } from "@/lib/data/campus";
 

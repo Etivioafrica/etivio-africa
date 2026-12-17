@@ -53,15 +53,15 @@ import { StatStrip } from "@/components/dash/ui";
 import { PlayerFrame, type OutlineModule } from "@/components/learn/PlayerFrame";
 import { LessonVideo } from "@/components/learn/LessonVideo";
 import { LessonCompleteButton } from "@/components/learn/LessonCompleteButton";
-import { PostCard, type CampusViewer } from "@/app/(app)/campus/PostCard";
-import { KIND_STYLE } from "@/app/(app)/campus/kinds";
+import { PostCard, type CampusViewer } from "@/app/(app)/highway/PostCard";
+import { KIND_STYLE } from "@/app/(app)/highway/kinds";
 import { BADGE_INFO } from "@/lib/badges";
 import type { CampusAuthor, CampusKind, CampusPost } from "@/lib/data/campus";
 import type { CourseCard, MyCourse } from "@/lib/data/learn";
 import type { HeatCell } from "@/lib/activity";
 import type { ProfileDetails } from "@/lib/data/profile";
 import "../../(app)/app.css";
-import "../../(app)/campus/campus.css";
+import "../../(app)/highway/campus.css";
 import "../../(auth)/auth.css";
 import "./tour.css";
 
@@ -75,7 +75,7 @@ type SceneId = "intro" | "signup" | "welcome" | "username" | "badge" | "profile"
 type Step = { at: number; aim?: string; click?: boolean; fx?: string; scroll?: number };
 type Scene = { id: SceneId; chapter: number; length: number; steps: Step[] };
 
-export const CHAPTERS = ["Sign up", "Username", "Badge", "Profile", "Campus", "Learn"];
+export const CHAPTERS = ["Sign up", "Username", "Badge", "Profile", "Highway", "Learn"];
 
 const SCENES: Scene[] = [
   { id: "intro", chapter: 0, length: 6800, steps: [] },
@@ -291,7 +291,7 @@ export function Tour() {
         )}
         {still === "no" && current.id === "campus" && (
           <Shell active="campus" photo={ADA.photo}>
-            <Campus fx={fx} />
+            <Highway fx={fx} />
           </Shell>
         )}
         {still === "no" && current.id === "player" && <Player fx={fx} />}
@@ -409,7 +409,7 @@ const NAV: { label?: string; items: { label: string; icon: LucideIcon; key?: str
   {
     items: [
       { label: "Dashboard", icon: LayoutDashboard, key: "dashboard" },
-      { label: "Campus", icon: School, key: "campus" },
+      { label: "Highway", icon: School, key: "campus" },
       { label: "Announcements", icon: Megaphone },
     ],
   },
@@ -575,7 +575,7 @@ function Dashboard({ fresh }: { fresh: boolean }) {
         { key: "u", label: "Choose your username", hint: "So people can find and @mention you", done: false, href: "#" },
         { key: "p", label: "Add a profile photo", hint: "Help people recognise you", done: false, href: "#" },
         { key: "c", label: "Enrol in your first course", hint: "Browse courses from creators across Africa", done: false, href: "#" },
-        { key: "s", label: "Say hello on Campus", hint: "Meet learners on the same path", done: false, href: "#" },
+        { key: "s", label: "Say hello on Highway", hint: "Meet learners on the same path", done: false, href: "#" },
         { key: "t", label: "Take the tour", hint: "A quick look around Etivio", done: false, href: "#" },
       ]
     : [
@@ -584,7 +584,7 @@ function Dashboard({ fresh }: { fresh: boolean }) {
         { key: "c", label: "Join a community", hint: "Meet learners on the same path", done: false, href: "#" },
         { key: "d", label: "Choose your username", hint: "Done", done: true },
         { key: "e", label: "Add a profile photo", hint: "Done", done: true },
-        { key: "f", label: "Say hello on Campus", hint: "Done", done: true },
+        { key: "f", label: "Say hello on Highway", hint: "Done", done: true },
       ];
   return (
     <div className="et-page et-home">
@@ -648,7 +648,7 @@ function UsernameModal({ fx }: { fx: Set<string> }) {
           <form className="et-ob-username" onSubmit={(e) => e.preventDefault()}>
             <p className="et-ob-kicker">Welcome to Etivio, {ADA.first}</p>
             <h2>Choose your username</h2>
-            <p className="et-ob-sub">It&apos;s how people find and @mention you on Campus, and the link to your public profile. You can change it later in Settings.</p>
+            <p className="et-ob-sub">It&apos;s how people find and @mention you on Highway, and the link to your public profile. You can change it later in Settings.</p>
             <div className={`et-ob-handle is-${status}`}>
               <AtSign size={18} />
               <input readOnly tabIndex={-1} value={handle} placeholder={ADA.username} />
@@ -786,7 +786,7 @@ function Profile({ fx }: { fx: Set<string> }) {
   );
 }
 
-// Campus: the page's header, filters and composer, real post cards, and the sidebar.
+// Highway: the page's header, filters and composer, real post cards, and the sidebar.
 const person = (id: string, name: string, username: string, avatar: string | null, badge: string | null = null): CampusAuthor => ({ id, name, username, avatar, badge });
 const PEOPLE = {
   ada: person("ada", ADA.name, ADA.username, ADA.photo),
@@ -828,7 +828,7 @@ function post(id: string, kind: CampusKind, author: CampusAuthor, minutes: numbe
 
 const FEED: CampusPost[] = [
   post("p1", "update", PEOPLE.tobi, 18, "New lesson is up in UI Design Foundations: auto layout in 60 seconds. Padding, gap and alignment, the three settings that keep your spacing consistent. #figma #uidesign", {
-    // Campus only plays https video links, so this is the https address of the clip on whichever host serves the tour.
+    // Highway only plays https video links, so this is the https address of the clip on whichever host serves the tour.
     videoUrl: `https://${typeof window === "undefined" ? "etivio.co" : window.location.host}/home2/lesson-clip.webm`,
     likes: 86,
     comments: 14,
@@ -869,7 +869,7 @@ const PLURAL: Record<CampusKind, string> = { update: "Updates", question: "Quest
 
 const VIEWER: CampusViewer = { id: "ada", staff: false, name: ADA.name, avatar: ADA.photo };
 
-function Campus({ fx }: { fx: Set<string> }) {
+function Highway({ fx }: { fx: Set<string> }) {
   const typed = useTyped(POST, fx.has("typing"), 32);
   const posted = fx.has("posted");
   const open = fx.has("open") && !posted;
@@ -888,7 +888,7 @@ function Campus({ fx }: { fx: Set<string> }) {
   return (
     <div className="et-page et-cps" ref={box}>
       <div className="et-page-head et-cps-head">
-        <h1>Campus</h1>
+        <h1>Highway</h1>
         <div className="et-cps-members">
           <span className="et-cps-faces">
             {Object.values(PEOPLE)
@@ -928,7 +928,7 @@ function Campus({ fx }: { fx: Set<string> }) {
         </div>
         <div className="et-cps-search">
           <Search size={16} />
-          <input readOnly tabIndex={-1} placeholder="Search Campus" />
+          <input readOnly tabIndex={-1} placeholder="Search Highway" />
         </div>
       </div>
       <div className="et-cps-layout">
@@ -942,7 +942,7 @@ function Campus({ fx }: { fx: Set<string> }) {
                     <span>
                       <b>{ADA.name}</b>
                       <small>
-                        <Globe size={12} /> Everyone on Campus can see and reply
+                        <Globe size={12} /> Everyone on Highway can see and reply
                       </small>
                     </span>
                   </div>

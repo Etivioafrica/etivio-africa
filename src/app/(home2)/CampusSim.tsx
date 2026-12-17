@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { BarChart3, Briefcase, Check, Heart, HelpCircle, ImagePlus, Megaphone, MessageCircle, Repeat2, Smile, Trophy, Video } from "lucide-react";
 import { defaultAvatar } from "@/lib/avatars";
 
-// A looping, hands-off demo of posting on Campus, played inside the white card and styled like the real composer and post
+// A looping, hands-off demo of posting on Highway, played inside the white card and styled like the real composer and post
 // card (same shapes, icons and colours as /campus): the box opens, the Update type is picked, a post is typed with an
 // @mention, Post is pressed and the finished post appears. It only runs while on screen, and with reduced motion it just
 // shows the finished post.
@@ -137,7 +137,7 @@ export function CampusSim() {
                 <img src={AMAKA} alt="" className="et-sim-face" />
                 <span>
                   <b>Amaka O.</b>
-                  <small>Posting to Campus</small>
+                  <small>Posting to Highway</small>
                 </span>
               </div>
               <div className="et-sim-types">

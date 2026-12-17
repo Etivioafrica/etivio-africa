@@ -41,7 +41,7 @@ export type ProductInput = {
   releaseDate: string;
   // How many times each buyer can download each file, empty for no limit.
   downloadLimit: string;
-  // Webinar replays only: a link to the recording (YouTube, Vimeo, Loom...), played in the buyer's library. Same rule as Campus videos.
+  // Webinar replays only: a link to the recording (YouTube, Vimeo, Loom...), played in the buyer's library. Same rule as Highway videos.
   videoUrl?: string;
   files: ProductFileInput[];
   bundle: { type: "course" | "product"; id: string }[];

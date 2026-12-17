@@ -4,6 +4,6 @@ export const MEDIA_FOLDERS = [
   { id: "covers", label: "Covers", deletable: true },
   { id: "banners", label: "Banners", deletable: true },
   { id: "blog", label: "Blog", deletable: false },
-  { id: "posts", label: "Campus posts", deletable: false },
+  { id: "posts", label: "Highway posts", deletable: false },
 ] as const;
 export type MediaFolder = (typeof MEDIA_FOLDERS)[number]["id"];

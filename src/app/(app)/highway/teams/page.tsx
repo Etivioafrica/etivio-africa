@@ -35,17 +35,17 @@ async function Teams({ searchParams }: Props) {
     const merged = { kind: kind ?? "", tab: mine ? "mine" : "", q: q ?? "", ...next };
     for (const [k, v] of Object.entries(merged)) if (v) p.set(k, v);
     const s = p.toString();
-    return s ? `/campus/teams?${s}` : "/campus/teams";
+    return s ? `/highway/teams?${s}` : "/highway/teams";
   };
 
   return (
     <>
-      <Link href="/campus" className="et-back">
+      <Link href="/highway" className="et-back">
         <ArrowLeft size={14} />
-        Campus
+        Highway
       </Link>
       <PageHead title="Teams" sub="Work on a project or study with other learners. Start a team, or ask to join one that needs your skills.">
-        <Link href="/campus/teams/new" className="et-btn et-btn-primary">
+        <Link href="/highway/teams/new" className="et-btn et-btn-primary">
           <Plus size={15} /> Start a team
         </Link>
       </PageHead>
@@ -64,7 +64,7 @@ async function Teams({ searchParams }: Props) {
             My teams
           </Link>
         </nav>
-        <form action="/campus/teams" role="search" className="et-cps-search">
+        <form action="/highway/teams" role="search" className="et-cps-search">
           {kind && <input type="hidden" name="kind" value={kind} />}
           {mine && <input type="hidden" name="tab" value="mine" />}
           <Search size={16} />
@@ -79,7 +79,7 @@ async function Teams({ searchParams }: Props) {
           </span>
           <b>{mine ? "You're not in a team yet" : q ? `No team matches "${q}"` : "No teams yet"}</b>
           <p>{mine ? "Start one, or ask to join a team that needs what you can do." : "Be the first: start a team and invite other learners to build with you."}</p>
-          <Link href="/campus/teams/new" className="et-btn et-btn-primary et-btn-sm">
+          <Link href="/highway/teams/new" className="et-btn et-btn-primary et-btn-sm">
             <Plus size={14} /> Start a team
           </Link>
         </div>
@@ -99,7 +99,7 @@ function TeamTile({ team: t }: { team: TeamCard }) {
   const left = Math.max(0, t.maxMembers - t.members);
   const state = t.mine?.status === "active" ? "You're in" : t.mine?.status === "pending" ? "Requested" : t.status === "done" ? "Finished" : t.status === "closed" ? "Closed" : left === 0 ? "Full" : `${left} ${left === 1 ? "place" : "places"} left`;
   return (
-    <Link href={`/campus/teams/${t.id}`} className="et-card et-tm-tile">
+    <Link href={`/highway/teams/${t.id}`} className="et-card et-tm-tile">
       <span className="et-tm-kind">{kind}</span>
       <h3>{t.title}</h3>
       <p>{t.goal.length > 140 ? `${t.goal.slice(0, 138).trimEnd()}…` : t.goal}</p>

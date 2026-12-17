@@ -1,7 +1,7 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-// Campus teams: students team up to build a project or study together (migration 0064).
+// Highway teams: students team up to build a project or study together (migration 0064).
 // Read with the service role; every caller checks who is asking first, and only active members get the workspace.
 
 import { isTeamKind, type TeamKind, type TeamStatus } from "./campus-teams-shared";

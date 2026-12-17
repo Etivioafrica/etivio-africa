@@ -1,4 +1,4 @@
-// Video links: which sites play inline and how. Shared by Campus posts (composer, server check, feed) and webinar replays.
+// Video links: which sites play inline and how. Shared by Highway posts (composer, server check, feed) and webinar replays.
 export type PostVideo =
   | { kind: "embed"; site: string; src: string; tall?: boolean }
   | { kind: "file"; site: string; src: string };

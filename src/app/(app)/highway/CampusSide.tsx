@@ -4,7 +4,7 @@ import { Check, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { joinCommunity } from "../communities/actions";
 
-// How many people have Campus open right now (Realtime presence, one entry per person).
+// How many people have Highway open right now (Realtime presence, one entry per person).
 export function OnlineNow({ viewerId }: { viewerId: string }) {
   const [count, setCount] = useState<number | null>(null);
   useEffect(() => {
@@ -27,7 +27,7 @@ export function OnlineNow({ viewerId }: { viewerId: string }) {
   );
 }
 
-// Join an open community straight from Campus.
+// Join an open community straight from Highway.
 export function JoinCommunity({ slug }: { slug: string }) {
   const [state, action, pending] = useActionState(joinCommunity, null);
   if (state?.ok)

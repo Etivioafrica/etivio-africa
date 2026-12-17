@@ -18,7 +18,7 @@ export function openCampusComposer(kind: CampusKind, text = "") {
 
 export function StarterPrompts() {
   const prompts: { kind: CampusKind; icon: LucideIcon; label: string; text: string }[] = [
-    { kind: "update", icon: Hand, label: "Introduce yourself", text: "Hi Campus! I'm learning " },
+    { kind: "update", icon: Hand, label: "Introduce yourself", text: "Hi Highway! I'm learning " },
     { kind: "question", icon: KIND_STYLE.question.icon, label: "Ask a question", text: "" },
     { kind: "win", icon: KIND_STYLE.win.icon, label: "Share a win", text: "" },
     { kind: "poll", icon: KIND_STYLE.poll.icon, label: "Start a poll", text: "" },

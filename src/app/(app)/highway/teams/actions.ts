@@ -8,7 +8,7 @@ import { campusOn } from "@/lib/data/campus";
 import { TEAMS_PER_OWNER, TEAM_MAX_DEFAULT, TEAM_MAX_LIMIT, getTeam, isTeamKind, ownedTeamCount, parseSkills, type TeamKind } from "@/lib/data/campus-teams";
 import { moderate } from "@/lib/moderation";
 
-// Campus teams (migration 0064). Every write comes through here, with the service role, after checking who is asking:
+// Highway teams (migration 0064). Every write comes through here, with the service role, after checking who is asking:
 // the owner runs the team, active members use the workspace, and everyone else can only look at the card and ask to join.
 
 type Result = { ok?: string; error?: string };
@@ -53,13 +53,13 @@ export async function createTeam(_prev: Result | null, fd: FormData): Promise<Re
     courseId = wantedCourse;
   }
 
-  const mod = await moderate("campus_team", user.id, [title, goal, lookingFor, skills.join(", ")], "/campus/teams");
+  const mod = await moderate("campus_team", user.id, [title, goal, lookingFor, skills.join(", ")], "/highway/teams");
   if (mod.error) return { error: mod.error };
   const { data, error } = await db.from("campus_teams").insert({ owner_id: user.id, title, goal, looking_for: lookingFor, skills, kind, course_id: courseId, max_members: max, hidden: mod.hold }).select("id").single();
   if (error || !data) return { error: "Couldn't start the team. Try again." };
   await mod.record(data.id);
   refresh();
-  redirect(`/campus/teams/${data.id}`);
+  redirect(`/highway/teams/${data.id}`);
 }
 
 // Edit the basics. The owner only; the new text is checked again.
@@ -74,7 +74,7 @@ export async function updateTeam(_prev: Result | null, fd: FormData): Promise<Re
   const skills = parseSkills(str(fd, "skills", 400));
   // The size can't drop below the people already in.
   const max = Math.min(TEAM_MAX_LIMIT, Math.max(2, a.team.members, Math.round(Number(fd.get("max_members")) || a.team.maxMembers)));
-  const mod = await moderate("campus_team", a.user.id, [title, goal, lookingFor, skills.join(", ")], `/campus/teams/${a.team.id}`);
+  const mod = await moderate("campus_team", a.user.id, [title, goal, lookingFor, skills.join(", ")], `/highway/teams/${a.team.id}`);
   if (mod.error) return { error: mod.error };
   const { error } = await a.db.from("campus_teams").update({ title, goal, looking_for: lookingFor, skills, max_members: max, hidden: mod.hold, updated_at: new Date().toISOString() }).eq("id", a.team.id);
   if (error) return { error: "Couldn't save. Try again." };
@@ -92,7 +92,7 @@ export async function requestToJoin(_prev: Result | null, fd: FormData): Promise
   if (a.team.status !== "open") return { error: "This team isn't taking new members." };
   if (a.team.full) return { error: "This team is full." };
   const message = str(fd, "message", 500);
-  const mod = await moderate("campus_team", a.user.id, [message], `/campus/teams/${a.team.id}`);
+  const mod = await moderate("campus_team", a.user.id, [message], `/highway/teams/${a.team.id}`);
   if (mod.error) return { error: mod.error };
   const { error } = await a.db.from("campus_team_members").insert({ team_id: a.team.id, user_id: a.user.id, role: "member", status: "pending", message });
   if (error) return { error: "Couldn't send your request. Try again." };
@@ -155,7 +155,7 @@ export async function addTask(_prev: Result | null, fd: FormData): Promise<Resul
   if (!a) return { error: "Join the team to add tasks." };
   const title = str(fd, "title", 200);
   if (!title) return { error: "Write the task first." };
-  const mod = await moderate("campus_team_post", a.user.id, [title], `/campus/teams/${a.team.id}`);
+  const mod = await moderate("campus_team_post", a.user.id, [title], `/highway/teams/${a.team.id}`);
   if (mod.error) return { error: mod.error };
   // An assignee has to be someone in the team.
   let assignee: string | null = null;
@@ -201,7 +201,7 @@ export async function addLink(_prev: Result | null, fd: FormData): Promise<Resul
     valid = false;
   }
   if (!valid) return { error: "Paste a full link that starts with https://" };
-  const mod = await moderate("campus_team_post", a.user.id, [title, url], `/campus/teams/${a.team.id}`);
+  const mod = await moderate("campus_team_post", a.user.id, [title, url], `/highway/teams/${a.team.id}`);
   if (mod.error) return { error: mod.error };
   const { error } = await a.db.from("campus_team_links").insert({ team_id: a.team.id, title, url, added_by: a.user.id });
   if (error) return { error: "Couldn't add the link. Try again." };
@@ -225,7 +225,7 @@ export async function postMessage(_prev: Result | null, fd: FormData): Promise<R
   if (!a) return { error: "Join the team to post." };
   const body = str(fd, "body", 2000);
   if (!body) return { error: "Write something first." };
-  const mod = await moderate("campus_team_post", a.user.id, [body], `/campus/teams/${a.team.id}`);
+  const mod = await moderate("campus_team_post", a.user.id, [body], `/highway/teams/${a.team.id}`);
   if (mod.error) return { error: mod.error };
   const { data, error } = await a.db.from("campus_team_posts").insert({ team_id: a.team.id, author_id: a.user.id, body, hidden: mod.hold }).select("id").single();
   if (error || !data) return { error: "Couldn't post. Try again." };

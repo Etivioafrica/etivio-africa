@@ -42,7 +42,7 @@ export function CampusText({ text, clamp }: { text: string; clamp?: number }) {
       {parts.map((p, i) => {
         if (p.startsWith("#") && p.length > 2)
           return (
-            <Link key={i} href={`/campus?tag=${encodeURIComponent(p.slice(1).toLowerCase())}`}>
+            <Link key={i} href={`/highway?tag=${encodeURIComponent(p.slice(1).toLowerCase())}`}>
               {p}
             </Link>
           );
@@ -122,7 +122,7 @@ function HoverProfile({ author, children }: { author: CampusAuthor; children: Re
             </span>
           </span>
           <span className="et-cps-pcard-stat">
-            <b>{card.posts}</b> {card.posts === 1 ? "post" : "posts"} on Campus
+            <b>{card.posts}</b> {card.posts === 1 ? "post" : "posts"} on Highway
           </span>
         </span>
       )}
@@ -183,7 +183,7 @@ function Thread({ post, full }: { post: CampusPost; full: boolean }) {
       ))}
       {!full && post.thread.length > 1 && (
         <li className="et-cps-thread-more">
-          <Link href={`/campus/${post.id}`}>Show this thread ({post.thread.length + 1} posts)</Link>
+          <Link href={`/highway/${post.id}`}>Show this thread ({post.thread.length + 1} posts)</Link>
         </li>
       )}
     </ol>
@@ -192,7 +192,7 @@ function Thread({ post, full }: { post: CampusPost; full: boolean }) {
 
 function QuoteCard({ quote }: { quote: CampusQuote }) {
   return (
-    <Link href={`/campus/${quote.id}`} className="et-cps-quote">
+    <Link href={`/highway/${quote.id}`} className="et-cps-quote">
       <span className="et-cps-quote-head">
         <Avatar src={quote.author.avatar} initial={quote.author.name.charAt(0).toUpperCase()} seed={quote.author.name} className="et-cps-face is-xs" />
         <Who author={quote.author} at={quote.createdAt} plain />
@@ -576,9 +576,9 @@ function Card({ post, viewer, open: startOpen, clamp = 420, initialComments, onD
     });
   }
   async function share() {
-    const url = `${window.location.origin}/campus/${post.id}`;
+    const url = `${window.location.origin}/highway/${post.id}`;
     try {
-      if (navigator.share) await navigator.share({ title: `${post.author.name} on Etivio Campus`, url });
+      if (navigator.share) await navigator.share({ title: `${post.author.name} on Etivio Highway`, url });
       else {
         await navigator.clipboard.writeText(url);
         setCopied(true);
@@ -588,7 +588,7 @@ function Card({ post, viewer, open: startOpen, clamp = 420, initialComments, onD
   }
   async function copyLink() {
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}/campus/${post.id}`);
+      await navigator.clipboard.writeText(`${window.location.origin}/highway/${post.id}`);
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {}
@@ -598,7 +598,7 @@ function Card({ post, viewer, open: startOpen, clamp = 420, initialComments, onD
     const res = await deleteCampusPost(post.id);
     if (res.error) await alertDialog({ title: "Couldn't delete it", body: res.error });
     else if (onDeleted) onDeleted();
-    else router.push("/campus");
+    else router.push("/highway");
   }
 
   const k = KIND_STYLE[post.kind];
@@ -620,7 +620,7 @@ function Card({ post, viewer, open: startOpen, clamp = 420, initialComments, onD
               <k.icon size={13} /> {CAMPUS_PLURAL[post.kind]}
             </span>
             {post.hashtags.slice(0, 2).map((t) => (
-              <Link key={t} href={`/campus?tag=${t}`} className="et-cps-tag">
+              <Link key={t} href={`/highway?tag=${t}`} className="et-cps-tag">
                 {t}
               </Link>
             ))}

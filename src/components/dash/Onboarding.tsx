@@ -37,7 +37,7 @@ const QUESTIONS: StepKey[] = ["goal", "topics", "level", "hours"];
 
 // Welcome guide for new learners: their username first, then four quick questions, shown once (finishing or
 // skipping the questions marks it done). People who did the questions before usernames existed only get the
-// username step. The username can't be skipped: Campus, mentions and profile links need it.
+// username step. The username can't be skipped: Highway, mentions and profile links need it.
 // `initial` reopens the questions later (from the account menu or Settings) with the learner's current answers.
 export function Onboarding({
   name,
@@ -217,7 +217,7 @@ export function Onboarding({
             </span>
             <h2 id="ob-title">{updating ? "Saved" : <>You&apos;re all set, {first}!</>}</h2>
             <p className="et-ob-sub">
-              {updating ? "Your course suggestions and weekly goal now follow your new answers." : askQuestions ? "Your weekly goal is ready. Pick your first course and start learning." : "Your profile link is ready. Say hello on Campus."}
+              {updating ? "Your course suggestions and weekly goal now follow your new answers." : askQuestions ? "Your weekly goal is ready. Pick your first course and start learning." : "Your profile link is ready. Say hello on Highway."}
               {handle && (
                 <>
                   {" "}
@@ -260,8 +260,8 @@ export function Onboarding({
                 Find a course <ArrowRight size={15} />
               </Link>
             ) : (
-              <Link href="/campus" className="et-btn et-btn-primary" onClick={() => dialog.current?.close()}>
-                Go to Campus <ArrowRight size={15} />
+              <Link href="/highway" className="et-btn et-btn-primary" onClick={() => dialog.current?.close()}>
+                Go to Highway <ArrowRight size={15} />
               </Link>
             )}
           </>
@@ -352,7 +352,7 @@ function UsernameStep({ first, name, onClaimed }: { first: string; name: string;
     >
       <p className="et-ob-kicker">Welcome to Etivio, {first}</p>
       <h2 id="ob-title">Choose your username</h2>
-      <p className="et-ob-sub">It&apos;s how people find and @mention you on Campus, and the link to your public profile. You can change it later in Settings.</p>
+      <p className="et-ob-sub">It&apos;s how people find and @mention you on Highway, and the link to your public profile. You can change it later in Settings.</p>
       <div className={`et-ob-handle is-${status ?? "idle"}`}>
         <AtSign size={18} />
         <input

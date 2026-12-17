@@ -61,7 +61,7 @@ export async function getQuizzesToDo(courses: { id: string; title: string }[]): 
     }));
 }
 
-// For the dashboard's Campus card: Campus posts in the last day, and the communities this learner can see, busiest
+// For the dashboard's Highway card: Highway posts in the last day, and the communities this learner can see, busiest
 // first (posts in the last 7 days, then members).
 export async function getCampusPulse(userId: string): Promise<CampusPulse> {
   const db = createAdminClient();

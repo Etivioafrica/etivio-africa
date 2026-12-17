@@ -16,7 +16,7 @@ import { JOB_PAY, JOB_TYPE } from "./job";
 import { KIND_STYLE } from "./kinds";
 import "./campus.css";
 
-export const metadata = { title: "Campus" };
+export const metadata = { title: "Highway" };
 
 type Props = {
   searchParams: Promise<{
@@ -38,13 +38,13 @@ export default function CampusPage({ searchParams }: Props) {
   return (
     <div className="et-page et-cps">
       <Suspense fallback={<div className="et-skel" style={{ height: 620 }} />}>
-        <Campus searchParams={searchParams} />
+        <Highway searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function Campus({ searchParams }: Props) {
+async function Highway({ searchParams }: Props) {
   const [sp, user] = await Promise.all([searchParams, getCurrentUser()]);
   if (!(await campusOn())) redirect("/learn");
   const kind = CAMPUS_KINDS.find((k) => k.value === sp.kind)?.value as CampusKind | undefined;
@@ -92,13 +92,13 @@ async function Campus({ searchParams }: Props) {
     };
     for (const [k, v] of Object.entries(merged)) if (v) p.set(k, v);
     const qs = p.toString();
-    return qs ? `/campus?${qs}` : "/campus";
+    return qs ? `/highway?${qs}` : "/highway";
   };
 
   return (
     <>
       <div className="et-page-head et-cps-head">
-        <h1>Campus</h1>
+        <h1>Highway</h1>
         <div className="et-cps-members">
           <span className="et-cps-faces">
             {side.faces.map((f, i) => (
@@ -126,7 +126,7 @@ async function Campus({ searchParams }: Props) {
                 </Link>
               );
             })}
-            <Link href="/campus/teams">
+            <Link href="/highway/teams">
               <Users size={15} /> Teams
             </Link>
           </nav>
@@ -164,12 +164,12 @@ async function Campus({ searchParams }: Props) {
             </div>
           </details>
         </div>
-        <form action="/campus" role="search" className="et-cps-search">
+        <form action="/highway" role="search" className="et-cps-search">
           {kind && <input type="hidden" name="kind" value={kind} />}
           {sort !== "latest" && <input type="hidden" name="sort" value={sort} />}
           {tag && <input type="hidden" name="tag" value={tag} />}
           <Search size={16} />
-          <input type="search" name="q" defaultValue={search ?? ""} placeholder="Search Campus" aria-label="Search Campus" maxLength={80} />
+          <input type="search" name="q" defaultValue={search ?? ""} placeholder="Search Highway" aria-label="Search Highway" maxLength={80} />
         </form>
       </div>
 
@@ -209,7 +209,7 @@ async function Campus({ searchParams }: Props) {
                         ? `No posts with #${tag} yet`
                         : kind
                           ? `No ${CAMPUS_KINDS.find((k) => k.value === kind)?.plural.toLowerCase()} yet`
-                          : "Say hello to Campus"}
+                          : "Say hello to Highway"}
                 </b>
                 <p>{saved ? "Tap the bookmark on any post to keep it here." : search ? "Try fewer or different words." : "Every learner on Etivio sees what you post here. Start the conversation."}</p>
                 {!saved && !search && <StarterPrompts />}
@@ -247,7 +247,7 @@ async function Campus({ searchParams }: Props) {
               <ul className="et-cps-asks">
                 {feeds.unanswered.map((q) => (
                   <li key={q.id}>
-                    <Link href={`/campus/${q.id}`}>
+                    <Link href={`/highway/${q.id}`}>
                       <Avatar src={q.author.avatar} initial={(q.author.name || "E").charAt(0).toUpperCase()} seed={q.author.name} className="et-cps-face is-xs" />
                       <span>
                         <b>{snippet(q.body)}</b>
@@ -274,7 +274,7 @@ async function Campus({ searchParams }: Props) {
                   const where = o.job ? (o.job.remote ? "Remote" : o.job.location) : "";
                   return (
                     <li key={o.id}>
-                      <Link href={`/campus/${o.id}`}>
+                      <Link href={`/highway/${o.id}`}>
                         <b>{o.job?.title || snippet(o.body)}</b>
                         {o.job?.company && <small>{o.job.company}</small>}
                         <span className="et-cps-opp-meta">
@@ -306,7 +306,7 @@ async function Campus({ searchParams }: Props) {
               <ul className="et-cps-trending">
                 {side.trending.map((t) => (
                   <li key={t.tag}>
-                    <Link href={`/campus?tag=${t.tag}`}>
+                    <Link href={`/highway?tag=${t.tag}`}>
                       <b>#{t.tag}</b>
                       <small>
                         {t.posts} {t.posts === 1 ? "post" : "posts"}
@@ -364,7 +364,7 @@ async function Campus({ searchParams }: Props) {
             </section>
           )}
           <section className="et-card et-card-pad et-cps-rules">
-            <h2 className="et-cps-side-title">Campus rules</h2>
+            <h2 className="et-cps-side-title">Highway rules</h2>
             <p>Be kind, stay on learning and work, and keep it clean. No sexual content, harassment or spam: posts that break the rules are removed and can lead to a ban.</p>
           </section>
         </aside>
