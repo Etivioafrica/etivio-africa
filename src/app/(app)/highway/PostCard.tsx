@@ -3,7 +3,8 @@ import { Fragment, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
-import { Bookmark, CalendarDays, ExternalLink, Heart, Link2, Mail, MapPin, MessageCircle, MoreHorizontal, PenLine, Repeat2, Share2, Trash2, X } from "lucide-react";
+import { BadgeCheck, Bookmark, CalendarDays, ExternalLink, Heart, Link2, Mail, MapPin, MessageCircle, MoreHorizontal, PenLine, Repeat2, Share2, Trash2, X } from "lucide-react";
+import { FollowButton } from "./FollowButton";
 import { Avatar } from "@/components/dash/Avatar";
 import { alertDialog, confirmDialog } from "@/components/dash/dialogs";
 import { ReportButton } from "@/components/moderation/ReportButton";
@@ -144,7 +145,11 @@ function Who({ author, at, plain }: { author: CampusAuthor; at: string; plain?: 
       ) : (
         <span className="et-cps-name">{author.name}</span>
       )}
-      {author.badge && <span className="et-cps-badge">{author.badge}</span>}
+      {author.badge && (
+        <span className="et-cps-verified" title={`Verified: ${author.badge}`} aria-label={`Verified: ${author.badge}`}>
+          <BadgeCheck size={15} />
+        </span>
+      )}
       <span className="et-cps-meta">
         {author.username && <>@{author.username} · </>}
         <time dateTime={at} suppressHydrationWarning>
@@ -606,15 +611,22 @@ function Card({ post, viewer, open: startOpen, clamp = 420, initialComments, onD
 
   return (
     <article className="et-cps-post">
-      {repostedBy && (
+      {repostedBy ? (
         <p className="et-cps-context">
           <Repeat2 size={14} /> {repostedBy} reposted
         </p>
+      ) : (
+        post.likedBy && (
+          <p className="et-cps-context is-liked">
+            <Heart size={14} /> Liked by {post.likedBy}
+          </p>
+        )
       )}
       <header>
         <Face author={post.author} />
         <div className="et-cps-head-text">
           <Who author={post.author} at={post.createdAt} />
+          {post.author.headline && <span className="et-cps-headline">{post.author.headline}</span>}
           <span className="et-cps-tags">
             <span className={`et-cps-kind ${k.className}`}>
               <k.icon size={13} /> {CAMPUS_PLURAL[post.kind]}
@@ -626,6 +638,7 @@ function Card({ post, viewer, open: startOpen, clamp = 420, initialComments, onD
             ))}
           </span>
         </div>
+        {!mine && !post.followingAuthor && <FollowButton userId={post.author.id} following={false} />}
         <PostMenu mine={mine} staff={viewer.staff} postId={post.id} saved={saved} onSave={save} onDelete={remove} onCopy={copyLink} />
       </header>
       {post.hidden && <p className="et-cps-held">Only you can see this until the Etivio team has checked it.</p>}

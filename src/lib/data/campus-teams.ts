@@ -20,6 +20,8 @@ export type TeamCard = {
   courseId: string | null;
   courseTitle: string | null;
   maxMembers: number;
+  stage: string;
+  openRoles: number;
   members: number;
   status: TeamStatus;
   hidden: boolean;
@@ -47,9 +49,9 @@ export type Workspace = {
   posts: TeamPost[];
 };
 
-const T_COLS = "id, owner_id, title, goal, looking_for, skills, kind, course_id, max_members, status, hidden, created_at";
+const T_COLS = "id, owner_id, title, goal, looking_for, skills, kind, course_id, max_members, status, hidden, created_at, stage, open_roles";
 
-type TRow = { id: string; owner_id: string; title: string; goal: string; looking_for: string; skills: string[]; kind: string; course_id: string | null; max_members: number; status: string; hidden: boolean; created_at: string };
+type TRow = { id: string; owner_id: string; title: string; goal: string; looking_for: string; skills: string[]; kind: string; course_id: string | null; max_members: number; status: string; hidden: boolean; created_at: string; stage: string; open_roles: number };
 
 async function people(ids: string[]) {
   if (!ids.length) return new Map<string, { name: string; username: string | null; avatar: string | null }>();
@@ -87,6 +89,8 @@ async function toCards(rows: TRow[], viewerId: string): Promise<TeamCard[]> {
     courseId: r.course_id,
     courseTitle: r.course_id ? (titles.get(r.course_id) ?? null) : null,
     maxMembers: r.max_members,
+    stage: r.stage,
+    openRoles: r.open_roles,
     members: counts.get(r.id) ?? 0,
     status: r.status as TeamStatus,
     hidden: r.hidden,

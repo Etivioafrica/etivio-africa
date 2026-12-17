@@ -330,3 +330,19 @@ export async function campusProfileCard(id: string) {
   };
 }
 export type ProfileCard = NonNullable<Awaited<ReturnType<typeof campusProfileCard>>>;
+
+// Follow or unfollow someone on Highway. Their posts then show in Following and lift in For you.
+export async function toggleFollow(userId: string): Promise<{ following?: boolean; error?: string }> {
+  const { user, db } = await member();
+  if (!UUID.test(userId) || userId === user.id) return { error: "You can't follow that account." };
+  const { data: existing } = await db.from("campus_follows").select("followee_id").eq("follower_id", user.id).eq("followee_id", userId).maybeSingle();
+  if (existing) {
+    await db.from("campus_follows").delete().eq("follower_id", user.id).eq("followee_id", userId);
+    return { following: false };
+  }
+  const { count } = await db.from("campus_follows").select("followee_id", { count: "exact", head: true }).eq("follower_id", user.id);
+  if ((count ?? 0) >= 5000) return { error: "You're following the most people you can." };
+  const { error } = await db.from("campus_follows").insert({ follower_id: user.id, followee_id: userId });
+  if (error) return { error: "Could not follow right now." };
+  return { following: true };
+}

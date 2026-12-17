@@ -39,6 +39,7 @@ export async function createTeam(_prev: Result | null, fd: FormData): Promise<Re
   const rawKind = str(fd, "kind", 20);
   const kind: TeamKind = isTeamKind(rawKind) ? rawKind : "project";
   const max = Math.min(TEAM_MAX_LIMIT, Math.max(2, Math.round(Number(fd.get("max_members")) || TEAM_MAX_DEFAULT)));
+  const { stage, openRoles } = stageFields(fd);
   const skills = parseSkills(str(fd, "skills", 400));
   if ((await ownedTeamCount(user.id)) >= TEAMS_PER_OWNER) return { error: `You can run ${TEAMS_PER_OWNER} teams at a time. Finish or close one to start another.` };
 
@@ -55,7 +56,7 @@ export async function createTeam(_prev: Result | null, fd: FormData): Promise<Re
 
   const mod = await moderate("campus_team", user.id, [title, goal, lookingFor, skills.join(", ")], "/highway/teams");
   if (mod.error) return { error: mod.error };
-  const { data, error } = await db.from("campus_teams").insert({ owner_id: user.id, title, goal, looking_for: lookingFor, skills, kind, course_id: courseId, max_members: max, hidden: mod.hold }).select("id").single();
+  const { data, error } = await db.from("campus_teams").insert({ owner_id: user.id, title, goal, looking_for: lookingFor, skills, kind, course_id: courseId, max_members: max, stage, open_roles: openRoles, hidden: mod.hold }).select("id").single();
   if (error || !data) return { error: "Couldn't start the team. Try again." };
   await mod.record(data.id);
   refresh();
@@ -74,9 +75,10 @@ export async function updateTeam(_prev: Result | null, fd: FormData): Promise<Re
   const skills = parseSkills(str(fd, "skills", 400));
   // The size can't drop below the people already in.
   const max = Math.min(TEAM_MAX_LIMIT, Math.max(2, a.team.members, Math.round(Number(fd.get("max_members")) || a.team.maxMembers)));
+  const { stage, openRoles } = stageFields(fd);
   const mod = await moderate("campus_team", a.user.id, [title, goal, lookingFor, skills.join(", ")], `/highway/teams/${a.team.id}`);
   if (mod.error) return { error: mod.error };
-  const { error } = await a.db.from("campus_teams").update({ title, goal, looking_for: lookingFor, skills, max_members: max, hidden: mod.hold, updated_at: new Date().toISOString() }).eq("id", a.team.id);
+  const { error } = await a.db.from("campus_teams").update({ title, goal, looking_for: lookingFor, skills, max_members: max, stage, open_roles: openRoles, hidden: mod.hold, updated_at: new Date().toISOString() }).eq("id", a.team.id);
   if (error) return { error: "Couldn't save. Try again." };
   await mod.record(a.team.id);
   refresh();
@@ -243,4 +245,12 @@ export async function deletePost(fd: FormData) {
   if (!post || (post.author_id !== a.user.id && !a.team.isOwner)) return;
   await a.db.from("campus_team_posts").delete().eq("id", id);
   refresh();
+}
+
+// Stage (Idea / Planning / Building / Launched) and how many roles are open, from a team form.
+function stageFields(fd: FormData) {
+  const raw = String(fd.get("stage") ?? "");
+  const stage = ["idea", "planning", "building", "launched"].includes(raw) ? raw : "idea";
+  const openRoles = Math.min(50, Math.max(0, Math.round(Number(fd.get("open_roles")) || 0)));
+  return { stage, openRoles };
 }

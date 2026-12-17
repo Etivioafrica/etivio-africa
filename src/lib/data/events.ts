@@ -144,14 +144,25 @@ export async function activeProjects(limit = 4) {
   for (const r of [...(posts ?? []), ...(tasks ?? []), ...(links ?? []), ...(joins ?? [])]) score.set(r.team_id, (score.get(r.team_id) ?? 0) + 1);
   const ids = [...score.keys()];
   if (!ids.length) return [];
-  const { data: teams } = await db.from("campus_teams").select("id, title, looking_for, kind, status").in("id", ids).eq("hidden", false).eq("status", "open");
+  const { data: teams } = await db.from("campus_teams").select("id, title, looking_for, kind, status, stage, open_roles").in("id", ids).eq("hidden", false).eq("status", "open");
   const ranked = (teams ?? []).sort((a, b) => (score.get(b.id) ?? 0) - (score.get(a.id) ?? 0)).slice(0, limit);
   const { data: members } = ranked.length ? await db.from("campus_team_members").select("team_id").eq("status", "active").in("team_id", ranked.map((t) => t.id)) : { data: [] };
   const count = new Map<string, number>();
   for (const m of members ?? []) count.set(m.team_id, (count.get(m.team_id) ?? 0) + 1);
-  return ranked.map((t) => ({ id: t.id, title: t.title, lookingFor: t.looking_for, kind: t.kind, members: count.get(t.id) ?? 0 }));
+  return ranked.map((t) => ({ id: t.id, title: t.title, lookingFor: t.looking_for, kind: t.kind, stage: t.stage, openRoles: t.open_roles, members: count.get(t.id) ?? 0 }));
 }
 
 // An event without an end time counts as running for 3 hours.
 export const pastCutoff = () => new Date(Date.now() - 3 * 3600_000).toISOString();
 export const eventOver = (startsAt: string, endsAt: string | null) => Date.parse(endsAt ?? startsAt) + (endsAt ? 0 : 3 * 3600_000) < Date.now();
+
+
+// Published events someone said they're going to, newest first (public profile).
+export async function eventsForUser(userId: string, limit = 30) {
+  const db = createAdminClient();
+  const { data: rows } = await db.from("event_attendees").select("event_id").eq("user_id", userId).limit(200);
+  const ids = (rows ?? []).map((r) => r.event_id);
+  if (!ids.length) return [];
+  const { data } = await db.from("events").select(COLS).in("id", ids).eq("status", "published").order("starts_at", { ascending: false }).limit(limit);
+  return decorate((data ?? []) as Row[], null);
+}

@@ -8,7 +8,7 @@ import type { CampusJob, CampusLink } from "@/app/(app)/highway/job";
 // service role with the viewer passed in, so held posts and comments only show to whoever wrote them (and staff).
 
 export type CampusKind = "update" | "question" | "win" | "poll" | "opportunity";
-export type CampusSort = "latest" | "hot" | "top";
+export type CampusSort = "foryou" | "hot" | "following" | "latest" | "top";
 
 export const CAMPUS_KINDS: { value: CampusKind; label: string; plural: string }[] = [
   { value: "update", label: "Update", plural: "Updates" },
@@ -18,7 +18,7 @@ export const CAMPUS_KINDS: { value: CampusKind; label: string; plural: string }[
   { value: "opportunity", label: "Work", plural: "Work" },
 ];
 
-export type CampusAuthor = { id: string; name: string; username: string | null; avatar: string | null; badge: string | null };
+export type CampusAuthor = { id: string; name: string; username: string | null; avatar: string | null; badge: string | null; headline?: string | null };
 export type CampusPoll = { options: { id: string; label: string; votes: number }[]; multiple: boolean; endsAt: string | null; closed: boolean; mine: string[]; total: number };
 export type CampusQuote = { id: string; kind: CampusKind; body: string; imageUrl: string | null; createdAt: string; author: CampusAuthor };
 export type CampusPost = {
@@ -36,6 +36,10 @@ export type CampusPost = {
   liked: boolean;
   saved: boolean;
   author: CampusAuthor;
+  // The viewer follows this post's author.
+  followingAuthor?: boolean;
+  // Someone the viewer follows liked this post (their name), for the "Liked by" line.
+  likedBy?: string | null;
   poll: CampusPoll | null;
   quoted: CampusQuote | null;
   // The post this one quoted was deleted.
@@ -85,18 +89,18 @@ async function authors(ids: string[]): Promise<Map<string, CampusAuthor>> {
   if (!unique.length) return new Map();
   const db = createAdminClient();
   const [{ data: people }, { data: roles }] = await Promise.all([
-    db.from("profiles").select("id, full_name, username, avatar_url").in("id", unique),
+    db.from("profiles").select("id, full_name, username, avatar_url, headline").in("id", unique),
     db.from("user_roles").select("user_id, role").in("user_id", unique),
   ]);
   const roleMap = new Map<string, AppRole[]>();
   for (const r of roles ?? []) roleMap.set(r.user_id, [...(roleMap.get(r.user_id) ?? []), r.role as AppRole]);
   const badge = (rs: AppRole[]) => (rs.includes("super_admin") ? "Etivio team" : rs.includes("tutor") ? "Tutor" : rs.includes("coach") ? "Coach" : null);
   return new Map(
-    (people ?? []).map((p) => [p.id, { id: p.id, name: p.full_name || p.username || "Etivio learner", username: p.username, avatar: p.avatar_url, badge: badge(roleMap.get(p.id) ?? []) }]),
+    (people ?? []).map((p) => [p.id, { id: p.id, name: p.full_name || p.username || "Etivio learner", username: p.username, avatar: p.avatar_url, badge: badge(roleMap.get(p.id) ?? []), headline: p.headline }]),
   );
 }
 
-const nobody = (id: string): CampusAuthor => ({ id, name: "Etivio learner", username: null, avatar: null, badge: null });
+const nobody = (id: string): CampusAuthor => ({ id, name: "Etivio learner", username: null, avatar: null, badge: null, headline: null });
 
 const visible = (r: PostRow, viewer: Viewer) => !r.hidden || r.author_id === viewer.id || viewer.staff;
 
@@ -121,9 +125,14 @@ async function hydrate(rows: PostRow[], viewer: Viewer, nested = false): Promise
     quotedIds.length ? db.from("campus_posts").select(POST_FIELDS).in("id", quotedIds) : Promise.resolve({ data: [] }),
     db.from("campus_posts").select("repost_of").eq("author_id", viewer.id).in("repost_of", ids),
   ]);
+  const follows = await viewerFollows(viewer.id);
+  const { data: friendLikes } = follows.size ? await db.from("campus_likes").select("post_id, user_id").in("post_id", ids).in("user_id", [...follows]).limit(500) : { data: [] };
+  const likerIds = [...new Set((friendLikes ?? []).map((l) => l.user_id))];
   const quotedRows = ((quoted ?? []) as PostRow[]).filter((q) => visible(q, viewer));
   const repostedSet = new Set((reposted ?? []).map((r) => r.repost_of));
-  const people = await authors([...rows.map((r) => r.author_id), ...quotedRows.map((q) => q.author_id)]);
+  const people = await authors([...rows.map((r) => r.author_id), ...quotedRows.map((q) => q.author_id), ...likerIds]);
+  const likedByMap = new Map<string, string>();
+  for (const l of friendLikes ?? []) if (!likedByMap.has(l.post_id)) likedByMap.set(l.post_id, people.get(l.user_id)?.name ?? "Someone you follow");
   const likedSet = new Set((liked ?? []).map((l) => l.post_id));
   const savedSet = new Set((saved ?? []).map((s) => s.post_id));
   const quoteMap = new Map(quotedRows.map((q) => [q.id, q]));
@@ -146,6 +155,8 @@ async function hydrate(rows: PostRow[], viewer: Viewer, nested = false): Promise
       liked: likedSet.has(r.id),
       saved: savedSet.has(r.id),
       author: people.get(r.author_id) ?? nobody(r.author_id),
+      followingAuthor: follows.has(r.author_id),
+      likedBy: r.author_id === viewer.id ? null : (likedByMap.get(r.id) ?? null),
       poll:
         r.kind === "poll" && opts.length
           ? {
@@ -177,6 +188,8 @@ export async function campusFeed(viewer: Viewer, q: FeedQuery = {}): Promise<{ p
   const db = createAdminClient();
   const sort = q.sort ?? "latest";
   let ids: string[] | null = null;
+  const follows = sort === "following" || sort === "foryou" ? await viewerFollows(viewer.id) : new Set<string>();
+  if (sort === "following" && !follows.size) return { posts: [], more: false };
   if (q.saved) {
     const { data } = await db.from("campus_saves").select("post_id").eq("user_id", viewer.id).order("created_at", { ascending: false }).limit(200);
     ids = (data ?? []).map((s) => s.post_id);
@@ -187,22 +200,30 @@ export async function campusFeed(viewer: Viewer, q: FeedQuery = {}): Promise<{ p
   if (q.kind) query = query.eq("kind", q.kind);
   if (q.tag) query = query.contains("hashtags", [q.tag.toLowerCase()]);
   if (q.authorId) query = query.eq("author_id", q.authorId);
+  if (sort === "following") query = query.in("author_id", [...follows]);
   if (q.search) query = query.ilike("body", `%${q.search.replace(/[\\%_]/g, (c) => `\\${c}`)}%`);
   if (!viewer.staff) query = query.or(`hidden.eq.false,author_id.eq.${viewer.id}`);
 
-  if (sort === "latest") {
+  if (sort === "latest" || sort === "following") {
     if (q.before) query = query.lt("created_at", q.before);
     const { data } = await query.order("created_at", { ascending: false }).limit(FEED_PAGE + 1);
     const rows = (data ?? []) as PostRow[];
     return { posts: await hydrate(rows.slice(0, FEED_PAGE), viewer), more: rows.length > FEED_PAGE };
   }
 
-  const since = new Date(Date.now() - (sort === "hot" ? 14 : 30) * 86_400_000).toISOString();
+  const since = new Date(Date.now() - (sort === "top" ? 30 : 14) * 86_400_000).toISOString();
   const { data } = await query.gte("created_at", since).order("like_count", { ascending: false }).order("created_at", { ascending: false }).limit(200);
   let rows = (data ?? []) as PostRow[];
-  if (sort === "hot") {
+  if (sort === "hot" || sort === "foryou") {
     // Likes and comments, fading with age (the old In-House formula).
-    const score = (r: PostRow) => (r.like_count + r.comment_count * 2 + 1) / Math.pow((Date.now() - Date.parse(r.created_at)) / 3_600_000 + 2, 1.5);
+    const hot = (r: PostRow) => (r.like_count + r.comment_count * 2 + 1) / Math.pow((Date.now() - Date.parse(r.created_at)) / 3_600_000 + 2, 1.5);
+    let score = hot;
+    if (sort === "foryou") {
+      // For you: popular posts, lifted when they're from people you follow or tagged with your interests.
+      const { data: me } = await db.from("profiles").select("interests").eq("id", viewer.id).maybeSingle();
+      const interests = new Set((me?.interests ?? []).map((i: string) => i.toLowerCase().replace(/[^a-z0-9_]/g, "")));
+      score = (r) => hot(r) * (follows.has(r.author_id) ? 3 : 1) * (r.hashtags.some((t) => interests.has(t)) ? 2 : 1);
+    }
     rows = rows.sort((a, b) => score(b) - score(a));
   }
   return { posts: await hydrate(rows.slice(0, 50), viewer), more: false };
@@ -254,4 +275,25 @@ export async function campusSideFeeds() {
     unanswered: (asks ?? []).map((p) => ({ id: p.id, body: p.body, createdAt: p.created_at, author: author(p.author_id) })),
     opportunities: (opps ?? []).map((p) => ({ id: p.id, body: p.body, job: (p.job as CampusJob | null) ?? null, createdAt: p.created_at, author: author(p.author_id) })),
   };
+}
+
+// Who the viewer follows on Highway.
+export async function viewerFollows(viewerId: string) {
+  const { data } = await createAdminClient().from("campus_follows").select("followee_id").eq("follower_id", viewerId).limit(5000);
+  return new Set((data ?? []).map((f) => f.followee_id));
+}
+
+// Right side "People to follow": the most active posters of the last 30 days the viewer doesn't follow yet.
+export async function peopleToFollow(viewerId: string, limit = 4) {
+  const db = createAdminClient();
+  const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
+  const [{ data: recent }, follows] = await Promise.all([
+    db.from("campus_posts").select("author_id, like_count").eq("hidden", false).gte("created_at", since).limit(2000),
+    viewerFollows(viewerId),
+  ]);
+  const score = new Map<string, number>();
+  for (const p of recent ?? []) if (p.author_id !== viewerId && !follows.has(p.author_id)) score.set(p.author_id, (score.get(p.author_id) ?? 0) + 1 + p.like_count);
+  const top = [...score.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([id]) => id);
+  const people = await authors(top);
+  return top.map((id) => people.get(id)).filter((p): p is CampusAuthor => !!p);
 }

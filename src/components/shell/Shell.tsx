@@ -50,7 +50,6 @@ import {
   Hammer,
   HandCoins,
   Receipt,
-  CircleHelp,
   UsersRound,
   Target,
   Gift,
@@ -77,7 +76,7 @@ import { MobileSection, MobileFab, MobileTabBar, MobileTopBar, mobileTabs } from
 
 export type ShellUser = { id: string; name: string; email: string; roles: AppRole[]; avatarUrl: string | null; showTeach?: boolean };
 type SubItem = { label: string; href: string; badge?: number; area?: AdminArea };
-type Item = { label: string; href: string; icon: LucideIcon; exact?: boolean; badge?: number; area?: AdminArea; children?: SubItem[]; feature?: FeatureKey };
+type Item = { label: string; href: string; icon: LucideIcon; exact?: boolean; badge?: number; area?: AdminArea; children?: SubItem[]; feature?: FeatureKey; also?: string[] };
 type Group = { label: string; items: Item[] };
 
 const account: Group = {
@@ -274,7 +273,6 @@ const learnNav: Group[] = [
       { label: "Highway", href: "/highway", icon: Route, feature: "campus" },
       { label: "Events", href: "/events", icon: CalendarDays, feature: "events" },
       { label: "Announcements", href: "/learn/announcements", icon: Megaphone },
-      { label: "FAQs", href: "/learn/faq", icon: CircleHelp },
     ],
   },
   {
@@ -283,7 +281,7 @@ const learnNav: Group[] = [
       { label: "My courses", href: "/learn/courses", icon: Library },
       { label: "Browse courses", href: "/learn/browse", icon: Compass },
       { label: "Library", href: "/learn/library", icon: FolderDown },
-      { label: "Projects", href: "/learn/projects", icon: Hammer },
+      { label: "Projects", href: "/learn/projects", icon: Hammer, also: ["/highway/teams"] },
       { label: "Saved", href: "/learn/saved", icon: Heart },
       { label: "Marketplace", href: "/learn/explore", icon: Store },
       { label: "Wallet", href: "/learn/wallet", icon: Wallet, feature: "wallet" },
@@ -484,7 +482,8 @@ export default function Shell({
         }),
     }))
     .filter((g) => g.items.length);
-  const matches = (i: Item) => (i.exact ? pathname === i.href : pathname === i.href || pathname.startsWith(`${i.href}/`));
+  const under = (p: string) => pathname === p || pathname.startsWith(`${p}/`);
+  const matches = (i: Item) => (i.exact ? pathname === i.href : under(i.href)) || !!i.also?.some(under);
   const flat = groups.flatMap((g) => g.items);
   // When two links match (one nested under the other), only the more specific one lights up.
   const isActive = (i: Item) => matches(i) && !flat.some((o) => o !== i && o.href.length > i.href.length && o.href.startsWith(`${i.href}/`) && matches(o));

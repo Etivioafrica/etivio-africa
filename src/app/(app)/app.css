@@ -3949,3 +3949,17 @@ button.et-pl-box:hover{border-color:var(--accent)}
 .et-ev-mode label{display:inline-flex;align-items:center;gap:6px;font-weight:500}
 .et-ev-people{list-style:none;margin:0;padding:8px 20px 16px;display:grid;gap:8px;font-size:14px}
 @media(max-width:640px){.et-ev-row{flex-wrap:wrap}.et-ev-going{align-items:flex-start}}
+/* Public profile tabs (Posts, Reposts, Projects, Events) */
+.et-pub-tabs{display:flex;gap:22px;padding:0 20px;border-bottom:1px solid var(--a-border);overflow-x:auto}
+.et-pub-tabs a{display:inline-flex;align-items:center;gap:6px;padding:14px 0 12px;border-bottom:2px solid transparent;font-size:14px;font-weight:600;color:var(--a-muted);text-decoration:none;white-space:nowrap}
+.et-pub-tabs a:hover{color:var(--a-fg)}
+.et-pub-tabs a.is-on{color:var(--a-fg);border-bottom-color:var(--accent)}
+.et-pub-tabs small{font-size:12px;font-weight:500;color:var(--a-muted)}
+.et-pub-list{list-style:none;margin:0;padding:0}
+.et-pub-list li+li{border-top:1px solid var(--a-border)}
+.et-pub-item{display:flex;flex-direction:column;gap:6px;padding:16px 20px;color:var(--a-fg);text-decoration:none;font-size:14px;line-height:1.5}
+.et-pub-item:hover{background:var(--a-hover)}
+.et-pub-item-top{display:flex;align-items:center;gap:8px}
+.et-pub-img{max-width:100%;max-height:360px;border-radius:12px;object-fit:cover;align-self:flex-start}
+.et-pub-stats{display:flex;gap:18px;font-size:12.5px;color:var(--a-muted)}
+.et-pub-stats span{display:inline-flex;align-items:center;gap:5px}
