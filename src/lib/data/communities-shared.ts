@@ -1,7 +1,7 @@
 // Types and constants for communities that client components can import too (communities.ts is server-only).
 
 export type JoinMode = "open" | "request" | "course" | "invite";
-export type Membership = { role: "owner" | "moderator" | "member"; status: "active" | "pending" | "banned" } | null;
+export type Membership = { role: "owner" | "moderator" | "member"; status: "active" | "pending" | "banned"; muted?: boolean } | null;
 
 export const JOIN_LABEL: Record<JoinMode, string> = {
   open: "Anyone can join",
@@ -17,6 +17,8 @@ export const CATEGORIES = [
   { id: "question", label: "Question" },
   { id: "win", label: "Win" },
   { id: "resource", label: "Resource" },
+  // Only the owner and moderators can post these; every member is notified.
+  { id: "announcement", label: "Announcement" },
 ] as const;
 export type Category = (typeof CATEGORIES)[number]["id"];
 export const isCategory = (v: unknown): v is Category => CATEGORIES.some((c) => c.id === v);
@@ -33,7 +35,7 @@ export type FeedPost = {
   comments: number;
   likes: number;
   liked: boolean;
-  author: { id: string | null; name: string; avatar: string | null };
+  author: { id: string | null; name: string; avatar: string | null; role?: "owner" | "moderator" | "member" };
 };
 
 export const FEED_PAGE = 20;
