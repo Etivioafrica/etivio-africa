@@ -272,7 +272,10 @@ export function PostCard({ post, canModerate, viewerId }: { post: FeedPost; canM
       <header>
         <Avatar src={post.author.avatar} initial={post.author.name.charAt(0).toUpperCase()} seed={post.author.name} className="et-cm-face" />
         <span>
-          <b>{post.author.name}</b> <RoleBadge role={post.author.role} />
+          <span className="et-cm-name">
+            <b>{post.author.name}</b>
+            <RoleBadge role={post.author.role} />
+          </span>
           <small>
             {when(post.createdAt)}
             {edited ? " · edited" : ""}
