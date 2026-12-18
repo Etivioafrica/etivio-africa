@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, BadgeCheck, Check, Users, X } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Check, Search, Users, X } from "lucide-react";
 import { Avatar } from "@/components/dash/Avatar";
 import { CopyLink } from "@/components/dash/CopyLink";
 import { getCurrentUser } from "@/lib/auth";
@@ -78,6 +78,7 @@ async function Community({ params, searchParams }: Props) {
                 {category && <input type="hidden" name="type" value={category} />}
                 {topic && <input type="hidden" name="topic" value={topic} />}
                 {top && <input type="hidden" name="sort" value="top" />}
+                <Search size={15} />
                 <input type="search" name="q" defaultValue={q ?? ""} maxLength={60} placeholder={`Search ${c.name}`} aria-label="Search this community" />
               </form>
               <nav className="et-cm-chips" aria-label="Filter posts">
