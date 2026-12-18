@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { activeAccess } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import { sessionUser } from "@/lib/supabase/session";
 import type { ExploreItem, ProductKind } from "@/lib/marketplace";
@@ -262,4 +263,20 @@ export async function getLibrary(userId: string) {
       files: (files ?? []).filter((f) => f.product_id === p.id).map((f) => ({ id: f.id, name: f.file_name, size: f.file_size, used: used.get(f.id) ?? 0 })),
     };
   });
+}
+
+// What this person already has: courses they teach or are enrolled in (access not ended), and products they made or
+// bought. Explore shows "Go to course" / "In your library" for these instead of a price.
+export async function ownedItems(userId: string): Promise<{ courses: string[]; products: string[] }> {
+  const db = createAdminClient();
+  const [{ data: taught }, { data: enrolled }, { data: made }, { data: bought }] = await Promise.all([
+    db.from("courses").select("id").eq("instructor_id", userId),
+    db.from("enrollments").select("course_id").eq("user_id", userId).or(activeAccess()),
+    db.from("products").select("id").eq("creator_id", userId),
+    db.from("product_access").select("product_id").eq("user_id", userId),
+  ]);
+  return {
+    courses: [...new Set([...(taught ?? []).map((c) => c.id), ...(enrolled ?? []).map((e) => e.course_id)])],
+    products: [...new Set([...(made ?? []).map((p) => p.id), ...(bought ?? []).map((p) => p.product_id)])],
+  };
 }

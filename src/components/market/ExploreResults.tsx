@@ -39,7 +39,23 @@ function applyFilters(items: ExploreItem[], s: ExploreSearch) {
 // The filter sidebar (type, level), result count, sort and grid. Shared by /explore and the in-app /learn/explore;
 // `base` keeps every link on the page it's shown on, `controls` sits beside Sort.
 // `v2`: the public /explore look (plain sidebar with price, white cards).
-export function ExploreResults({ items, s, base, controls, v2 = false }: { items: ExploreItem[]; s: ExploreSearch; base: string; controls?: ReactNode; v2?: boolean }) {
+export function ExploreResults({
+  items,
+  s,
+  base,
+  controls,
+  v2 = false,
+  owned,
+}: {
+  items: ExploreItem[];
+  s: ExploreSearch;
+  base: string;
+  controls?: ReactNode;
+  v2?: boolean;
+  // Items the viewer already has (signed-in Explore): shown as "Go to course" instead of a price.
+  owned?: { courses: string[]; products: string[] };
+}) {
+  const has = (i: ExploreItem) => !!owned && (i.type === "course" ? owned.courses.includes(i.id) : owned.products.includes(i.id));
   const shown = applyFilters(items, s);
   const filtered = !!(s.q || s.type || s.level || s.category || s.price);
   // Ticks or unticks one value in a comma-separated filter, keeping everything else in the URL.
@@ -160,7 +176,7 @@ export function ExploreResults({ items, s, base, controls, v2 = false }: { items
         </div>
         {shown.length ? (
           <div className={v2 ? "et-mk-grid et-xp-grid" : "et-mk-grid"}>
-            {shown.map((i) => (v2 ? <ExploreCard key={`${i.type}-${i.id}`} item={i} /> : <MarketCard key={`${i.type}-${i.id}`} item={i} inApp={base.startsWith("/learn/")} />))}
+            {shown.map((i) => (v2 ? <ExploreCard key={`${i.type}-${i.id}`} item={i} owned={has(i)} /> : <MarketCard key={`${i.type}-${i.id}`} item={i} inApp={base.startsWith("/learn/")} />))}
           </div>
         ) : (
           <div className="et-mk-empty">
