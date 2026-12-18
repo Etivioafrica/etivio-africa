@@ -1,6 +1,15 @@
 // Shared by the server and the browser: details on an Opportunity post, and the card for a web link in a post.
 
-export type CampusLink = { url: string; title: string; description: string; image: string; site: string };
+// The bare domain of a link, for cards.
+export function hostOf(url: string) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+}
+
+export type CampusLink = { url: string; title: string; description: string; image: string; site: string; icon?: string };
 
 export type JobPay = "paid" | "internship" | "scholarship" | "volunteer" | "collab" | "equity";
 export type JobType = "full_time" | "part_time" | "contract" | "freelance" | "gig";

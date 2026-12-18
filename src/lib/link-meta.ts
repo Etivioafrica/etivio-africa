@@ -2,7 +2,47 @@ import "server-only";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 
-export type LinkMeta = { title: string; description: string; image: string; siteName: string; partial: boolean };
+export type LinkMeta = { title: string; description: string; image: string; siteName: string; icon: string; partial: boolean };
+
+// The site's small icon, from Google's public favicon service (works for any domain).
+export function faviconFor(url: string) {
+  try {
+    return `https://www.google.com/s2/favicons?domain=${new URL(url).hostname}&sz=64`;
+  } catch {
+    return "";
+  }
+}
+
+// Many sites block bots (Cloudflare and others answer 403). Microlink reads those pages like a browser.
+// Free tier, no key; only used when our own fetch comes back without a title, description or picture.
+async function microlink(url: string): Promise<Partial<LinkMeta>> {
+  try {
+    const res = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(url)}`, { signal: AbortSignal.timeout(8000) });
+    if (!res.ok) return {};
+    const j = (await res.json()) as { status?: string; data?: { title?: string; description?: string; publisher?: string; image?: { url?: string }; logo?: { url?: string } } };
+    if (j.status !== "success" || !j.data) return {};
+    const d = j.data;
+    const https = (u?: string) => (u && /^https:\/\//.test(u) ? u : "");
+    return { title: d.title ?? "", description: d.description ?? "", siteName: d.publisher ?? "", image: https(d.image?.url), icon: https(d.logo?.url) };
+  } catch {
+    return {};
+  }
+}
+
+// Fills what our own fetch missed from Microlink.
+async function complete(url: string, m: LinkMeta): Promise<LinkMeta> {
+  if (m.title && m.description && m.image) return m;
+  const x = await microlink(url);
+  const title = m.title || (x.title ?? "").slice(0, 300);
+  return {
+    title,
+    description: m.description || (x.description ?? "").slice(0, 600),
+    image: m.image || x.image || "",
+    siteName: m.partial && x.siteName ? x.siteName.slice(0, 80) : m.siteName,
+    icon: m.icon || x.icon || faviconFor(url),
+    partial: !title,
+  };
+}
 
 const KNOWN: Record<string, string> = {
   "bbc.com": "BBC",
@@ -78,7 +118,7 @@ function meta(html: string, ...names: string[]) {
 // Reads the page's Open Graph tags. Follows up to 3 redirects, checking each hop, and reads at most 600 KB.
 // Never throws: sites that block bots return `partial: true` so the admin can fill the fields by hand.
 export async function fetchLinkMeta(raw: string): Promise<LinkMeta & { error?: string }> {
-  const empty = { title: "", description: "", image: "", siteName: siteName(raw), partial: true };
+  const empty = { title: "", description: "", image: "", siteName: siteName(raw), icon: "", partial: true };
   let url: URL;
   try {
     url = await safeUrl(raw.trim());
@@ -97,7 +137,7 @@ export async function fetchLinkMeta(raw: string): Promise<LinkMeta & { error?: s
       if (!next) break;
       url = await safeUrl(new URL(next, url).toString());
     }
-    if (!res?.ok || !res.body || !(res.headers.get("content-type") ?? "").includes("html")) return empty;
+    if (!res?.ok || !res.body || !(res.headers.get("content-type") ?? "").includes("html")) return complete(url.toString(), empty);
 
     const reader = res.body.getReader();
     const chunks: Uint8Array[] = [];
@@ -117,8 +157,11 @@ export async function fetchLinkMeta(raw: string): Promise<LinkMeta & { error?: s
     if (image && !/^https?:\/\//.test(image)) image = new URL(image, url).toString();
     if (image && !/^https:\/\//.test(image)) image = "";
     const site = meta(html, "og:site_name") || siteName(url.toString());
-    return { title: title.slice(0, 300), description: description.slice(0, 600), image, siteName: site.slice(0, 80), partial: !title };
+    const iconHref = html.match(/<link[^>]+rel=["'](?:shortcut )?(?:apple-touch-)?icon["'][^>]*>/i)?.[0].match(/href=["']([^"']+)["']/i)?.[1];
+    let icon = iconHref ? new URL(decode(iconHref), url).toString() : "";
+    if (!/^https:\/\//.test(icon)) icon = "";
+    return complete(url.toString(), { title: title.slice(0, 300), description: description.slice(0, 600), image, siteName: site.slice(0, 80), icon, partial: !title });
   } catch {
-    return empty;
+    return complete(url.toString(), empty);
   }
 }
