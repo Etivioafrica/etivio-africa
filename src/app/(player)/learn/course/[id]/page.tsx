@@ -72,6 +72,7 @@ export default async function CoursePlayer({ params, searchParams }: { params: P
     .select("id, title, file_url, file_name, file_size, lesson_id")
     .eq("course_id", id)
     .not("lesson_id", "is", null)
+    .neq("visibility", "private")
     .order("created_at");
   const filesBy = (lessonId: string) => (lessonFiles ?? []).filter((f) => f.lesson_id === lessonId);
   const lockedIds = new Set(modules.filter((m) => m.locked).flatMap((m) => m.lessons.map((l) => l.id)));

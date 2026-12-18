@@ -10,7 +10,7 @@ export function VisibilitySelect({ id, value }: { id: string; value: string }) {
       <Select name="visibility" defaultValue={value} className="et-input" aria-label="Visibility" onChange={(e) => e.currentTarget.form?.requestSubmit()}>
         <option value="public">Public</option>
         <option value="enrolled">Enrolled students</option>
-        <option value="private">Admins only</option>
+        <option value="private">Hidden</option>
       </Select>
     </form>
   );
