@@ -78,7 +78,7 @@ Add to Question posts (other post types unchanged):
 
 Done when: a question can be asked with tags and country, answered, voted useful, and one answer accepted.
 
-## Step 4. Platform-wide search  [ ]
+## Step 4. Platform-wide search  [x] (built 2026-12-18, branch feat/platform-search, migration 0088)
 Paper: section 6 "Discover", section 7, and the 90-day list ("implement search").
 
 - One search page `/search` + search box in the top bar.

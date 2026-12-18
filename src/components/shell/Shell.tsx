@@ -229,6 +229,7 @@ const adminNav = (roles: AppRole[], badges: Record<string, number>): Group[] =>
           },
           { label: "Tracking", href: "/admin/tracking", icon: BarChart3, area: "tracking" },
           { label: "AI usage", href: "/admin/ai", icon: Sparkles, area: "tracking" },
+          { label: "Searches", href: "/admin/searches", icon: Search, area: "tracking" },
         ],
       },
       {
@@ -600,6 +601,12 @@ export default function Shell({
             <p>
               Welcome back, <span>{first}</span>
             </p>
+            {!admin && (
+              <form action="/search" className="et-header-search" role="search">
+                <Search size={15} />
+                <input type="search" name="q" placeholder="Search Etivio" aria-label="Search Etivio" />
+              </form>
+            )}
           </div>
           <div className="et-header-right">
             {!admin && <CartButton />}

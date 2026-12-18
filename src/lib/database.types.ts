@@ -14,6 +14,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      search_misses: {
+        Row: { created_at: string; filters: Json; id: number; query: string; user_id: string | null }
+        Insert: { created_at?: string; filters?: Json; id?: never; query: string; user_id?: string | null }
+        Update: { created_at?: string; filters?: Json; id?: never; query?: string; user_id?: string | null }
+        Relationships: []
+      }
       campus_follows: {
         Row: { created_at: string; followee_id: string; follower_id: string }
         Insert: { created_at?: string; followee_id: string; follower_id: string }
