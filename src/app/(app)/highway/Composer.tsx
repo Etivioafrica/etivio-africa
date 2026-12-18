@@ -10,6 +10,7 @@ import { VideoPlayer } from "./VideoPlayer";
 import { PhotoEditor } from "./PhotoEditor";
 import type { CampusKind } from "@/lib/data/campus";
 import { createCampusPost, findCampusPeople, previewCampusLink } from "./actions";
+import { COUNTRIES } from "@/lib/countries";
 import { KIND_STYLE } from "./kinds";
 import type { CampusViewer } from "./PostCard";
 import { EMPTY_JOB, JOB_PAY, JOB_TYPE, firstLink, type CampusJob, type CampusLink } from "./job";
@@ -52,8 +53,11 @@ const isPhone = () => window.matchMedia("(max-width: 860px)").matches;
 
 // Posting, the way it works on X: on a computer the box sits at the top of the feed and opens up when you click into
 // it; on a phone, tapping it opens a full screen composer with Cancel and Post at the top and the tools above the keyboard.
-export function Composer({ viewer }: { viewer: CampusViewer }) {
+export function Composer({ viewer, topics = [] }: { viewer: CampusViewer; topics?: string[] }) {
   const router = useRouter();
+  // Questions: up to 3 topic tags and the country the question is about.
+  const [askTopics, setAskTopics] = useState<string[]>([]);
+  const [askCountry, setAskCountry] = useState("");
   const [active, setActive] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [kind, setKind] = useState<CampusKind>("update");
@@ -330,6 +334,8 @@ export function Composer({ viewer }: { viewer: CampusViewer }) {
     setJob(EMPTY_JOB);
     setLink(null);
     setLinkOff(null);
+    setAskTopics([]);
+    setAskCountry("");
     setKind("update");
   }
 
@@ -348,6 +354,8 @@ export function Composer({ viewer }: { viewer: CampusViewer }) {
         job: kind === "opportunity" ? job : undefined,
         linkUrl: card?.url ?? null,
         thread: threads ? parts : undefined,
+        topics: kind === "question" ? askTopics : undefined,
+        country: kind === "question" ? askCountry || null : undefined,
       });
       if (res.error) return setError(res.error);
       clear();
@@ -616,6 +624,42 @@ export function Composer({ viewer }: { viewer: CampusViewer }) {
                     Remove poll
                   </button>
                 </div>
+              </div>
+            )}
+
+            {kind === "question" && (
+              <div className="et-cps-job et-cps-ask">
+                <div className="et-cps-job-head">
+                  <b>Topics</b>
+                  <small>Pick up to 3, so the right people find your question.</small>
+                </div>
+                {topics.length > 0 && (
+                  <div className="et-cps-job-pay" role="group" aria-label="Topics">
+                    {topics.map((t) => {
+                      const on = askTopics.includes(t);
+                      return (
+                        <button
+                          key={t}
+                          type="button"
+                          aria-pressed={on}
+                          className={on ? "is-on" : ""}
+                          disabled={!on && askTopics.length >= 3}
+                          onClick={() => setAskTopics(on ? askTopics.filter((x) => x !== t) : [...askTopics, t])}
+                        >
+                          {t}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                <select className="et-input" value={askCountry} onChange={(e) => setAskCountry(e.target.value)} aria-label="Country this is about">
+                  <option value="">Any country</option>
+                  {COUNTRIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
               </div>
             )}
 

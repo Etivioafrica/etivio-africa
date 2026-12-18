@@ -784,8 +784,46 @@ export type Database = {
           },
         ]
       }
+      campus_answer_votes: {
+        Row: {
+          comment_id: string
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          comment_id: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          comment_id?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campus_answer_votes_comment_id_fkey"
+            columns: ["comment_id"]
+            isOneToOne: false
+            referencedRelation: "campus_comments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campus_answer_votes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       campus_comments: {
         Row: {
+          answer_label: string | null
+          observed_on: string | null
+          observed_place: string | null
+          source_url: string | null
+          useful_count: number
           author_id: string
           body: string
           created_at: string
@@ -795,6 +833,11 @@ export type Database = {
           post_id: string
         }
         Insert: {
+          answer_label?: string | null
+          observed_on?: string | null
+          observed_place?: string | null
+          source_url?: string | null
+          useful_count?: number
           author_id: string
           body: string
           created_at?: string
@@ -804,6 +847,11 @@ export type Database = {
           post_id: string
         }
         Update: {
+          answer_label?: string | null
+          observed_on?: string | null
+          observed_place?: string | null
+          source_url?: string | null
+          useful_count?: number
           author_id?: string
           body?: string
           created_at?: string
@@ -1126,6 +1174,9 @@ export type Database = {
       }
       campus_posts: {
         Row: {
+          accepted_comment_id: string | null
+          country: string | null
+          topics: string[]
           author_id: string
           body: string
           comment_count: number
@@ -1149,6 +1200,9 @@ export type Database = {
           video_url: string | null
         }
         Insert: {
+          accepted_comment_id?: string | null
+          country?: string | null
+          topics?: string[]
           author_id: string
           body?: string
           comment_count?: number
@@ -1172,6 +1226,9 @@ export type Database = {
           video_url?: string | null
         }
         Update: {
+          accepted_comment_id?: string | null
+          country?: string | null
+          topics?: string[]
           author_id?: string
           body?: string
           comment_count?: number

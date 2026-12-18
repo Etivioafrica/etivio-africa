@@ -8,7 +8,9 @@ import { deleteObject, keyFromUrl } from "@/lib/r2";
 import { isStaff } from "@/lib/roles";
 import { moderate } from "@/lib/moderation";
 import { fetchLinkMeta } from "@/lib/link-meta";
-import { CAMPUS_KINDS, campusComments, campusFeed, campusOn, type CampusKind, type FeedQuery } from "@/lib/data/campus";
+import { CAMPUS_KINDS, campusComments, campusFeed, campusOn, campusTopics, type CampusKind, type FeedQuery } from "@/lib/data/campus";
+import { COUNTRIES } from "@/lib/countries";
+import { ANSWER_LABELS, type AnswerLabel } from "./answers";
 import { JOB_PAY, JOB_TYPE, type CampusJob, type CampusLink } from "./job";
 
 type Result = { ok?: string; error?: string };
@@ -67,6 +69,9 @@ export type NewPost = {
   linkUrl?: string | null;
   // The posts that follow this one, for a thread.
   thread?: string[];
+  // Questions: up to 3 topic tags (course categories) and an optional country.
+  topics?: string[];
+  country?: string | null;
 };
 
 // Link cards fetched while someone types are kept for a while, so posting doesn't fetch the page again.
@@ -132,6 +137,13 @@ export async function createCampusPost(input: NewPost): Promise<Result & { id?: 
   if (!body && !image && !video && !quotedId) return { error: "Write something first." };
   if (thread.length && !body) return { error: "Write the first post of the thread." };
   const { job, error: jobError } = kind === "opportunity" ? cleanJob(input.job) : {};
+  let topics: string[] = [];
+  let country: string | null = null;
+  if (kind === "question") {
+    const known = new Set(await campusTopics());
+    topics = [...new Set((input.topics ?? []).map((t) => String(t)).filter((t) => known.has(t)))].slice(0, 3);
+    country = input.country && (COUNTRIES as readonly string[]).includes(input.country) ? input.country : null;
+  }
   if (jobError) return { error: jobError };
 
   const { count } = await db.from("campus_posts").select("id", { count: "exact", head: true }).eq("author_id", user.id).gte("created_at", new Date(Date.now() - 3_600_000).toISOString());
@@ -162,6 +174,8 @@ export async function createCampusPost(input: NewPost): Promise<Result & { id?: 
       hidden: check.hold,
       link,
       job: job ?? null,
+      topics,
+      country,
     })
     .select("id")
     .single();
@@ -236,11 +250,13 @@ export async function voteCampusPoll(postId: string, optionIds: string[]): Promi
   return { ok: "Vote saved." };
 }
 
-export async function addCampusComment(postId: string, body: string, parentId: string | null) {
+export type AnswerMeta = { label: AnswerLabel; sourceUrl?: string; observedOn?: string; observedPlace?: string };
+
+export async function addCampusComment(postId: string, body: string, parentId: string | null, answer?: AnswerMeta) {
   const { user, viewer, db } = await member();
   const text = String(body ?? "").trim().slice(0, 2000);
   if (!text) return { error: "Write a comment first." };
-  const { data: post } = await db.from("campus_posts").select("id, hidden, author_id").eq("id", postId).maybeSingle();
+  const { data: post } = await db.from("campus_posts").select("id, hidden, author_id, kind").eq("id", postId).maybeSingle();
   if (!post || (post.hidden && post.author_id !== user.id && !viewer.staff)) return { error: "That post is no longer there." };
   // Replies are one level deep: a reply to a reply joins the same thread.
   let parent: string | null = null;
@@ -250,16 +266,31 @@ export async function addCampusComment(postId: string, body: string, parentId: s
     parent = p ? (p.parent_id ?? p.id) : null;
     parentAuthor = p?.author_id ?? null;
   }
-  const check = await moderate("campus_comment", user.id, [text], `/highway/${postId}`);
+  // A top-level comment on a question is an answer: it needs a label, and a link when it is source-backed.
+  let meta: { answer_label: AnswerLabel; source_url: string | null; observed_on: string | null; observed_place: string | null } | null = null;
+  if (post.kind === "question" && !parent) {
+    const label = ANSWER_LABELS.find((l) => l.value === answer?.label)?.value;
+    if (!label) return { error: "Say how your answer is backed: personal experience, a source, or opinion." };
+    const url = String(answer?.sourceUrl ?? "").trim().slice(0, 500);
+    if (label === "source" && !/^https?:\/\/\S+\.\S+/i.test(url)) return { error: "Add the link to your source (starting with https://)." };
+    const on = String(answer?.observedOn ?? "").trim();
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(on) && !Number.isNaN(Date.parse(on)) && Date.parse(on) <= Date.now() ? on : null;
+    meta = { answer_label: label, source_url: label === "source" ? url : null, observed_on: day, observed_place: String(answer?.observedPlace ?? "").trim().slice(0, 120) || null };
+  }
+  const check = await moderate("campus_comment", user.id, [text, meta?.observed_place ?? ""], `/highway/${postId}`);
   if (check.error) return { error: check.error };
-  const { data, error } = await db.from("campus_comments").insert({ post_id: postId, parent_id: parent, author_id: user.id, body: text, hidden: check.hold }).select("id").single();
+  const { data, error } = await db
+    .from("campus_comments")
+    .insert({ post_id: postId, parent_id: parent, author_id: user.id, body: text, hidden: check.hold, ...(meta ?? {}) })
+    .select("id")
+    .single();
   if (error || !data) return { error: "Couldn't comment. Try again." };
   await check.record(data.id);
   if (!check.hold) {
     const name = user.name || "Someone";
     const replyTo = [
       ...(parentAuthor ? [{ userId: parentAuthor, title: `${name} replied to your comment` }] : []),
-      ...(post.author_id ? [{ userId: post.author_id, title: `${name} replied to your post` }] : []),
+      ...(post.author_id ? [{ userId: post.author_id, title: meta ? `${name} answered your question` : `${name} replied to your post` }] : []),
     ];
     after(() => notifyCampus(db, { from: user.id, fromName: name, postId, text, replyTo }));
   }
@@ -272,6 +303,44 @@ export async function deleteCampusComment(id: string): Promise<Result> {
   if (!c || (c.author_id !== user.id && !viewer.staff)) return { error: "You can't delete this comment." };
   await db.from("campus_comments").delete().eq("id", id);
   return { ok: "Comment deleted." };
+}
+
+// One "useful" vote per person on an answer. Not on your own.
+export async function toggleAnswerUseful(commentId: string): Promise<{ voted?: boolean; error?: string }> {
+  const { user, db } = await member();
+  if (!UUID.test(commentId)) return { error: "That answer is no longer there." };
+  const { data: c } = await db.from("campus_comments").select("id, author_id, parent_id, answer_label, hidden").eq("id", commentId).maybeSingle();
+  if (!c || c.hidden || c.parent_id || !c.answer_label) return { error: "That answer is no longer there." };
+  if (c.author_id === user.id) return { error: "You can't vote on your own answer." };
+  const { data: had } = await db.from("campus_answer_votes").select("comment_id").eq("comment_id", commentId).eq("user_id", user.id).maybeSingle();
+  if (had) {
+    await db.from("campus_answer_votes").delete().eq("comment_id", commentId).eq("user_id", user.id);
+    return { voted: false };
+  }
+  await db.from("campus_answer_votes").insert({ comment_id: commentId, user_id: user.id });
+  return { voted: true };
+}
+
+// The asker accepts one answer (or takes it back with null). Accepting another replaces the first.
+export async function acceptCampusAnswer(postId: string, commentId: string | null): Promise<{ acceptedId?: string | null; error?: string }> {
+  const { user, db } = await member();
+  if (!UUID.test(postId)) return { error: "That question is no longer there." };
+  const { data: post } = await db.from("campus_posts").select("id, author_id, kind").eq("id", postId).maybeSingle();
+  if (!post || post.kind !== "question") return { error: "That question is no longer there." };
+  if (post.author_id !== user.id) return { error: "Only the person who asked can accept an answer." };
+  let answerAuthor: string | null = null;
+  if (commentId) {
+    if (!UUID.test(commentId)) return { error: "That answer is no longer there." };
+    const { data: c } = await db.from("campus_comments").select("id, author_id, parent_id, post_id, hidden").eq("id", commentId).maybeSingle();
+    if (!c || c.post_id !== postId || c.parent_id || c.hidden) return { error: "That answer is no longer there." };
+    answerAuthor = c.author_id;
+  }
+  await db.from("campus_posts").update({ accepted_comment_id: commentId }).eq("id", postId);
+  if (answerAuthor && answerAuthor !== user.id) {
+    await db.from("notifications").insert({ user_id: answerAuthor, kind: "reply", title: `${user.name || "Someone"} accepted your answer`, body: "", href: `/highway/${postId}` });
+  }
+  refresh();
+  return { acceptedId: commentId };
 }
 
 export async function loadCampusComments(postId: string) {
