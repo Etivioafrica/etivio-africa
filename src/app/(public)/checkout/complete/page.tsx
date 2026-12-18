@@ -4,6 +4,8 @@ import { BookOpen, CheckCircle2, FolderDown, Inbox, KeyRound, MousePointerClick 
 import { createClient } from "@/lib/supabase/server";
 import { sessionUser } from "@/lib/supabase/session";
 import { ClearCart } from "./ClearCart";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { PixelPurchase } from "@/components/analytics/PixelPurchase";
 
 export const metadata = { title: "Payment received | Etivio", robots: { index: false } };
 
@@ -20,6 +22,9 @@ export default function CheckoutComplete({ searchParams }: Props) {
       <h1>Payment received. You&apos;re in!</h1>
       <Suspense fallback={<p>We&apos;ve emailed your receipt.</p>}>
         <NextSteps searchParams={searchParams} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <Purchase searchParams={searchParams} />
       </Suspense>
     </section>
   );
@@ -84,4 +89,13 @@ async function SentTo({ searchParams }: Props) {
   const { email } = await searchParams;
   const shown = email && /^[^\s<>]{1,80}@[^\s<>]{1,120}$/.test(email) ? email : null;
   return <p>{shown ? <>We&apos;ve emailed your login details to <b>{shown}</b>.</> : <>We&apos;ve emailed your login details to the address you gave us.</>}</p>;
+}
+
+// Tells Meta about the sale, only once the order is really paid.
+async function Purchase({ searchParams }: Props) {
+  const { order } = await searchParams;
+  if (!order || !/^[\w-]{6,80}$/.test(order)) return null;
+  const { data } = await createAdminClient().from("orders").select("reference, total_minor, currency, status").eq("reference", order).maybeSingle();
+  if (!data || data.status !== "success") return null;
+  return <PixelPurchase reference={data.reference} value={data.total_minor / 100} currency={data.currency} />;
 }

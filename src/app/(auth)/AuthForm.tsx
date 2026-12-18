@@ -139,8 +139,11 @@ export function AuthForm({ mode, invite }: { mode: Mode; invite?: Invite | null 
       },
     });
     if (error) return fail(error.message);
+    // Meta Pixel: a new account was created (it may still need the email confirmed).
+    window.fbq?.("track", "CompleteRegistration");
     if (data.session) {
-      window.location.assign(nextPath());
+      // A moment for the pixel to send before the page changes.
+      setTimeout(() => window.location.assign(nextPath()), 300);
       return;
     }
     setSent("We sent you a confirmation link. Open it to finish creating your account.");
