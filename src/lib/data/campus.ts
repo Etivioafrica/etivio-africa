@@ -52,12 +52,30 @@ export type CampusPost = {
   repostOf: CampusPost | null;
   // The posts that follow this one in a thread, in order.
   thread: string[];
+  // Questions: topic tags (course categories), the country it is about, and the answer the asker accepted.
+  topics: string[];
+  country: string | null;
+  acceptedId: string | null;
 };
-export type CampusComment = { id: string; parentId: string | null; body: string; createdAt: string; hidden: boolean; author: CampusAuthor };
+export type CampusComment = {
+  id: string;
+  parentId: string | null;
+  body: string;
+  createdAt: string;
+  hidden: boolean;
+  author: CampusAuthor;
+  // Answers to a question (top-level comments): how the answer is backed, when and where it was seen, useful votes.
+  label: string | null;
+  sourceUrl: string | null;
+  observedOn: string | null;
+  observedPlace: string | null;
+  useful: number;
+  votedUseful: boolean;
+};
 
 export type Viewer = { id: string; staff: boolean };
 
-const POST_FIELDS = "id, author_id, kind, body, image_url, video_url, quoted_post_id, hashtags, poll_multiple, poll_ends_at, like_count, comment_count, quote_count, hidden, created_at, link, job, repost_of, repost_count, thread";
+const POST_FIELDS = "id, author_id, kind, body, image_url, video_url, quoted_post_id, hashtags, poll_multiple, poll_ends_at, like_count, comment_count, quote_count, hidden, created_at, link, job, repost_of, repost_count, thread, topics, country, accepted_comment_id";
 type PostRow = {
   id: string;
   author_id: string;
@@ -79,6 +97,9 @@ type PostRow = {
   repost_of: string | null;
   repost_count: number;
   thread: string[] | null;
+  topics: string[] | null;
+  country: string | null;
+  accepted_comment_id: string | null;
 };
 
 export const campusOn = () => featureOn("campus");
@@ -176,11 +197,25 @@ async function hydrate(rows: PostRow[], viewer: Viewer, nested = false): Promise
       reposts: r.repost_count,
       reposted: repostedSet.has(r.id),
       repostOf: r.repost_of ? (originals.get(r.repost_of) ?? null) : null,
+      topics: r.topics ?? [],
+      country: r.country,
+      acceptedId: r.accepted_comment_id,
     };
   });
 }
 
-export type FeedQuery = { kind?: CampusKind; tag?: string; search?: string; sort?: CampusSort; saved?: boolean; authorId?: string; before?: string };
+export type FeedQuery = {
+  kind?: CampusKind;
+  tag?: string;
+  search?: string;
+  sort?: CampusSort;
+  saved?: boolean;
+  authorId?: string;
+  before?: string;
+  // Questions only: with or without answers, and one topic.
+  answered?: "yes" | "no";
+  topic?: string;
+};
 export const FEED_PAGE = 20;
 
 // One page of the feed. Latest pages by time (`before`); Hot and Top rank the last few weeks.
@@ -200,6 +235,10 @@ export async function campusFeed(viewer: Viewer, q: FeedQuery = {}): Promise<{ p
   if (q.kind) query = query.eq("kind", q.kind);
   if (q.tag) query = query.contains("hashtags", [q.tag.toLowerCase()]);
   if (q.authorId) query = query.eq("author_id", q.authorId);
+  if (q.answered || q.topic) query = query.eq("kind", "question");
+  if (q.answered === "no") query = query.eq("comment_count", 0);
+  if (q.answered === "yes") query = query.gt("comment_count", 0);
+  if (q.topic) query = query.contains("topics", [q.topic]);
   if (sort === "following") query = query.in("author_id", [...follows]);
   if (q.search) query = query.ilike("body", `%${q.search.replace(/[\\%_]/g, (c) => `\\${c}`)}%`);
   if (!viewer.staff) query = query.or(`hidden.eq.false,author_id.eq.${viewer.id}`);
@@ -237,10 +276,40 @@ export async function campusPost(id: string, viewer: Viewer) {
 }
 
 export async function campusComments(postId: string, viewer: Viewer): Promise<CampusComment[]> {
-  const { data } = await createAdminClient().from("campus_comments").select("id, parent_id, author_id, body, hidden, created_at").eq("post_id", postId).order("created_at").limit(500);
+  const db = createAdminClient();
+  const { data } = await db
+    .from("campus_comments")
+    .select("id, parent_id, author_id, body, hidden, created_at, answer_label, source_url, observed_on, observed_place, useful_count")
+    .eq("post_id", postId)
+    .order("created_at")
+    .limit(500);
   const rows = (data ?? []).filter((c) => !c.hidden || c.author_id === viewer.id || viewer.staff);
-  const people = await authors(rows.map((c) => c.author_id));
-  return rows.map((c) => ({ id: c.id, parentId: c.parent_id, body: c.body, createdAt: c.created_at, hidden: c.hidden, author: people.get(c.author_id) ?? nobody(c.author_id) }));
+  const answerIds = rows.filter((c) => !c.parent_id).map((c) => c.id);
+  const [people, { data: votes }] = await Promise.all([
+    authors(rows.map((c) => c.author_id)),
+    answerIds.length ? db.from("campus_answer_votes").select("comment_id").eq("user_id", viewer.id).in("comment_id", answerIds) : Promise.resolve({ data: [] }),
+  ]);
+  const voted = new Set((votes ?? []).map((v) => v.comment_id));
+  return rows.map((c) => ({
+    id: c.id,
+    parentId: c.parent_id,
+    body: c.body,
+    createdAt: c.created_at,
+    hidden: c.hidden,
+    author: people.get(c.author_id) ?? nobody(c.author_id),
+    label: c.answer_label,
+    sourceUrl: c.source_url,
+    observedOn: c.observed_on,
+    observedPlace: c.observed_place,
+    useful: c.useful_count,
+    votedUseful: voted.has(c.id),
+  }));
+}
+
+// Topic tags for questions: the course category names.
+export async function campusTopics(): Promise<string[]> {
+  const { data } = await createAdminClient().from("course_categories").select("name").order("name").limit(200);
+  return [...new Set((data ?? []).map((c) => c.name))];
 }
 
 // The side column: trending hashtags this week, the latest from Etivio's blog, and how many people are on Highway.

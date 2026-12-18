@@ -9,7 +9,7 @@ import { listCommunities } from "@/lib/data/communities";
 import { isStaff } from "@/lib/roles";
 import { activeProjects, listUpcomingEvents, topCommunities } from "@/lib/data/events";
 import { EventDate } from "../events/EventDate";
-import { CAMPUS_KINDS, campusFeed, campusOn, campusSidebar, peopleToFollow, type CampusKind, type CampusSort, type FeedQuery } from "@/lib/data/campus";
+import { CAMPUS_KINDS, campusFeed, campusOn, campusSidebar, campusTopics, peopleToFollow, type CampusKind, type CampusSort, type FeedQuery } from "@/lib/data/campus";
 import { Composer, FeedList, NewPosts, StarterPrompts } from "./CampusFeed";
 import { JoinCommunity, OnlineNow } from "./CampusSide";
 import { KIND_STYLE } from "./kinds";
@@ -27,6 +27,8 @@ type Props = {
     tag?: string;
     saved?: string;
     q?: string;
+    answered?: string;
+    topic?: string;
   }>;
 };
 
@@ -50,7 +52,10 @@ export default function CampusPage({ searchParams }: Props) {
 async function Highway({ searchParams }: Props) {
   const [sp, user] = await Promise.all([searchParams, getCurrentUser()]);
   if (!(await campusOn())) redirect("/learn");
-  const kind = CAMPUS_KINDS.find((k) => k.value === sp.kind)?.value as CampusKind | undefined;
+  const answered = sp.answered === "yes" || sp.answered === "no" ? sp.answered : undefined;
+  const topic = sp.topic?.trim().slice(0, 60) || undefined;
+  // Answered and topic filters are for questions, so they open the Questions tab.
+  const kind = (answered || topic ? "question" : CAMPUS_KINDS.find((k) => k.value === sp.kind)?.value) as CampusKind | undefined;
   const sort = SORTS.find((s) => s.value === sp.sort)?.value ?? "foryou";
   const tag =
     sp.tag
@@ -59,20 +64,21 @@ async function Highway({ searchParams }: Props) {
       .slice(0, 30) || undefined;
   const saved = sp.saved === "1";
   const search = sp.q?.trim().replace(/\s+/g, " ").slice(0, 80) || undefined;
-  const query: FeedQuery = { kind, tag, search, sort, saved };
+  const query: FeedQuery = { kind, tag, search, sort, saved, answered, topic };
   const viewer = {
     id: user.id,
     staff: isStaff(user.roles),
     name: user.name || user.email,
     avatar: user.avatarUrl,
   };
-  const [{ posts, more }, side, communitiesOn, eventsOn, projects, people] = await Promise.all([
+  const [{ posts, more }, side, communitiesOn, eventsOn, projects, people, topics] = await Promise.all([
     campusFeed(viewer, query),
     campusSidebar(),
     featureOn("communities"),
     featureOn("events"),
     activeProjects(),
     peopleToFollow(user.id),
+    campusTopics(),
   ]);
   // Right side, ranked by activity this week: communities, projects, upcoming events.
   const [topGroups, events, groups] = await Promise.all([
@@ -90,6 +96,8 @@ async function Highway({ searchParams }: Props) {
       tag: string;
       saved: string;
       q: string;
+      answered: string;
+      topic: string;
     }>,
   ) => {
     const p = new URLSearchParams();
@@ -99,6 +107,8 @@ async function Highway({ searchParams }: Props) {
       tag: tag ?? "",
       saved: saved ? "1" : "",
       q: search ?? "",
+      answered: answered ?? "",
+      topic: topic ?? "",
       ...next,
     };
     for (const [k, v] of Object.entries(merged)) if (v) p.set(k, v);
@@ -135,13 +145,13 @@ async function Highway({ searchParams }: Props) {
       <div className="et-cps-top">
         <div className="et-cps-bar">
           <nav className="et-cps-tabs" aria-label="Post type">
-            <Link href={href({ kind: "", saved: "" })} className={!kind && !saved ? "is-on" : ""}>
+            <Link href={href({ kind: "", saved: "", answered: "", topic: "" })} className={!kind && !saved ? "is-on" : ""}>
               <Layers size={15} /> All
             </Link>
             {CAMPUS_KINDS.map((k) => {
               const Icon = KIND_STYLE[k.value].icon;
               return (
-                <Link key={k.value} href={href({ kind: k.value, saved: "" })} className={kind === k.value ? "is-on" : ""}>
+                <Link key={k.value} href={href({ kind: k.value, saved: "", answered: "", topic: "" })} className={kind === k.value ? "is-on" : ""}>
                   <Icon size={15} /> {k.plural}
                 </Link>
               );
@@ -155,6 +165,8 @@ async function Highway({ searchParams }: Props) {
           {kind && <input type="hidden" name="kind" value={kind} />}
           {sort !== "foryou" && <input type="hidden" name="sort" value={sort} />}
           {tag && <input type="hidden" name="tag" value={tag} />}
+          {answered && <input type="hidden" name="answered" value={answered} />}
+          {topic && <input type="hidden" name="topic" value={topic} />}
           <Search size={16} />
           <input type="search" name="q" defaultValue={search ?? ""} placeholder="Search Highway" aria-label="Search Highway" maxLength={80} />
         </form>
@@ -176,7 +188,26 @@ async function Highway({ searchParams }: Props) {
               <X size={13} />
             </Link>
           )}
-          {!saved && <Composer viewer={viewer} />}
+          {kind === "question" && !saved && (
+            <nav className="et-cps-qfilter" aria-label="Questions">
+              <Link href={href({ answered: "" })} className={!answered ? "is-on" : ""}>
+                All questions
+              </Link>
+              <Link href={href({ answered: "no" })} className={answered === "no" ? "is-on" : ""}>
+                Unanswered
+              </Link>
+              <Link href={href({ answered: "yes" })} className={answered === "yes" ? "is-on" : ""}>
+                Answered
+              </Link>
+              {topic && (
+                <Link href={href({ topic: "" })} className="et-cps-tagchip">
+                  {topic}
+                  <X size={13} />
+                </Link>
+              )}
+            </nav>
+          )}
+          {!saved && <Composer viewer={viewer} topics={topics} />}
           <NewPosts viewerId={user.id} />
           <FeedList
             key={JSON.stringify(query)}

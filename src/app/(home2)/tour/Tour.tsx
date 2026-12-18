@@ -822,6 +822,9 @@ function post(id: string, kind: CampusKind, author: CampusAuthor, minutes: numbe
     reposted: false,
     repostOf: null,
     thread: [],
+    topics: [],
+    country: null,
+    acceptedId: null,
     ...extra,
   };
 }

@@ -3,15 +3,16 @@ import { Fragment, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
-import { Bookmark, CalendarDays, ExternalLink, Heart, Link2, Mail, MapPin, MessageCircle, MoreHorizontal, PenLine, Repeat2, Share2, Trash2, X } from "lucide-react";
+import { Bookmark, CalendarDays, CheckCircle2, ExternalLink, Heart, Link2, Mail, MapPin, MessageCircle, MoreHorizontal, PenLine, Repeat2, Share2, ThumbsUp, Trash2, X } from "lucide-react";
 import { FollowButton } from "./FollowButton";
 import { Avatar } from "@/components/dash/Avatar";
 import { alertDialog, confirmDialog } from "@/components/dash/dialogs";
 import { ReportButton } from "@/components/moderation/ReportButton";
 import type { CampusAuthor, CampusComment, CampusKind, CampusPoll, CampusPost, CampusQuote } from "@/lib/data/campus";
-import { addCampusComment, campusProfileCard, createCampusPost, deleteCampusComment, deleteCampusPost, loadCampusComments, toggleCampusLike, toggleCampusRepost, toggleCampusSave, voteCampusPoll, type ProfileCard } from "./actions";
+import { acceptCampusAnswer, addCampusComment, campusProfileCard, toggleAnswerUseful, createCampusPost, deleteCampusComment, deleteCampusPost, loadCampusComments, toggleCampusLike, toggleCampusRepost, toggleCampusSave, voteCampusPoll, type ProfileCard } from "./actions";
 import { JOB_PAY, JOB_TYPE, type CampusJob, type CampusLink } from "./job";
 import { KIND_STYLE } from "./kinds";
+import { ANSWER_LABELS, ANSWER_RULE, labelName, rankAnswers, type AnswerLabel } from "./answers";
 import { MentionList, useMentions } from "./Mentions";
 import { VideoPlayer } from "./VideoPlayer";
 import { parseVideo } from "./video";
@@ -307,14 +308,22 @@ export function Comments({
   viewer,
   initial,
   onCount,
+  question,
 }: {
   postId: string;
   author?: CampusAuthor;
   viewer: CampusViewer;
   initial?: CampusComment[];
   onCount?: (n: number) => void;
+  // On a question, top-level comments are answers: labelled, voted useful, and one can be accepted by the asker.
+  question?: { acceptedId: string | null; asker: boolean; onAccepted: (id: string | null) => void };
 }) {
   const [list, setList] = useState<CampusComment[] | null>(initial ?? null);
+  const [label, setLabel] = useState<AnswerLabel | "">("");
+  const [sourceUrl, setSourceUrl] = useState("");
+  const [seenOn, setSeenOn] = useState("");
+  const [seenAt, setSeenAt] = useState("");
+  const answering = !!question;
   const [draft, setDraft] = useState("");
   const [replyTo, setReplyTo] = useState<CampusComment | null>(null);
   const [note, setNote] = useState("");
@@ -344,8 +353,15 @@ export function Comments({
     if (!text) return;
     setNote("");
     start(async () => {
-      const res = await addCampusComment(postId, text, replyTo?.id ?? null);
+      const asAnswer = answering && !replyTo;
+      const res = await addCampusComment(postId, text, replyTo?.id ?? null, asAnswer && label ? { label, sourceUrl, observedOn: seenOn, observedPlace: seenAt } : undefined);
       if ("error" in res && res.error) return setNote(res.error);
+      if (asAnswer) {
+        setLabel("");
+        setSourceUrl("");
+        setSeenOn("");
+        setSeenAt("");
+      }
       if ("comments" in res && res.comments) {
         setList(res.comments);
         onCount?.(res.comments.length);
@@ -366,16 +382,83 @@ export function Comments({
     });
   }
 
-  const top = (list ?? []).filter((c) => !c.parentId);
+  function useful(c: CampusComment) {
+    const on = !c.votedUseful;
+    setList((l) => (l ?? []).map((x) => (x.id === c.id ? { ...x, votedUseful: on, useful: Math.max(0, x.useful + (on ? 1 : -1)) } : x)));
+    start(async () => {
+      const res = await toggleAnswerUseful(c.id);
+      if (res.error) {
+        setNote(res.error);
+        setList((l) => (l ?? []).map((x) => (x.id === c.id ? { ...x, votedUseful: c.votedUseful, useful: c.useful } : x)));
+      }
+    });
+  }
+
+  function accept(c: CampusComment) {
+    if (!question) return;
+    const next = question.acceptedId === c.id ? null : c.id;
+    start(async () => {
+      const res = await acceptCampusAnswer(postId, next);
+      if (res.error) return setNote(res.error);
+      question.onAccepted(res.acceptedId ?? null);
+    });
+  }
+
+  const accepted = question?.acceptedId ?? null;
+  const plainTop = (list ?? []).filter((c) => !c.parentId);
+  const top = answering ? rankAnswers(plainTop, accepted) : plainTop;
   const replies = (id: string) => (list ?? []).filter((c) => c.parentId === id);
+  const day = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
   const one = (c: CampusComment, isReply: boolean) => (
-    <div key={c.id} className={`et-cps-comment${isReply ? " is-reply" : ""}`}>
+    <div key={c.id} className={`et-cps-comment${isReply ? " is-reply" : ""}${answering && !isReply ? " is-answer" : ""}${c.id === accepted ? " is-accepted" : ""}`}>
       <Face author={c.author} small />
       <div className="et-cps-comment-main">
         <Who author={c.author} at={c.createdAt} />
+        {answering && !isReply && (c.label || c.id === accepted) && (
+          <span className="et-cps-answer-tags">
+            {c.id === accepted && (
+              <span className="et-cps-accepted">
+                <CheckCircle2 size={13} /> Accepted answer
+              </span>
+            )}
+            {c.label && <span className={`et-cps-answer-label is-${c.label}`}>{labelName(c.label)}</span>}
+          </span>
+        )}
         <CampusText text={c.body} />
+        {answering && !isReply && (c.sourceUrl || c.observedOn || c.observedPlace) && (
+          <p className="et-cps-answer-meta">
+            {c.sourceUrl && (
+              <a href={c.sourceUrl} target="_blank" rel="noopener noreferrer nofollow">
+                <Link2 size={13} /> {c.sourceUrl.replace(/^https?:\/\/(www\.)?/, "").slice(0, 60)}
+              </a>
+            )}
+            {(c.observedOn || c.observedPlace) && (
+              <span>
+                <MapPin size={13} /> Seen{c.observedOn ? ` ${day(c.observedOn)}` : ""}
+                {c.observedPlace ? ` in ${c.observedPlace}` : ""}
+              </span>
+            )}
+          </p>
+        )}
         <div className="et-cps-comment-acts">
           {c.hidden && <span>Waiting for a check</span>}
+          {answering && !isReply && (
+            <button
+              type="button"
+              className={`et-cps-useful${c.votedUseful ? " is-on" : ""}`}
+              onClick={() => useful(c)}
+              disabled={c.author.id === viewer.id}
+              aria-pressed={c.votedUseful}
+              title={c.author.id === viewer.id ? "Your answer" : "Mark this answer useful"}
+            >
+              <ThumbsUp size={13} /> Useful{c.useful > 0 ? ` · ${c.useful}` : ""}
+            </button>
+          )}
+          {answering && !isReply && question?.asker && c.author.id !== viewer.id && (
+            <button type="button" className={`et-cps-accept${c.id === accepted ? " is-on" : ""}`} onClick={() => accept(c)} disabled={pending}>
+              {c.id === accepted ? "Undo accept" : "Accept answer"}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -406,7 +489,7 @@ export function Comments({
   return (
     <div className="et-cps-comments">
       {list === null ? (
-        <p className="et-muted">Loading comments…</p>
+        <p className="et-muted">{answering ? "Loading answers…" : "Loading comments…"}</p>
       ) : (
         top.map((c) => (
           <Fragment key={c.id}>
@@ -423,6 +506,25 @@ export function Comments({
           </button>
         </p>
       )}
+      {answering && !replyTo && (
+        <div className="et-cps-answer-box">
+          <div className="et-cps-answer-pick" role="radiogroup" aria-label="How is your answer backed?">
+            {ANSWER_LABELS.map((l) => (
+              <button key={l.value} type="button" role="radio" aria-checked={label === l.value} className={`is-${l.value}${label === l.value ? " is-on" : ""}`} title={l.hint} onClick={() => setLabel(l.value)}>
+                {l.label}
+              </button>
+            ))}
+          </div>
+          {label === "source" && <input className="et-input" value={sourceUrl} maxLength={500} inputMode="url" onChange={(e) => setSourceUrl(e.target.value)} placeholder="Link to your source (https://…)" aria-label="Source link" />}
+          {label && (
+            <div className="et-cps-answer-when">
+              <input className="et-input" type="date" value={seenOn} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setSeenOn(e.target.value)} aria-label="When you saw this (optional)" />
+              <input className="et-input" value={seenAt} maxLength={120} onChange={(e) => setSeenAt(e.target.value)} placeholder="Where, e.g. Ikeja, Lagos (optional)" aria-label="Where you saw this (optional)" />
+            </div>
+          )}
+          <p className="et-cps-answer-rule">{ANSWER_RULE}</p>
+        </div>
+      )}
       <div className="et-cps-reply">
         <Avatar src={viewer.avatar} initial={viewer.name.charAt(0).toUpperCase()} seed={viewer.name} className="et-cps-face is-sm" />
         <span className="et-cps-reply-field">
@@ -431,7 +533,7 @@ export function Comments({
             value={draft}
             maxLength={2000}
             onChange={(e) => tag.onType(e.target.value, e.target.selectionStart)}
-            placeholder={replyTo ? `Reply to ${replyTo.author.name}` : "Post your reply. Type @ to tag someone"}
+            placeholder={replyTo ? `Reply to ${replyTo.author.name}` : answering ? "Write your answer" : "Post your reply. Type @ to tag someone"}
             onKeyDown={(e) => {
               if (tag.onKey(e)) return;
               if (e.key === "Enter") {
@@ -442,8 +544,8 @@ export function Comments({
           />
           {tag.open && <MentionList people={tag.people} pick={tag.pick} />}
         </span>
-        <button type="button" className="et-cps-reply-btn" onClick={send} disabled={pending || !draft.trim()}>
-          Reply
+        <button type="button" className="et-cps-reply-btn" onClick={send} disabled={pending || !draft.trim() || (answering && !replyTo && !label)}>
+          {answering && !replyTo ? "Answer" : "Reply"}
         </button>
       </div>
       {note && <p className="et-cps-note">{note}</p>}
@@ -532,6 +634,7 @@ function Card({ post, viewer, open: startOpen, clamp = 420, initialComments, onD
   const [reposted, setReposted] = useState(post.reposted);
   const [reposts, setReposts] = useState(post.reposts + post.quotes);
   const [copied, setCopied] = useState(false);
+  const [acceptedId, setAcceptedId] = useState(post.acceptedId);
   const [, start] = useTransition();
   const router = useRouter();
   const video = parseVideo(post.videoUrl);
@@ -626,6 +729,21 @@ function Card({ post, viewer, open: startOpen, clamp = 420, initialComments, onD
             <span className={`et-cps-kind ${k.className}`}>
               <k.icon size={13} /> {CAMPUS_PLURAL[post.kind]}
             </span>
+            {post.kind === "question" && acceptedId && (
+              <span className="et-cps-solved">
+                <CheckCircle2 size={13} /> Answered
+              </span>
+            )}
+            {post.topics.map((t) => (
+              <Link key={t} href={`/highway?topic=${encodeURIComponent(t)}`} className="et-cps-tag is-topic">
+                {t}
+              </Link>
+            ))}
+            {post.country && (
+              <span className="et-cps-tag is-country">
+                <MapPin size={12} /> {post.country}
+              </span>
+            )}
             {post.hashtags.slice(0, 2).map((t) => (
               <Link key={t} href={`/highway?tag=${t}`} className="et-cps-tag">
                 {t}
@@ -679,7 +797,7 @@ function Card({ post, viewer, open: startOpen, clamp = 420, initialComments, onD
             </div>
           )}
         </div>
-        <button type="button" className={`et-cps-act is-reply${open ? " is-on" : ""}`} onClick={() => setOpen(!open)} aria-label={`Reply, ${comments}`}>
+        <button type="button" className={`et-cps-act is-reply${open ? " is-on" : ""}`} onClick={() => setOpen(!open)} aria-label={`${post.kind === "question" ? "Answers" : "Reply"}, ${comments}`}>
           <MessageCircle size={18} />
           {count(comments)}
         </button>
@@ -691,7 +809,16 @@ function Card({ post, viewer, open: startOpen, clamp = 420, initialComments, onD
           <Bookmark size={18} fill={saved ? "currentColor" : "none"} />
         </button>
       </footer>
-      {open && <Comments postId={post.id} author={post.author} viewer={viewer} initial={initialComments} onCount={setComments} />}
+      {open && (
+        <Comments
+          postId={post.id}
+          author={post.author}
+          viewer={viewer}
+          initial={initialComments}
+          onCount={setComments}
+          question={post.kind === "question" ? { acceptedId, asker: mine, onAccepted: setAcceptedId } : undefined}
+        />
+      )}
       {quoting && <QuoteModal post={post} onClose={() => setQuoting(false)} />}
     </article>
   );
