@@ -235,7 +235,8 @@ export async function approvePost(fd: FormData) {
   const a = await postAccess(str(fd, "post_id", 40));
   if (!a || !a.c.canModerate) return;
   const { data: post } = await a.db.from("community_posts").update({ hidden: false, pending_review: false }).eq("id", a.post.id).eq("pending_review", true).select("body, author_id").maybeSingle();
-  if (post) {
+  // The author can be gone (account deleted); then there's nobody to tell.
+  if (post?.author_id) {
     await a.db.from("notifications").insert({ user_id: post.author_id, kind: "community", title: `Your post is live in ${a.c.name}`, body: post.body.slice(0, 200), href: `/communities/${a.c.slug}` });
     await notifyMentions(a.c, { id: post.author_id }, post.body);
   }
