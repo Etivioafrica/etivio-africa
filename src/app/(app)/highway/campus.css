@@ -511,6 +511,8 @@ a.et-cps-name:hover{text-decoration:underline}
   .et-cps-feed{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 4px 24px 0;scrollbar-width:thin}
   .et-cps-side{min-height:0;max-height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding-bottom:24px}
   .et-cps-side::-webkit-scrollbar{display:none}
+  /* The cards keep their own height and the column scrolls; without this they shrink to fit and clip their content. */
+  .et-cps-side>*{flex-shrink:0}
 }
 
 /* Questions and answers (roadmap step 3) */
