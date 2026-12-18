@@ -1,5 +1,6 @@
 "use client";
 import { useActionState, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Check, Heart, ImagePlus, Loader2, MessageCircle, Pencil, Pin, Send, Trash2, X } from "lucide-react";
 import { Avatar } from "@/components/dash/Avatar";
 import { ReportButton } from "@/components/moderation/ReportButton";
@@ -39,6 +40,7 @@ export function JoinBox({ slug, mode, question, invite, pending }: { slug: strin
 
 export function Composer({ slug, canModerate = false, topics = [] }: { slug: string; canModerate?: boolean; topics?: string[] }) {
   const [state, action, busy] = useActionState(createPost, null);
+  const router = useRouter();
   const [text, setText] = useState("");
   const [category, setCategory] = useState<Category>("discussion");
   const [image, setImage] = useState<string | null>(null);
@@ -68,6 +70,8 @@ export function Composer({ slug, canModerate = false, topics = [] }: { slug: str
     <form
       action={async (fd) => {
         await action(fd);
+        // Show the new post right away (the server also asks for a refresh, but this is the sure way).
+        router.refresh();
         setText("");
         setImage(null);
         setCategory("discussion");
