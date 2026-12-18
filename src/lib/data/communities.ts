@@ -110,7 +110,24 @@ export async function communityFeed(
     console.error("communityFeed failed", error.code, error.message);
     throw new Error("Could not load the posts.");
   }
-  const posts = (rows ?? []).slice(0, limit);
+  // The select string is built at run time, so name the row shape here.
+  type FeedRow = {
+    id: string;
+    body: string;
+    image_url: string | null;
+    category: string;
+    pinned: boolean;
+    hidden: boolean;
+    created_at: string;
+    edited_at: string | null;
+    comment_count: number;
+    like_count: number;
+    author_id: string | null;
+    author: { full_name: string | null; avatar_url: string | null } | null;
+    topic?: string | null;
+    pending_review?: boolean;
+  };
+  const posts = ((rows ?? []) as unknown as FeedRow[]).slice(0, limit);
   const ids = posts.map((p) => p.id);
   const { data: liked } = ids.length ? await db.from("community_likes").select("post_id").eq("user_id", userId).in("post_id", ids) : { data: [] };
   const likedSet = new Set((liked ?? []).map((l) => l.post_id));
