@@ -63,7 +63,7 @@ see [knowledge-commons.md](knowledge-commons.md)):
 - **Highway trust:** rest of 4 and 5.
 - **Highway editorial desk:** goal 6.
 
-## Step 3. Highway: structured questions and answers  [ ]
+## Step 3. Highway: structured questions and answers  [x] (shipped 2026-12-18, PR #103, migration 0086)
 Paper: section 8.
 
 Add to Question posts (other post types unchanged):
@@ -143,6 +143,37 @@ Paper: sections 3, 11, 20.
   later. Content gets a language field so search can filter by it.
 
 Done when: low-data mode cuts page weight noticeably, and the app can switch to French for the main screens.
+
+## Step 10. Referral program  [ ]
+Added 2026-12-18 at the owner's request.
+
+What exists (migration 0060, live): everyone has an invite link (etivio.co/r/<code>); a friend who signs up through it
+is linked to the inviter; when the friend's first paid order clears, the inviter gets a share of what they paid
+(default 10%, capped) and the friend gets cash back (default 5%), both as wallet credit. Learners see it on
+Learn > Invite friends; admins see Admin > Referrals; rates are in settings; the "referrals" switch turns rewards off.
+
+To agree with the owner before building (proposals, nothing decided):
+- Refer a tutor or coach: the inviter earns a share of that person's first sales.
+- Rewards beyond the first order (milestones, e.g. 3 / 10 / 25 paying friends).
+- Share cards and ready-made messages for WhatsApp, X and Instagram.
+- Inviter dashboard: clicks, signups, paid friends, credit earned and pending.
+- Fraud checks: same device or card, self-referrals, refund clawback.
+- Referral numbers by country (uses Step 1).
+
+Done when: the agreed items ship and the admin Referrals page shows the full funnel (clicks, signups, paid, credit).
+
+## Step 11. Course outcomes: completed projects shown on courses  [ ]
+Added 2026-12-18 at the owner's request.
+
+Coaches (and tutors) can add proof of what students built on a course:
+- Each outcome is one of: images, a link, a video (link or upload to R2), or a written testimonial.
+- Credits the student (with their consent, same rule as project showcase consent in migration 0085), shows the
+  course, date and a short description.
+- Shown on the public course page as a "What students built" section, and on the coach's profile.
+- Admin can review, hide or remove any outcome (same pattern as Admin > Documents).
+
+Done when: a coach can add an outcome of each type to a course, it shows on the course page after the student
+consents, and admin can hide it.
 
 ## Later (paper says conditional / after usage proves it)
 - Data library (datasets with publisher, method, licence, dates).
