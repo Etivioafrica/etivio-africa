@@ -98,7 +98,12 @@ export async function communityFeed(
   const ordered = top
     ? query.order("like_count", { ascending: false }).order("comment_count", { ascending: false }).order("created_at", { ascending: false })
     : query.order("pinned", { ascending: false }).order("created_at", { ascending: false });
-  const { data: rows } = await ordered.limit(limit + 1);
+  const { data: rows, error } = await ordered.limit(limit + 1);
+  // A failed read must not look like an empty community: say so (it shows in the server log) instead of "No posts yet".
+  if (error) {
+    console.error("communityFeed failed", error.code, error.message);
+    throw new Error("Could not load the posts.");
+  }
   const posts = (rows ?? []).slice(0, limit);
   const ids = posts.map((p) => p.id);
   const { data: liked } = ids.length ? await db.from("community_likes").select("post_id").eq("user_id", userId).in("post_id", ids) : { data: [] };
