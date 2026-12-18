@@ -7,7 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { deleteObject, keyFromUrl } from "@/lib/r2";
 import { isStaff } from "@/lib/roles";
 import { moderate } from "@/lib/moderation";
-import { fetchLinkMeta } from "@/lib/link-meta";
+import { faviconFor, fetchLinkMeta } from "@/lib/link-meta";
 import { CAMPUS_KINDS, campusComments, campusFeed, campusOn, campusTopics, type CampusKind, type FeedQuery } from "@/lib/data/campus";
 import { COUNTRIES } from "@/lib/countries";
 import { ANSWER_LABELS, type AnswerLabel } from "./answers";
@@ -89,7 +89,7 @@ async function linkCard(url: string): Promise<CampusLink | null> {
       return url;
     }
   })();
-  const link = meta.error ? null : { url, title: (meta.title || meta.siteName || host).slice(0, 200), description: meta.description.slice(0, 300), image: meta.image.slice(0, 500), site: meta.siteName || host };
+  const link = meta.error ? null : { url, title: (meta.title || meta.siteName || host).slice(0, 200), description: meta.description.slice(0, 300), image: meta.image.slice(0, 500), site: meta.siteName || host, icon: (meta.icon || faviconFor(url)).slice(0, 500) };
   if (linkCache.size > 500) linkCache.clear();
   linkCache.set(url, { at: Date.now(), link });
   return link;

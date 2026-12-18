@@ -10,7 +10,7 @@ import { alertDialog, confirmDialog } from "@/components/dash/dialogs";
 import { ReportButton } from "@/components/moderation/ReportButton";
 import type { CampusAuthor, CampusComment, CampusKind, CampusPoll, CampusPost, CampusQuote } from "@/lib/data/campus";
 import { acceptCampusAnswer, addCampusComment, campusProfileCard, toggleAnswerUseful, createCampusPost, deleteCampusComment, deleteCampusPost, loadCampusComments, toggleCampusLike, toggleCampusRepost, toggleCampusSave, voteCampusPoll, type ProfileCard } from "./actions";
-import { JOB_PAY, JOB_TYPE, type CampusJob, type CampusLink } from "./job";
+import { JOB_PAY, JOB_TYPE, hostOf, type CampusJob, type CampusLink } from "./job";
 import { KIND_STYLE } from "./kinds";
 import { ANSWER_LABELS, ANSWER_RULE, labelName, rankAnswers, type AnswerLabel } from "./answers";
 import { MentionList, useMentions } from "./Mentions";
@@ -215,7 +215,14 @@ function LinkCard({ link }: { link: CampusLink }) {
         <img src={link.image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(e) => e.currentTarget.remove()} />
       )}
       <span>
-        <small>{link.site}</small>
+        <small>
+          {link.icon && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={link.icon} alt="" className="et-cps-linkicon" referrerPolicy="no-referrer" onError={(e) => e.currentTarget.remove()} />
+          )}
+          {link.site}
+          <i>{hostOf(link.url)}</i>
+        </small>
         <b>{link.title}</b>
         {link.description && <em>{link.description}</em>}
       </span>

@@ -13,7 +13,7 @@ import { createCampusPost, findCampusPeople, previewCampusLink } from "./actions
 import { COUNTRIES } from "@/lib/countries";
 import { KIND_STYLE } from "./kinds";
 import type { CampusViewer } from "./PostCard";
-import { EMPTY_JOB, JOB_PAY, JOB_TYPE, firstLink, type CampusJob, type CampusLink } from "./job";
+import { EMPTY_JOB, JOB_PAY, JOB_TYPE, firstLink, hostOf, type CampusJob, type CampusLink } from "./job";
 
 const DRAFT_KEY = "et-campus-draft";
 export const OPEN_EVENT = "et-campus-compose";
@@ -745,16 +745,24 @@ export function Composer({ viewer, topics = [] }: { viewer: CampusViewer; topics
               </div>
             )}
             {card && (
-              <div className="et-cps-linkcard is-draft">
+              <div className={`et-cps-linkcard is-draft${card.image ? "" : " is-text"}`}>
                 {card.image && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={card.image} alt="" />
+                  <img src={card.image} alt="" referrerPolicy="no-referrer" onError={(e) => e.currentTarget.remove()} />
                 )}
                 <span>
                   <small>
-                    <Link2 size={12} /> {card.site}
+                    {card.icon ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={card.icon} alt="" className="et-cps-linkicon" referrerPolicy="no-referrer" />
+                    ) : (
+                      <Link2 size={12} />
+                    )}
+                    {card.site}
+                    <i>{hostOf(card.url)}</i>
                   </small>
                   <b>{card.title}</b>
+                  {card.description && <em>{card.description}</em>}
                 </span>
                 <button type="button" className="et-cps-photo-x" onClick={() => setLinkOff(card.url)} aria-label="Remove link preview">
                   <X size={16} />
