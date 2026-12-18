@@ -74,40 +74,44 @@ async function Community({ params, searchParams }: Props) {
           {c.isMember ? (
             <>
               <Composer slug={c.slug} canModerate={c.canModerate} topics={c.topics} />
-              <form action={base} method="get" className="et-cm-search" role="search">
-                {category && <input type="hidden" name="type" value={category} />}
-                {topic && <input type="hidden" name="topic" value={topic} />}
-                {top && <input type="hidden" name="sort" value="top" />}
-                <Search size={15} />
-                <input type="search" name="q" defaultValue={q ?? ""} maxLength={60} placeholder={`Search ${c.name}`} aria-label="Search this community" />
-              </form>
-              <nav className="et-cm-chips" aria-label="Filter posts">
-                <Link href={href({ type: undefined })} className={`et-cm-chip${category ? "" : " is-on"}`} scroll={false}>
-                  All
-                </Link>
-                {CATEGORIES.map((k) => (
-                  <Link key={k.id} href={href({ type: k.id })} className={`et-cm-chip${category === k.id ? " is-on" : ""}`} scroll={false}>
-                    {k.label}
+              <section className="et-card et-cm-toolbar">
+                <div className="et-cm-toolbar-row">
+                  <form action={base} method="get" className="et-cm-search" role="search">
+                    {category && <input type="hidden" name="type" value={category} />}
+                    {topic && <input type="hidden" name="topic" value={topic} />}
+                    {top && <input type="hidden" name="sort" value="top" />}
+                    <Search size={15} />
+                    <input type="search" name="q" defaultValue={q ?? ""} maxLength={60} placeholder={`Search ${c.name}`} aria-label="Search this community" />
+                  </form>
+                  <nav className="et-cm-seg" aria-label="Sort posts">
+                    <Link href={href({ sort: undefined })} className={top ? "" : "is-on"} scroll={false}>
+                      Newest
+                    </Link>
+                    <Link href={href({ sort: "top" })} className={top ? "is-on" : ""} scroll={false}>
+                      Top this week
+                    </Link>
+                  </nav>
+                </div>
+                <nav className="et-cm-chips" aria-label="Filter posts">
+                  <Link href={href({ type: undefined })} className={`et-cm-chip${category ? "" : " is-on"}`} scroll={false}>
+                    All
                   </Link>
-                ))}
-              </nav>
-              {c.topics.length > 0 && (
-                <nav className="et-cm-chips" aria-label="Filter by topic">
-                  {c.topics.map((t) => (
-                    <Link key={t} href={href({ topic: topic === t ? undefined : t })} className={`et-cm-chip${topic === t ? " is-on" : ""}`} scroll={false}>
-                      {t}
+                  {CATEGORIES.map((k) => (
+                    <Link key={k.id} href={href({ type: k.id })} className={`et-cm-chip${category === k.id ? " is-on" : ""}`} scroll={false}>
+                      {k.label}
                     </Link>
                   ))}
                 </nav>
-              )}
-              <nav className="et-cm-chips" aria-label="Sort posts">
-                <Link href={href({ sort: undefined })} className={`et-cm-chip${top ? "" : " is-on"}`} scroll={false}>
-                  Newest
-                </Link>
-                <Link href={href({ sort: "top" })} className={`et-cm-chip${top ? " is-on" : ""}`} scroll={false}>
-                  Top this week
-                </Link>
-              </nav>
+                {c.topics.length > 0 && (
+                  <nav className="et-cm-chips" aria-label="Filter by topic">
+                    {c.topics.map((t) => (
+                      <Link key={t} href={href({ topic: topic === t ? undefined : t })} className={`et-cm-chip${topic === t ? " is-on" : ""}`} scroll={false}>
+                        #{t}
+                      </Link>
+                    ))}
+                  </nav>
+                )}
+              </section>
               <Feed key={`${category ?? "all"}:${topic ?? ""}:${q ?? ""}:${top ? "top" : "new"}:${feed.posts.map((p) => p.id).join(",")}`} initial={feed.posts} hasMore={feed.hasMore} slug={c.slug} filter={{ category, topic, q }} canModerate={c.canModerate} viewerId={user.id} />
             </>
           ) : (
