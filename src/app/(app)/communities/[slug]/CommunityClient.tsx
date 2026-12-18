@@ -377,11 +377,17 @@ export function PostCard({ post, canModerate, viewerId }: { post: FeedPost; canM
 export function RulesEditor({ slug, rules }: { slug: string; rules: string | null }) {
   const [state, action, busy] = useActionState(updateRules, null);
   const [open, setOpen] = useState(false);
-  if (!open)
+  // The editor closes once a save goes through: "saved" is a result that arrived after the editor was opened.
+  const [openedAt, setOpenedAt] = useState(state);
+  const saved = !!state?.ok && state !== openedAt;
+  if (!open || saved)
     return (
-      <button type="button" className="et-btn et-btn-ghost et-btn-sm" onClick={() => setOpen(true)}>
+      <>
+      <button type="button" className="et-btn et-btn-ghost et-btn-sm" onClick={() => (setOpenedAt(state), setOpen(true))}>
         <Pencil size={13} /> {rules ? "Edit rules" : "Add rules"}
       </button>
+      {saved && <small className="et-cm-note"> Saved.</small>}
+      </>
     );
   return (
     <form action={action} className="et-cm-join">
@@ -405,11 +411,17 @@ export function RulesEditor({ slug, rules }: { slug: string; rules: string | nul
 export function TopicsEditor({ slug, topics }: { slug: string; topics: string[] }) {
   const [state, action, busy] = useActionState(updateTopics, null);
   const [open, setOpen] = useState(false);
-  if (!open)
+  // The editor closes once a save goes through: "saved" is a result that arrived after the editor was opened.
+  const [openedAt, setOpenedAt] = useState(state);
+  const saved = !!state?.ok && state !== openedAt;
+  if (!open || saved)
     return (
-      <button type="button" className="et-btn et-btn-ghost et-btn-sm" onClick={() => setOpen(true)}>
+      <>
+      <button type="button" className="et-btn et-btn-ghost et-btn-sm" onClick={() => (setOpenedAt(state), setOpen(true))}>
         <Pencil size={13} /> {topics.length ? "Edit topics" : "Add topics"}
       </button>
+      {saved && <small className="et-cm-note"> Saved.</small>}
+      </>
     );
   return (
     <form action={action} className="et-cm-join">
