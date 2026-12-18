@@ -7,12 +7,12 @@ import { CopyLink } from "@/components/dash/CopyLink";
 import { getCurrentUser } from "@/lib/auth";
 import { CATEGORIES, JOIN_LABEL, communityFeed, communityMembers, getCommunity, isCategory, pendingRequests } from "@/lib/data/communities";
 import { decideRequest, leaveCommunity, toggleMute } from "../actions";
-import { Composer, Feed, JoinBox, RulesEditor } from "./CommunityClient";
+import { Composer, Feed, JoinBox, RulesEditor, TopicsEditor } from "./CommunityClient";
 import { ReportButton } from "@/components/moderation/ReportButton";
 
 export const metadata = { title: "Community" };
 
-type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ invite?: string; type?: string }> };
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ invite?: string; type?: string; topic?: string; sort?: string; q?: string }> };
 
 export default function CommunityPage({ params, searchParams }: Props) {
   return (
@@ -25,21 +25,30 @@ export default function CommunityPage({ params, searchParams }: Props) {
 }
 
 async function Community({ params, searchParams }: Props) {
-  const [{ slug }, { invite, type }, user] = await Promise.all([params, searchParams, getCurrentUser()]);
+  const [{ slug }, { invite, type, topic: rawTopic, sort, q: rawQ }, user] = await Promise.all([params, searchParams, getCurrentUser()]);
   const c = await getCommunity(slug, user.id, user.roles);
   if (!c) notFound();
   // Invite-only spaces stay hidden from people without the link.
   if (c.joinMode === "invite" && !c.isMember && invite !== c.invite_code) notFound();
   const category = isCategory(type) ? type : undefined;
+  const topic = c.topics.includes(rawTopic ?? "") ? rawTopic : undefined;
+  const top = sort === "top";
+  const q = (rawQ ?? "").trim().slice(0, 60) || undefined;
   const isOwner = c.mine?.role === "owner" || user.roles.includes("super_admin");
   const [feed, requests, members] = await Promise.all([
-    c.isMember ? communityFeed(c.id, user.id, c.canModerate, { category }) : Promise.resolve({ posts: [], hasMore: false }),
+    c.isMember ? communityFeed(c.id, user.id, c.canModerate, { category, topic, q, top }) : Promise.resolve({ posts: [], hasMore: false }),
     c.canModerate ? pendingRequests(c.id) : Promise.resolve([]),
     c.isMember ? communityMembers(c.id, 60) : Promise.resolve([]),
   ]);
   const staffRoles = members.filter((m) => m.role !== "member");
   const recent = members.filter((m) => m.role === "member").slice(0, 8);
   const base = `/communities/${c.slug}`;
+  // A link that keeps the current filters except the ones changed.
+  const href = (o: { type?: string; topic?: string; sort?: string }) => {
+    const next = { type: category, topic, sort: top ? "top" : undefined, q, ...o };
+    const qs = new URLSearchParams(Object.entries(next).filter((e): e is [string, string] => !!e[1]));
+    return qs.size ? `${base}?${qs}` : base;
+  };
 
   return (
     <>
@@ -64,18 +73,41 @@ async function Community({ params, searchParams }: Props) {
         <div className="et-cm-feed">
           {c.isMember ? (
             <>
-              <Composer slug={c.slug} canModerate={c.canModerate} />
+              <Composer slug={c.slug} canModerate={c.canModerate} topics={c.topics} />
+              <form action={base} method="get" className="et-cm-search" role="search">
+                {category && <input type="hidden" name="type" value={category} />}
+                {topic && <input type="hidden" name="topic" value={topic} />}
+                {top && <input type="hidden" name="sort" value="top" />}
+                <input type="search" name="q" defaultValue={q ?? ""} maxLength={60} placeholder={`Search ${c.name}`} aria-label="Search this community" />
+              </form>
               <nav className="et-cm-chips" aria-label="Filter posts">
-                <Link href={base} className={`et-cm-chip${category ? "" : " is-on"}`} scroll={false}>
+                <Link href={href({ type: undefined })} className={`et-cm-chip${category ? "" : " is-on"}`} scroll={false}>
                   All
                 </Link>
                 {CATEGORIES.map((k) => (
-                  <Link key={k.id} href={`${base}?type=${k.id}`} className={`et-cm-chip${category === k.id ? " is-on" : ""}`} scroll={false}>
+                  <Link key={k.id} href={href({ type: k.id })} className={`et-cm-chip${category === k.id ? " is-on" : ""}`} scroll={false}>
                     {k.label}
                   </Link>
                 ))}
               </nav>
-              <Feed key={`${category ?? "all"}:${feed.posts.map((p) => p.id).join(",")}`} initial={feed.posts} hasMore={feed.hasMore} slug={c.slug} category={category} canModerate={c.canModerate} viewerId={user.id} />
+              {c.topics.length > 0 && (
+                <nav className="et-cm-chips" aria-label="Filter by topic">
+                  {c.topics.map((t) => (
+                    <Link key={t} href={href({ topic: topic === t ? undefined : t })} className={`et-cm-chip${topic === t ? " is-on" : ""}`} scroll={false}>
+                      {t}
+                    </Link>
+                  ))}
+                </nav>
+              )}
+              <nav className="et-cm-chips" aria-label="Sort posts">
+                <Link href={href({ sort: undefined })} className={`et-cm-chip${top ? "" : " is-on"}`} scroll={false}>
+                  Newest
+                </Link>
+                <Link href={href({ sort: "top" })} className={`et-cm-chip${top ? " is-on" : ""}`} scroll={false}>
+                  Top this week
+                </Link>
+              </nav>
+              <Feed key={`${category ?? "all"}:${topic ?? ""}:${q ?? ""}:${top ? "top" : "new"}:${feed.posts.map((p) => p.id).join(",")}`} initial={feed.posts} hasMore={feed.hasMore} slug={c.slug} filter={{ category, topic, q }} canModerate={c.canModerate} viewerId={user.id} />
             </>
           ) : (
             <section className="et-card et-card-pad">
@@ -96,6 +128,9 @@ async function Community({ params, searchParams }: Props) {
               {isOwner && (
                 <div style={{ marginTop: 10 }}>
                   <RulesEditor slug={c.slug} rules={c.rules} />
+                  <div style={{ marginTop: 8 }}>
+                    <TopicsEditor slug={c.slug} topics={c.topics} />
+                  </div>
                 </div>
               )}
             </section>

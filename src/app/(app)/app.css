@@ -4015,6 +4015,8 @@ button.et-pl-box:hover{border-color:var(--accent)}
 .et-doc-meta dt{color:var(--a-faint);font-weight:600}
 .et-doc-meta dd{margin:0;min-width:0;overflow-wrap:anywhere}
 .et-doc-meta dd a{color:var(--accent);font-weight:600}
+.et-cm-search input{width:100%;height:38px;padding:0 12px;border:1px solid var(--a-border);border-radius:10px;background:var(--a-panel);color:inherit;font:inherit;font-size:14px}
+.et-cm-tag.is-topic{background:var(--a-panel-2);color:var(--a-text,inherit)}
 
 /* Admin › Users › Activity */
 .et-activity-who{display:flex;align-items:center;gap:10px;min-width:0}
