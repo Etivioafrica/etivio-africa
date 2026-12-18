@@ -109,7 +109,7 @@ async function SubmitPanel({ projectId, authorId }: { projectId: string; authorI
       </p>
     );
   if (user.id === authorId) return <p className="et-muted">This is your project. Review submissions from your Teach dashboard.</p>;
-  const { data: mine } = await createAdminClient().from("project_submissions").select("title, summary, link_url, status, feedback").eq("project_id", projectId).eq("user_id", user.id).maybeSingle();
+  const { data: mine } = await createAdminClient().from("project_submissions").select("title, summary, link_url, status, feedback, show_publicly").eq("project_id", projectId).eq("user_id", user.id).maybeSingle();
   return (
     <>
       {mine?.feedback && (
@@ -119,7 +119,7 @@ async function SubmitPanel({ projectId, authorId }: { projectId: string; authorI
         </div>
       )}
       {mine?.status === "featured" && <p className="et-muted" style={{ marginBottom: 12 }}>Your work is featured in the showcase.</p>}
-      <SubmitForm projectId={projectId} initial={mine ? { title: mine.title, summary: mine.summary, link: mine.link_url ?? "" } : undefined} />
+      <SubmitForm projectId={projectId} initial={mine ? { title: mine.title, summary: mine.summary, link: mine.link_url ?? "", showPublicly: mine.show_publicly } : undefined} />
     </>
   );
 }

@@ -34,7 +34,7 @@ export async function submitProject(_prev: FormState, fd: FormData): Promise<For
   const now = new Date().toISOString();
   const { data: existing } = await db.from("project_submissions").select("id, status").eq("project_id", projectId).eq("user_id", user.id).maybeSingle();
   if (existing?.status === "hidden") return { error: "Your submission was hidden by the tutor. Contact support if you think that's a mistake." };
-  const row = { title, summary, link_url: link || null, updated_at: now };
+  const row = { title, summary, link_url: link || null, show_publicly: fd.get("show_publicly") === "on", updated_at: now };
   const { error } = existing
     ? await db.from("project_submissions").update({ ...row, status: existing.status === "featured" ? "featured" : "submitted" }).eq("id", existing.id)
     : await db.from("project_submissions").insert({ ...row, project_id: projectId, user_id: user.id });
