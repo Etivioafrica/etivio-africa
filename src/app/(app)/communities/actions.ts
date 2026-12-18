@@ -5,7 +5,7 @@ import { refresh } from "next/cache";
 import { getCurrentUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { featureOn } from "@/lib/data/features";
-import { FEED_PAGE, canCreateCommunity, communityFeed, getCommunity, isCategory, memberRoles, type Category, type JoinMode } from "@/lib/data/communities";
+import { FEED_PAGE, canCreateCommunity, MAX_MODERATORS, MAX_TOPICS, communityFeed, getCommunity, isCategory, memberRoles, type Category, type JoinMode } from "@/lib/data/communities";
 import { slugify } from "@/lib/format";
 import { moderate } from "@/lib/moderation";
 import { keyFromUrl } from "@/lib/r2";
@@ -83,12 +83,28 @@ export async function createPost(_prev: Result | null, fd: FormData): Promise<Re
   const rawCategory = str(fd, "category", 20);
   const category: Category = isCategory(rawCategory) ? rawCategory : "discussion";
   if (category === "announcement" && !c.canModerate) return { error: "Only the owner and moderators can post announcements." };
-  const { data, error } = await createAdminClient().from("community_posts").insert({ community_id: c.id, author_id: user.id, body, image_url: image, category, hidden: mod.hold }).select("id").single();
+  // One of the owner's topics (or none).
+  const rawTopic = str(fd, "topic", 24);
+  const topic = c.topics.includes(rawTopic) ? rawTopic : null;
+  // A member's first posts in a community wait for a moderator, so a new account can't flood it. Moderators and the
+  // owner are never held.
+  const db = createAdminClient();
+  let review = false;
+  if (!c.canModerate) {
+    const { count } = await db.from("community_posts").select("id", { count: "exact", head: true }).eq("community_id", c.id).eq("author_id", user.id).eq("pending_review", false).eq("hidden", false);
+    review = (count ?? 0) < NEW_MEMBER_POSTS;
+    if (review) {
+      const { count: waiting } = await db.from("community_posts").select("id", { count: "exact", head: true }).eq("community_id", c.id).eq("author_id", user.id).eq("pending_review", true);
+      if ((waiting ?? 0) >= NEW_MEMBER_POSTS) return { error: "A moderator is still checking your earlier posts. You can post again once they show." };
+    }
+  }
+  const { data, error } = await db.from("community_posts").insert({ community_id: c.id, author_id: user.id, body, image_url: image, category, topic, hidden: mod.hold || review, pending_review: review }).select("id").single();
   if (error) return { error: "Couldn't post. Try again." };
   await mod.record(data?.id);
-  if (!mod.hold) await notifyMentions(c, user, body);
+  if (review) await notifyReviewers(c, user.name || "A new member");
+  if (!mod.hold && !review) await notifyMentions(c, user, body);
   refresh();
-  return { ok: mod.hold ? "Posted. It shows to others once the team has checked it." : "Posted." };
+  return { ok: mod.hold ? "Posted. It shows to others once the team has checked it." : review ? "Posted. A moderator checks your first posts before they show to everyone." : "Posted." };
 }
 
 // Tells members who are @mentioned in a post or comment (only people in this community, never the writer, and not
@@ -102,6 +118,17 @@ async function notifyMentions(c: { id: string; slug: string; name: string }, fro
   if (!ids.length) return;
   const { data: members } = await db.from("community_members").select("user_id").eq("community_id", c.id).eq("status", "active").eq("muted", false).in("user_id", ids);
   const rows = (members ?? []).map((m) => ({ user_id: m.user_id, kind: "mention", title: `${from.name || "Someone"} mentioned you in ${c.name}`, body: text.slice(0, 200), href: `/communities/${c.slug}` }));
+  if (rows.length) await db.from("notifications").insert(rows);
+}
+
+// Your first few posts in a community are held for a moderator's check.
+const NEW_MEMBER_POSTS = 2;
+
+// Tells the owner and moderators that a post is waiting for them.
+async function notifyReviewers(c: { id: string; slug: string; name: string }, who: string) {
+  const db = createAdminClient();
+  const { data } = await db.from("community_members").select("user_id").eq("community_id", c.id).eq("status", "active").in("role", ["owner", "moderator"]);
+  const rows = (data ?? []).map((m) => ({ user_id: m.user_id, kind: "community", title: `A post is waiting in ${c.name}`, body: `${who} is new here. Check their post.`, href: `/communities/${c.slug}` }));
   if (rows.length) await db.from("notifications").insert(rows);
 }
 
@@ -196,11 +223,39 @@ export async function editComment(commentId: string, body: string): Promise<Resu
 }
 
 // The next page of the feed, older than the last post the person has seen.
-export async function loadMorePosts(slug: string, before: string, category?: string) {
+export async function loadMorePosts(slug: string, before: string, filter: { category?: string; topic?: string; q?: string } = {}) {
   const user = await viewer();
   const c = await getCommunity(slug.slice(0, 80), user.id, user.roles);
   if (!c || !c.isMember || Number.isNaN(Date.parse(before))) return { posts: [], hasMore: false };
-  return communityFeed(c.id, user.id, c.canModerate, { before, category: isCategory(category) ? category : undefined, limit: FEED_PAGE });
+  return communityFeed(c.id, user.id, c.canModerate, { before, category: isCategory(filter.category) ? filter.category : undefined, topic: c.topics.includes(filter.topic ?? "") ? filter.topic : undefined, q: filter.q?.slice(0, 60), limit: FEED_PAGE });
+}
+
+// A moderator lets a held post from a new member through.
+export async function approvePost(fd: FormData) {
+  const a = await postAccess(str(fd, "post_id", 40));
+  if (!a || !a.c.canModerate) return;
+  const { data: post } = await a.db.from("community_posts").update({ hidden: false, pending_review: false }).eq("id", a.post.id).eq("pending_review", true).select("body, author_id").maybeSingle();
+  if (post) {
+    await a.db.from("notifications").insert({ user_id: post.author_id, kind: "community", title: `Your post is live in ${a.c.name}`, body: post.body.slice(0, 200), href: `/communities/${a.c.slug}` });
+    await notifyMentions(a.c, { id: post.author_id }, post.body);
+  }
+  refresh();
+}
+
+// The owner sets the topics members can tag posts with (up to 8, short words).
+export async function updateTopics(_prev: Result | null, fd: FormData): Promise<Result> {
+  const user = await viewer();
+  const c = await getCommunity(str(fd, "slug", 80), user.id, user.roles);
+  if (!c || !(c.mine?.role === "owner" || user.roles.includes("super_admin"))) return { error: "Only the owner can change the topics." };
+  const topics = [...new Set(String(fd.get("topics") ?? "").split(/[\n,]/).map((t) => t.trim().replace(/\s+/g, " ").slice(0, 24)).filter(Boolean))].slice(0, MAX_TOPICS);
+  if (topics.length) {
+    const mod = await moderate("community", user.id, topics, `/communities/${c.slug}`);
+    if (mod.error) return { error: mod.error };
+  }
+  const { error } = await createAdminClient().from("communities").update({ topics }).eq("id", c.id);
+  if (error) return { error: "Couldn't save. Try again." };
+  refresh();
+  return { ok: topics.length ? "Topics saved." : "Topics cleared." };
 }
 
 // Owners (and Etivio staff) set the community's rules, shown to everyone in the sidebar.
@@ -241,6 +296,10 @@ export async function setModerator(fd: FormData) {
   const c = await getCommunity(str(fd, "slug", 80), user.id, user.roles);
   if (!c || !(c.mine?.role === "owner" || user.roles.includes("super_admin"))) return;
   const target = str(fd, "user_id", 40);
+  if (fd.get("make") === "1") {
+    const { count } = await createAdminClient().from("community_members").select("user_id", { count: "exact", head: true }).eq("community_id", c.id).eq("role", "moderator");
+    if ((count ?? 0) >= MAX_MODERATORS) return;
+  }
   await createAdminClient().from("community_members").update({ role: fd.get("make") === "1" ? "moderator" : "member" }).eq("community_id", c.id).eq("user_id", target).eq("status", "active").neq("role", "owner");
   refresh();
 }
@@ -259,7 +318,7 @@ export async function decideRequest(fd: FormData) {
 
 export async function createCommunity(_prev: Result | null, fd: FormData): Promise<Result> {
   const user = await viewer();
-  if (!canCreateCommunity(user.roles)) return { error: "Only tutors can create communities." };
+  if (!canCreateCommunity(user.roles)) return { error: "Only tutors, coaches and admins can create communities." };
   const db = createAdminClient();
   const name = str(fd, "name", 80);
   if (name.length < 3) return { error: "Give the community a name of at least 3 characters." };

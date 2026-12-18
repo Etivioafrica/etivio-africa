@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ShieldCheck, ShieldOff, UserMinus } from "lucide-react";
 import { Avatar } from "@/components/dash/Avatar";
 import { getCurrentUser } from "@/lib/auth";
-import { communityMembers, getCommunity } from "@/lib/data/communities";
+import { MAX_MODERATORS, communityMembers, getCommunity } from "@/lib/data/communities";
 import { removeMember, setModerator } from "../../actions";
 
 export const metadata = { title: "Community members" };
@@ -27,6 +27,7 @@ async function Members({ params }: Props) {
   // Only people inside the community see who else is in it.
   if (!c || !c.isMember) notFound();
   const members = await communityMembers(c.id);
+  const moderators = members.filter((m) => m.role === "moderator").length;
   const isOwner = c.mine?.role === "owner" || user.roles.includes("super_admin");
 
   return (
@@ -53,7 +54,7 @@ async function Members({ params }: Props) {
                     {m.role === "owner" ? "Owner" : m.role === "moderator" ? "Moderator" : "Member"} · joined {new Date(m.joinedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
                   </small>
                 </span>
-                {isOwner && m.role !== "owner" && (
+                {isOwner && m.role !== "owner" && (m.role === "moderator" || moderators < MAX_MODERATORS) && (
                   <form action={setModerator}>
                     <input type="hidden" name="slug" value={c.slug} />
                     <input type="hidden" name="user_id" value={m.userId} />

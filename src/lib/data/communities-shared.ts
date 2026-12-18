@@ -28,6 +28,8 @@ export type FeedPost = {
   body: string;
   image: string | null;
   category: Category;
+  topic: string | null;
+  pendingReview: boolean;
   pinned: boolean;
   hidden: boolean;
   createdAt: string;
@@ -39,5 +41,9 @@ export type FeedPost = {
 };
 
 export const FEED_PAGE = 20;
+
+// What the feed is narrowed to: a post type, one of the owner's topics, a search, or the week's top posts.
+export type FeedFilter = { category?: Category; topic?: string; q?: string; top?: boolean };
+export const MAX_TOPICS = 8;
 
 export type MemberRow = { userId: string; name: string; avatar: string | null; role: "owner" | "moderator" | "member"; joinedAt: string };

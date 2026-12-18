@@ -1573,6 +1573,7 @@ export type Database = {
       }
       communities: {
         Row: {
+          topics: string[]
           course_id: string | null
           cover_url: string | null
           created_at: string
@@ -1589,6 +1590,7 @@ export type Database = {
           status: string
         }
         Insert: {
+          topics?: string[]
           course_id?: string | null
           cover_url?: string | null
           created_at?: string
@@ -1605,6 +1607,7 @@ export type Database = {
           status?: string
         }
         Update: {
+          topics?: string[]
           course_id?: string | null
           cover_url?: string | null
           created_at?: string
@@ -1762,6 +1765,8 @@ export type Database = {
       }
       community_posts: {
         Row: {
+          topic: string | null
+          pending_review: boolean
           author_id: string | null
           body: string
           category: string
@@ -1776,6 +1781,8 @@ export type Database = {
           pinned: boolean
         }
         Insert: {
+          topic?: string | null
+          pending_review?: boolean
           author_id?: string | null
           body: string
           category?: string
@@ -1790,6 +1797,8 @@ export type Database = {
           pinned?: boolean
         }
         Update: {
+          topic?: string | null
+          pending_review?: boolean
           author_id?: string | null
           body?: string
           category?: string

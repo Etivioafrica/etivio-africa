@@ -15,7 +15,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { moderate } from "@/lib/moderation";
 import { communityFeed, getCommunity } from "@/lib/data/communities";
-import { createPost, editComment, editPost, loadMorePosts, removeMember, setModerator, updateRules } from "@/app/(app)/communities/actions";
+import { approvePost, createPost, editComment, editPost, loadMorePosts, removeMember, setModerator, updateRules } from "@/app/(app)/communities/actions";
 
 const admin = vi.mocked(createAdminClient);
 const me = { id: "u-me", name: "Me", roles: [] as string[] };
@@ -27,7 +27,7 @@ const fd = (o: Record<string, string>) => {
 
 type Role = "owner" | "moderator" | "member";
 const community = (role: Role | null, over: Record<string, unknown> = {}) =>
-  ({ id: "c1", slug: "club", name: "Club", join_mode: "open", mine: role ? { role, status: "active" } : null, isMember: Boolean(role), canModerate: role === "owner" || role === "moderator", ...over }) as never;
+  ({ id: "c1", slug: "club", name: "Club", topics: [] as string[], join_mode: "open", mine: role ? { role, status: "active" } : null, isMember: Boolean(role), canModerate: role === "owner" || role === "moderator", ...over }) as never;
 
 const passed = () => ({ hold: false, record: vi.fn(async () => {}) });
 
@@ -38,7 +38,7 @@ beforeEach(() => {
 
 describe("createPost", () => {
   it("keeps a picture from our storage and a valid category", async () => {
-    const db = fakeClient({ community_posts: [{ data: { id: "p1" } }] });
+    const db = fakeClient({ community_posts: [{ count: 5 }, { data: { id: "p1" } }] });
     admin.mockReturnValue(db as never);
     vi.mocked(getCommunity).mockResolvedValue(community("member"));
     await createPost(null, fd({ slug: "club", body: "Look at this", image_url: "https://cdn.test/posts/a.png", category: "win" }));
@@ -46,11 +46,54 @@ describe("createPost", () => {
   });
 
   it("drops a picture from anywhere else and an unknown category", async () => {
-    const db = fakeClient({ community_posts: [{ data: { id: "p1" } }] });
+    const db = fakeClient({ community_posts: [{ count: 5 }, { data: { id: "p1" } }] });
     admin.mockReturnValue(db as never);
     vi.mocked(getCommunity).mockResolvedValue(community("member"));
     await createPost(null, fd({ slug: "club", body: "Hello there", image_url: "https://evil.test/x.png", category: "constructor" }));
     expect(db.argsOf("community_posts", "insert")[0][0]).toMatchObject({ image_url: null, category: "discussion" });
+  });
+
+  it("holds a new member's first posts for a moderator", async () => {
+    const db = fakeClient({ community_posts: [{ count: 0 }, { count: 0 }, { data: { id: "p1" } }] });
+    admin.mockReturnValue(db as never);
+    vi.mocked(getCommunity).mockResolvedValue(community("member"));
+    await createPost(null, fd({ slug: "club", body: "Hi everyone" }));
+    expect(db.argsOf("community_posts", "insert")[0][0]).toMatchObject({ hidden: true, pending_review: true });
+  });
+
+  it("stops a new member piling up held posts", async () => {
+    const db = fakeClient({ community_posts: [{ count: 0 }, { count: 2 }] });
+    admin.mockReturnValue(db as never);
+    vi.mocked(getCommunity).mockResolvedValue(community("member"));
+    const res = await createPost(null, fd({ slug: "club", body: "Hi again" }));
+    expect(res?.error).toMatch(/still checking/);
+    expect(db.did("community_posts", "insert")).toBe(false);
+  });
+
+  it("never holds a moderator, and only announcements by moderators", async () => {
+    const db = fakeClient({ community_posts: [{ data: { id: "p1" } }] });
+    admin.mockReturnValue(db as never);
+    vi.mocked(getCommunity).mockResolvedValue(community("moderator"));
+    await createPost(null, fd({ slug: "club", body: "Hello all", category: "announcement" }));
+    expect(db.argsOf("community_posts", "insert")[0][0]).toMatchObject({ hidden: false, pending_review: false, category: "announcement" });
+
+    const member = fakeClient({ community_posts: [{ count: 5 }] });
+    admin.mockReturnValue(member as never);
+    vi.mocked(getCommunity).mockResolvedValue(community("member"));
+    expect((await createPost(null, fd({ slug: "club", body: "Hello all", category: "announcement" })))?.error).toMatch(/Only the owner and moderators/);
+  });
+
+  it("keeps a topic only if the owner listed it", async () => {
+    const db = fakeClient({ community_posts: [{ count: 5 }, { data: { id: "p1" } }] });
+    admin.mockReturnValue(db as never);
+    vi.mocked(getCommunity).mockResolvedValue(community("member", { topics: ["Help"] }));
+    await createPost(null, fd({ slug: "club", body: "A question", topic: "Help" }));
+    expect(db.argsOf("community_posts", "insert")[0][0]).toMatchObject({ topic: "Help" });
+
+    const other = fakeClient({ community_posts: [{ count: 5 }, { data: { id: "p2" } }] });
+    admin.mockReturnValue(other as never);
+    await createPost(null, fd({ slug: "club", body: "A question", topic: "Made up" }));
+    expect(other.argsOf("community_posts", "insert")[0][0]).toMatchObject({ topic: null });
   });
 
   it("refuses a non-member", async () => {
@@ -146,8 +189,8 @@ describe("loadMorePosts", () => {
   it("passes a valid category and drops an unknown one", async () => {
     vi.mocked(getCommunity).mockResolvedValue(community("member"));
     vi.mocked(communityFeed).mockResolvedValue({ posts: [], hasMore: false });
-    await loadMorePosts("club", "2026-01-01T00:00:00Z", "win");
-    await loadMorePosts("club", "2026-01-01T00:00:00Z", "__proto__");
+    await loadMorePosts("club", "2026-01-01T00:00:00Z", { category: "win" });
+    await loadMorePosts("club", "2026-01-01T00:00:00Z", { category: "__proto__" });
     expect(vi.mocked(communityFeed).mock.calls.map((c) => c[3]?.category)).toEqual(["win", undefined]);
   });
 });
@@ -197,7 +240,25 @@ describe("removeMember", () => {
   });
 });
 
+describe("approvePost", () => {
+  it("is for moderators only", async () => {
+    const db = fakeClient({ community_posts: [{ data: { id: "p1", author_id: "u-x", community: { slug: "club" } } }] });
+    admin.mockReturnValue(db as never);
+    vi.mocked(getCommunity).mockResolvedValue(community("member"));
+    await approvePost(fd({ post_id: "p1" }));
+    expect(db.did("community_posts", "update")).toBe(false);
+  });
+});
+
 describe("setModerator", () => {
+  it("allows at most two moderators", async () => {
+    const db = fakeClient({ community_members: [{ count: 2 }] });
+    admin.mockReturnValue(db as never);
+    vi.mocked(getCommunity).mockResolvedValue(community("owner"));
+    await setModerator(fd({ slug: "club", user_id: "u-x", make: "1" }));
+    expect(db.did("community_members", "update")).toBe(false);
+  });
+
   it("lets only the owner change roles, and never the owner's own", async () => {
     const asModerator = fakeClient({ community_members: [{ error: null }] });
     admin.mockReturnValue(asModerator as never);

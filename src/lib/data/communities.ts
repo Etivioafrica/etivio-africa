@@ -1,7 +1,7 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isStaff, type AppRole } from "@/lib/roles";
-import { FEED_PAGE, isCategory, type Category, type CommunityCard, type FeedPost, type JoinMode, type MemberRow, type Membership } from "./communities-shared";
+import { FEED_PAGE, isCategory, type CommunityCard, type FeedFilter, type FeedPost, type JoinMode, type MemberRow, type Membership } from "./communities-shared";
 
 export * from "./communities-shared";
 
@@ -38,8 +38,11 @@ export async function listCommunities(userId: string) {
 }
 
 // Tutors start communities (Etivio admins too, for official ones). Course-linked spaces must use a course they teach.
+// An owner can give moderator access to at most this many people.
+export const MAX_MODERATORS = 2;
+
 export function canCreateCommunity(roles: AppRole[]) {
-  return roles.includes("tutor") || roles.includes("super_admin");
+  return roles.includes("tutor") || roles.includes("coach") || roles.includes("super_admin");
 }
 
 // One community for this viewer: details, their membership, and whether they can moderate.
@@ -47,7 +50,7 @@ export async function getCommunity(slug: string, userId: string, roles: AppRole[
   const db = createAdminClient();
   const { data: c } = await db
     .from("communities")
-    .select("id, slug, name, description, cover_url, owner_id, join_mode, course_id, join_question, invite_code, is_official, status, rules, created_at, course:courses(title, slug)")
+    .select("id, slug, name, description, cover_url, owner_id, join_mode, course_id, join_question, invite_code, is_official, status, rules, topics, created_at, course:courses(title, slug)")
     .eq("slug", slug)
     .maybeSingle();
   if (!c || (c.status !== "active" && !isStaff(roles))) return null;
@@ -76,29 +79,40 @@ export async function communityFeed(
   communityId: string,
   userId: string,
   seeHidden = false,
-  { before, category, limit = FEED_PAGE }: { before?: string; category?: Category; limit?: number } = {},
+  { before, category, topic, q: search, top, limit = FEED_PAGE }: { before?: string; limit?: number } & FeedFilter = {},
 ): Promise<{ posts: FeedPost[]; hasMore: boolean }> {
   const db = createAdminClient();
-  let q = db
+  let query = db
     .from("community_posts")
-    .select("id, body, image_url, category, pinned, hidden, created_at, edited_at, comment_count, like_count, author_id, author:profiles(full_name, avatar_url)")
+    .select("id, body, image_url, category, topic, pending_review, pinned, hidden, created_at, edited_at, comment_count, like_count, author_id, author:profiles(full_name, avatar_url)")
     .eq("community_id", communityId);
-  if (!seeHidden) q = q.or(`hidden.eq.false,author_id.eq.${userId}`);
-  if (category) q = q.eq("category", category);
-  if (before) q = q.eq("pinned", false).lt("created_at", before);
-  const { data: rows } = await q.order("pinned", { ascending: false }).order("created_at", { ascending: false }).limit(limit + 1);
+  if (!seeHidden) query = query.or(`hidden.eq.false,author_id.eq.${userId}`);
+  if (category) query = query.eq("category", category);
+  if (topic) query = query.eq("topic", topic);
+  // Search the text of posts; % _ and \ are escaped so they match literally.
+  const term = (search ?? "").trim().slice(0, 60).replace(/[\\%_]/g, (ch) => `\\${ch}`);
+  if (term) query = query.ilike("body", `%${term}%`);
+  if (before) query = query.eq("pinned", false).lt("created_at", before);
+  // "Top this week": the most liked and discussed posts of the last 7 days (one page, no paging).
+  if (top) query = query.gte("created_at", new Date(Date.now() - 7 * 86_400_000).toISOString());
+  const ordered = top
+    ? query.order("like_count", { ascending: false }).order("comment_count", { ascending: false }).order("created_at", { ascending: false })
+    : query.order("pinned", { ascending: false }).order("created_at", { ascending: false });
+  const { data: rows } = await ordered.limit(limit + 1);
   const posts = (rows ?? []).slice(0, limit);
   const ids = posts.map((p) => p.id);
   const { data: liked } = ids.length ? await db.from("community_likes").select("post_id").eq("user_id", userId).in("post_id", ids) : { data: [] };
   const likedSet = new Set((liked ?? []).map((l) => l.post_id));
   const roles = await memberRoles(communityId, posts.map((p) => p.author_id));
   return {
-    hasMore: (rows ?? []).length > limit,
+    hasMore: !top && (rows ?? []).length > limit,
     posts: posts.map((p) => ({
       id: p.id,
       body: p.body,
       image: p.image_url,
       category: isCategory(p.category) ? p.category : "discussion",
+      topic: p.topic,
+      pendingReview: p.pending_review,
       pinned: p.pinned,
       hidden: p.hidden,
       createdAt: p.created_at,

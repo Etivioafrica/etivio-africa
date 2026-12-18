@@ -1,10 +1,10 @@
 "use client";
 import { useActionState, useRef, useState, useTransition } from "react";
-import { Heart, ImagePlus, Loader2, MessageCircle, Pencil, Pin, Send, Trash2, X } from "lucide-react";
+import { Check, Heart, ImagePlus, Loader2, MessageCircle, Pencil, Pin, Send, Trash2, X } from "lucide-react";
 import { Avatar } from "@/components/dash/Avatar";
 import { ReportButton } from "@/components/moderation/ReportButton";
 import { uploadFile } from "@/lib/upload-client";
-import { addComment, createPost, deletePost, editComment, editPost, joinCommunity, loadComments, loadMorePosts, pinPost, toggleLike, updateRules } from "../actions";
+import { addComment, approvePost, createPost, deletePost, editComment, editPost, joinCommunity, loadComments, loadMorePosts, pinPost, toggleLike, updateRules, updateTopics } from "../actions";
 import { CATEGORIES, type Category, type FeedPost, type JoinMode } from "@/lib/data/communities-shared";
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -37,7 +37,7 @@ export function JoinBox({ slug, mode, question, invite, pending }: { slug: strin
   );
 }
 
-export function Composer({ slug, canModerate = false }: { slug: string; canModerate?: boolean }) {
+export function Composer({ slug, canModerate = false, topics = [] }: { slug: string; canModerate?: boolean; topics?: string[] }) {
   const [state, action, busy] = useActionState(createPost, null);
   const [text, setText] = useState("");
   const [category, setCategory] = useState<Category>("discussion");
@@ -100,6 +100,16 @@ export function Composer({ slug, canModerate = false }: { slug: string; canModer
               </option>
             ))}
           </select>
+          {topics.length > 0 && (
+            <select name="topic" defaultValue="" aria-label="Topic" className="et-cm-select">
+              <option value="">No topic</option>
+              {topics.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          )}
         </span>
         <button type="submit" className="et-btn et-btn-primary et-btn-sm" disabled={busy || uploading || text.trim().length < 2}>
           <Send size={14} /> {busy ? "Posting…" : "Post"}
@@ -111,7 +121,7 @@ export function Composer({ slug, canModerate = false }: { slug: string; canModer
 }
 
 // The feed: the first page comes from the server; "Load more" asks for older posts.
-export function Feed({ initial, hasMore, slug, category, canModerate, viewerId }: { initial: FeedPost[]; hasMore: boolean; slug: string; category?: string; canModerate: boolean; viewerId: string }) {
+export function Feed({ initial, hasMore, slug, filter = {}, canModerate, viewerId }: { initial: FeedPost[]; hasMore: boolean; slug: string; filter?: { category?: string; topic?: string; q?: string }; canModerate: boolean; viewerId: string }) {
   const [posts, setPosts] = useState(initial);
   const [more, setMore] = useState(hasMore);
   const [busy, start] = useTransition();
@@ -123,7 +133,7 @@ export function Feed({ initial, hasMore, slug, category, canModerate, viewerId }
     setError("");
     start(async () => {
       try {
-        const next = await loadMorePosts(slug, last.createdAt, category);
+        const next = await loadMorePosts(slug, last.createdAt, filter);
         setPosts((cur) => [...cur, ...next.posts.filter((p) => !cur.some((x) => x.id === p.id))]);
         setMore(next.hasMore);
       } catch {
@@ -132,7 +142,7 @@ export function Feed({ initial, hasMore, slug, category, canModerate, viewerId }
     });
   }
 
-  if (!posts.length) return <p className="et-muted et-cm-empty">{category ? "No posts of this type yet." : "No posts yet. Start the conversation."}</p>;
+  if (!posts.length) return <p className="et-muted et-cm-empty">{filter.category || filter.topic || filter.q ? "Nothing here yet. Try another filter or search." : "No posts yet. Start the conversation."}</p>;
   return (
     <>
       {posts.map((p) => (
@@ -267,6 +277,7 @@ export function PostCard({ post, canModerate, viewerId }: { post: FeedPost; canM
           </small>
         </span>
         {post.category !== "discussion" && <span className={`et-cm-tag is-${post.category}`}>{categoryLabel(post.category)}</span>}
+        {post.topic && <span className="et-cm-tag is-topic">{post.topic}</span>}
         {!mine && <ReportButton type="community_post" id={post.id} />}
         {(canModerate || mine) && (
           <span className="et-cm-tools">
@@ -274,6 +285,14 @@ export function PostCard({ post, canModerate, viewerId }: { post: FeedPost; canM
               <button type="button" className="et-icon-btn" aria-label="Edit post" title="Edit post" onClick={() => (setText(body), setEditing(true))}>
                 <Pencil size={14} />
               </button>
+            )}
+            {canModerate && post.pendingReview && (
+              <form action={approvePost}>
+                <input type="hidden" name="post_id" value={post.id} />
+                <button type="submit" className="et-btn et-btn-primary et-btn-sm" title="Let this post show to everyone">
+                  <Check size={13} /> Approve
+                </button>
+              </form>
             )}
             {canModerate && (
               <form action={pinPost}>
@@ -367,6 +386,35 @@ export function RulesEditor({ slug, rules }: { slug: string; rules: string | nul
       <span className="et-cm-editrow">
         <button type="submit" className="et-btn et-btn-primary et-btn-sm" disabled={busy}>
           {busy ? "Saving…" : "Save rules"}
+        </button>
+        <button type="button" className="et-btn et-btn-ghost et-btn-sm" onClick={() => setOpen(false)}>
+          Close
+        </button>
+      </span>
+      {state?.error && <p className="et-gb-error">{state.error}</p>}
+      {state?.ok && <p className="et-cm-note">{state.ok}</p>}
+    </form>
+  );
+}
+
+// The owner's topics for posts, one per line or separated by commas (up to 8).
+export function TopicsEditor({ slug, topics }: { slug: string; topics: string[] }) {
+  const [state, action, busy] = useActionState(updateTopics, null);
+  const [open, setOpen] = useState(false);
+  if (!open)
+    return (
+      <button type="button" className="et-btn et-btn-ghost et-btn-sm" onClick={() => setOpen(true)}>
+        <Pencil size={13} /> {topics.length ? "Edit topics" : "Add topics"}
+      </button>
+    );
+  return (
+    <form action={action} className="et-cm-join">
+      <input type="hidden" name="slug" value={slug} />
+      <textarea name="topics" rows={4} maxLength={300} defaultValue={topics.join("\n")} aria-label="Post topics" placeholder={"Homework help\nResources\nCareer advice"} style={{ width: "100%" }} />
+      <small className="et-muted">Up to 8 topics, one per line. Members choose one when they post.</small>
+      <span className="et-cm-editrow">
+        <button type="submit" className="et-btn et-btn-primary et-btn-sm" disabled={busy}>
+          {busy ? "Saving…" : "Save topics"}
         </button>
         <button type="button" className="et-btn et-btn-ghost et-btn-sm" onClick={() => setOpen(false)}>
           Close
