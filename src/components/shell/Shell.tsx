@@ -202,7 +202,17 @@ const adminNav = (roles: AppRole[], badges: Record<string, number>): Group[] =>
         label: "People",
         items: [
           { label: "Team", href: "/admin/team", icon: ShieldCheck, area: "team" },
-          { label: "Users", href: "/admin/users", icon: Users, area: "users", badge: badges.applications },
+          {
+            label: "Users",
+            href: "/admin/users",
+            icon: Users,
+            area: "users",
+            badge: badges.applications,
+            children: [
+              { label: "All users", href: "/admin/users" },
+              { label: "Activity", href: "/admin/users/activity" },
+            ],
+          },
           { label: "User analytics", href: "/admin/users/analytics", icon: UserRound, area: "users" },
           { label: "Referrals", href: "/admin/referrals", icon: Gift, area: "financials" },
         ],

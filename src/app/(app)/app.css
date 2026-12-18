@@ -4015,3 +4015,10 @@ button.et-pl-box:hover{border-color:var(--accent)}
 .et-doc-meta dt{color:var(--a-faint);font-weight:600}
 .et-doc-meta dd{margin:0;min-width:0;overflow-wrap:anywhere}
 .et-doc-meta dd a{color:var(--accent);font-weight:600}
+
+/* Admin › Users › Activity */
+.et-activity-who{display:flex;align-items:center;gap:10px;min-width:0}
+.et-activity-who>div{display:flex;flex-direction:column;min-width:0}
+.et-activity-face{width:32px;height:32px;flex:none;border-radius:50%;font-size:13px}
+.et-activity-path{display:inline-block;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;vertical-align:bottom}
+.et-activity-dot{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:#16a34a;vertical-align:middle}
