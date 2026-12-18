@@ -1,27 +1,33 @@
 import Link from "next/link";
-import { Download, Trash2 } from "lucide-react";
 import { PageHead } from "@/components/dash/ui";
 import { ActionForm, SubmitButton } from "@/components/dash/ActionForm";
 import { Uploader } from "@/components/dash/Uploader";
 import { requireAdmin } from "@/lib/admin";
 import { formatBytes, formatDate } from "@/lib/format";
-import { addDocument, deleteDocument } from "./actions";
+import { addDocument } from "./actions";
+import { DocActions } from "./DocActions";
 import { VisibilitySelect } from "./VisibilitySelect";
 import { Select } from "@/components/dash/Select";
 
 export const metadata = { title: "Documents" };
 
-export default async function AdminDocuments({ searchParams }: { searchParams: Promise<{ course?: string; q?: string }> }) {
+export default async function AdminDocuments({ searchParams }: { searchParams: Promise<{ course?: string; q?: string; show?: string }> }) {
   const { db } = await requireAdmin("documents");
   const sp = await searchParams;
   const q = sp.q?.trim() ?? "";
 
   let query = db
     .from("documents")
-    .select("id, title, description, file_url, file_name, file_size, visibility, created_at, course:courses(id, title)")
+    .select(
+      "id, title, description, file_url, file_name, file_size, visibility, download_count, created_at, course:courses(id, title), lesson:lessons(id, title), uploader:profiles!documents_uploaded_by_fkey(id, full_name, username)",
+    )
     .order("created_at", { ascending: false });
   if (sp.course) query = query.eq("course_id", sp.course);
   if (q) query = query.ilike("title", `%${q}%`);
+  const show = sp.show ?? "";
+  if (show === "library") query = query.is("lesson_id", null);
+  if (show === "lesson") query = query.not("lesson_id", "is", null);
+  if (show === "hidden") query = query.eq("visibility", "private");
   const [{ data: docs }, { data: courses }] = await Promise.all([query, db.from("courses").select("id, title").order("title")]);
 
   return (
@@ -41,6 +47,12 @@ export default async function AdminDocuments({ searchParams }: { searchParams: P
                   </option>
                 ))}
               </Select>
+              <Select name="show" defaultValue={show} className="et-input" aria-label="Show">
+                <option value="">All documents</option>
+                <option value="library">Document library</option>
+                <option value="lesson">Lesson files</option>
+                <option value="hidden">Hidden</option>
+              </Select>
               <button type="submit" className="et-btn et-btn-ghost et-btn-sm">
                 Filter
               </button>
@@ -52,7 +64,8 @@ export default async function AdminDocuments({ searchParams }: { searchParams: P
                 <thead>
                   <tr>
                     <th>Document</th>
-                    <th>Course</th>
+                    <th>Added by</th>
+                    <th>Where</th>
                     <th>Visible to</th>
                     <th>Added</th>
                     <th />
@@ -62,29 +75,41 @@ export default async function AdminDocuments({ searchParams }: { searchParams: P
                   {docs.map((d) => (
                     <tr key={d.id}>
                       <td>
-                        <b>{d.title}</b>
+                        <Link href={`/admin/documents/${d.id}`}>
+                          <b>{d.title}</b>
+                        </Link>
                         <small>
                           {d.file_name ?? "File"}
                           {d.file_size ? ` · ${formatBytes(d.file_size)}` : ""}
                         </small>
                       </td>
-                      <td>{d.course ? <Link href={`/admin/courses/${d.course.id}`}>{d.course.title}</Link> : "None"}</td>
+                      <td>
+                        {d.uploader ? (
+                          <>
+                            <Link href={`/admin/users/${d.uploader.id}`}>{d.uploader.full_name || d.uploader.username || "Unnamed"}</Link>
+                            {d.uploader.username ? <small>@{d.uploader.username}</small> : null}
+                          </>
+                        ) : (
+                          <small>Account deleted</small>
+                        )}
+                      </td>
+                      <td>
+                        {d.lesson && d.course ? (
+                          <Link href={`/admin/courses/${d.course.id}/lessons/${d.lesson.id}`}>Lesson: {d.lesson.title}</Link>
+                        ) : (
+                          "Document library"
+                        )}
+                        <small>
+                          {d.course ? d.course.title : "No course"}
+                          {d.download_count ? ` · ${d.download_count} download${d.download_count === 1 ? "" : "s"}` : ""}
+                        </small>
+                      </td>
                       <td>
                         <VisibilitySelect id={d.id} value={d.visibility} />
                       </td>
                       <td>{formatDate(d.created_at)}</td>
                       <td>
-                        <div className="et-row-actions">
-                          <a href={d.file_url} target="_blank" rel="noreferrer" aria-label="Open file" data-tip="Open file">
-                            <Download size={14} />
-                          </a>
-                          <form action={deleteDocument}>
-                            <input type="hidden" name="id" value={d.id} />
-                            <button type="submit" className="is-danger" aria-label="Delete document" data-tip="Delete">
-                              <Trash2 size={14} />
-                            </button>
-                          </form>
-                        </div>
+                        <DocActions id={d.id} url={d.file_url} title={d.title} hidden={d.visibility === "private"} />
                       </td>
                     </tr>
                   ))}
@@ -127,7 +152,7 @@ export default async function AdminDocuments({ searchParams }: { searchParams: P
                 <Select id="visibility" name="visibility" defaultValue="enrolled">
                   <option value="enrolled">Students enrolled in the course</option>
                   <option value="public">Everyone</option>
-                  <option value="private">Admins only</option>
+                  <option value="private">Hidden (admins only)</option>
                 </Select>
               </div>
               <div className="et-form-foot">

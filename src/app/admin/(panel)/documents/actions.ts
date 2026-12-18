@@ -59,3 +59,17 @@ export async function deleteDocument(fd: FormData) {
   await audit(admin.id, "document.delete", { type: "document", id }, { title: data?.title ?? "" });
   refresh();
 }
+
+// Hiding sets the document to admins only. Showing it again gives it back to the course's students, or to everyone
+// when it has no course.
+export async function setDocumentHidden(fd: FormData) {
+  const { admin, db } = await requireAdmin("documents");
+  const id = str(fd, "id");
+  const hide = str(fd, "hidden") === "1";
+  const { data } = await db.from("documents").select("course_id, title").eq("id", id).single();
+  if (!data) return;
+  const visibility: Visibility = hide ? "private" : data.course_id ? "enrolled" : "public";
+  await db.from("documents").update({ visibility }).eq("id", id);
+  await audit(admin.id, hide ? "document.hide" : "document.unhide", { type: "document", id }, { title: data.title });
+  refresh();
+}
