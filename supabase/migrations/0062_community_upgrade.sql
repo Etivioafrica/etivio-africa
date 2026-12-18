@@ -49,5 +49,7 @@ begin
   return new;
 end;
 $$;
+-- 0058 already created a trigger with this name; replace it with this version.
+drop trigger if exists community_members_notify on public.community_members;
 create trigger community_members_notify after insert or update of status on public.community_members
   for each row execute function public.notify_community_member();
