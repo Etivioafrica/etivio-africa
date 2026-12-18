@@ -82,24 +82,30 @@ export async function communityFeed(
   { before, category, topic, q: search, top, limit = FEED_PAGE }: { before?: string; limit?: number } & FeedFilter = {},
 ): Promise<{ posts: FeedPost[]; hasMore: boolean }> {
   const db = createAdminClient();
-  let query = db
-    .from("community_posts")
-    .select("id, body, image_url, category, topic, pending_review, pinned, hidden, created_at, edited_at, comment_count, like_count, author_id, author:profiles(full_name, avatar_url)")
-    .eq("community_id", communityId);
-  if (!seeHidden) query = query.or(`hidden.eq.false,author_id.eq.${userId}`);
-  if (category) query = query.eq("category", category);
-  if (topic) query = query.eq("topic", topic);
-  // Search the text of posts; % _ and \ are escaped so they match literally.
-  const term = (search ?? "").trim().slice(0, 60).replace(/[\\%_]/g, (ch) => `\\${ch}`);
-  if (term) query = query.ilike("body", `%${term}%`);
-  if (before) query = query.eq("pinned", false).lt("created_at", before);
-  // "Top this week": the most liked and discussed posts of the last 7 days (one page, no paging).
-  if (top) query = query.gte("created_at", new Date(Date.now() - 7 * 86_400_000).toISOString());
-  const ordered = top
-    ? query.order("like_count", { ascending: false }).order("comment_count", { ascending: false }).order("created_at", { ascending: false })
-    : query.order("pinned", { ascending: false }).order("created_at", { ascending: false });
-  const { data: rows, error } = await ordered.limit(limit + 1);
-  // A failed read must not look like an empty community: say so (it shows in the server log) instead of "No posts yet".
+  const COLS = "id, body, image_url, category, pinned, hidden, created_at, edited_at, comment_count, like_count, author_id, author:profiles(full_name, avatar_url)";
+  const run = (cols: string) => {
+    let query = db.from("community_posts").select(cols).eq("community_id", communityId);
+    if (!seeHidden) query = query.or(`hidden.eq.false,author_id.eq.${userId}`);
+    if (category) query = query.eq("category", category);
+    if (topic) query = query.eq("topic", topic);
+    // Search the text of posts; % _ and \ are escaped so they match literally.
+    const term = (search ?? "").trim().slice(0, 60).replace(/[\\%_]/g, (ch) => `\\${ch}`);
+    if (term) query = query.ilike("body", `%${term}%`);
+    if (before) query = query.eq("pinned", false).lt("created_at", before);
+    // "Top this week": the most liked and discussed posts of the last 7 days (one page, no paging).
+    if (top) query = query.gte("created_at", new Date(Date.now() - 7 * 86_400_000).toISOString());
+    const ordered = top
+      ? query.order("like_count", { ascending: false }).order("comment_count", { ascending: false }).order("created_at", { ascending: false })
+      : query.order("pinned", { ascending: false }).order("created_at", { ascending: false });
+    return ordered.limit(limit + 1);
+  };
+  // The newer columns (topic, pending_review) can briefly be unknown to the API after a migration. If reading them
+  // fails, log why and read the original columns so the feed still shows. Only if that fails too is it an error.
+  let { data: rows, error } = await run(`${COLS}, topic, pending_review`);
+  if (error) {
+    console.error("communityFeed (with topics) failed", error.code, error.message);
+    ({ data: rows, error } = await run(COLS));
+  }
   if (error) {
     console.error("communityFeed failed", error.code, error.message);
     throw new Error("Could not load the posts.");
@@ -116,8 +122,8 @@ export async function communityFeed(
       body: p.body,
       image: p.image_url,
       category: isCategory(p.category) ? p.category : "discussion",
-      topic: p.topic,
-      pendingReview: p.pending_review,
+      topic: "topic" in p ? ((p as { topic?: string | null }).topic ?? null) : null,
+      pendingReview: "pending_review" in p ? !!(p as { pending_review?: boolean }).pending_review : false,
       pinned: p.pinned,
       hidden: p.hidden,
       createdAt: p.created_at,
