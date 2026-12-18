@@ -82,7 +82,7 @@ export async function communityFeed(
   { before, category, topic, q: search, top, limit = FEED_PAGE }: { before?: string; limit?: number } & FeedFilter = {},
 ): Promise<{ posts: FeedPost[]; hasMore: boolean }> {
   const db = createAdminClient();
-  const COLS = "id, body, image_url, category, pinned, hidden, created_at, edited_at, comment_count, like_count, author_id, author:profiles(full_name, avatar_url)";
+  const COLS = "id, body, image_url, category, pinned, hidden, created_at, edited_at, comment_count, like_count, author_id, author:profiles!community_posts_author_id_fkey(full_name, avatar_url)";
   const run = (cols: string) => {
     let query = db.from("community_posts").select(cols).eq("community_id", communityId);
     if (!seeHidden) query = query.or(`hidden.eq.false,author_id.eq.${userId}`);

@@ -160,7 +160,7 @@ export async function addComment(postId: string, body: string): Promise<Result &
 export async function loadComments(postId: string) {
   const a = await postAccess(postId);
   if (!a || !a.c.isMember) return [];
-  const { data } = await a.db.from("community_comments").select("id, body, created_at, edited_at, hidden, author_id, author:profiles(full_name)").eq("post_id", postId).order("created_at").limit(200);
+  const { data } = await a.db.from("community_comments").select("id, body, created_at, edited_at, hidden, author_id, author:profiles!community_comments_author_id_fkey(full_name)").eq("post_id", postId).order("created_at").limit(200);
   // Held comments show only to whoever wrote them and to moderators.
   const roles = await memberRoles(a.c.id, (data ?? []).map((c) => c.author_id));
   return (data ?? []).filter((c) => !c.hidden || c.author_id === a.user.id || a.c.canModerate).map((c) => ({ id: c.id, body: c.body, createdAt: c.created_at, editedAt: c.edited_at, author: c.author?.full_name || "Member", role: roles.get(c.author_id ?? ""), mine: c.author_id === a.user.id }));
