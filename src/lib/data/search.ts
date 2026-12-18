@@ -288,5 +288,31 @@ export async function searchAll(q: string, f: SearchFilters, viewerId: string): 
   if (!results.length) {
     await db.from("search_misses").insert({ query: q.slice(0, 200), filters: f, user_id: viewerId });
   }
+  await saveHistory(viewerId, q, results.length);
   return results;
+}
+
+// History: one row per query per person (the latest search moves it to the top), last 50 kept.
+const HISTORY_KEEP = 50;
+
+async function saveHistory(userId: string, q: string, results: number) {
+  const db = createAdminClient();
+  const query = q.slice(0, 200);
+  await db.from("search_history").delete().eq("user_id", userId).ilike("query", query.replace(/[%_\\]/g, "\\$&"));
+  await db.from("search_history").insert({ user_id: userId, query, results });
+  const { data } = await db.from("search_history").select("id").eq("user_id", userId).order("created_at", { ascending: false }).range(HISTORY_KEEP, HISTORY_KEEP + 50);
+  if (data?.length) await db.from("search_history").delete().in("id", data.map((r) => r.id));
+}
+
+export type HistoryItem = { id: number; query: string; results: number; at: string };
+
+export async function searchHistory(userId: string, limit = 20): Promise<HistoryItem[]> {
+  const { data } = await createAdminClient().from("search_history").select("id, query, results, created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(limit);
+  return (data ?? []).map((r) => ({ id: r.id, query: r.query, results: r.results, at: r.created_at }));
+}
+
+export async function removeHistory(userId: string, id?: number) {
+  let r = createAdminClient().from("search_history").delete().eq("user_id", userId);
+  if (id) r = r.eq("id", id);
+  await r;
 }

@@ -4,7 +4,9 @@ import { PageHead } from "@/components/dash/ui";
 import { getCurrentUser } from "@/lib/auth";
 import { campusTopics } from "@/lib/data/campus";
 import { COUNTRIES, isCountry } from "@/lib/countries";
-import { SEARCH_DATES, SEARCH_TYPES, isSearchType, searchAll, type SearchFilters, type SearchHit } from "@/lib/data/search";
+import { History, X } from "lucide-react";
+import { clearSearches, removeSearch } from "./actions";
+import { SEARCH_DATES, SEARCH_TYPES, isSearchType, searchAll, searchHistory, type SearchFilters, type SearchHit } from "@/lib/data/search";
 
 export const metadata = { title: "Search" };
 
@@ -37,6 +39,7 @@ async function Results({ searchParams }: Props) {
     since: date ? new Date(clock() - date.days * 86_400_000).toISOString() : undefined,
   };
   const hits = q.length >= 2 ? await searchAll(q, f, user.id) : null;
+  const history = hits === null ? await searchHistory(user.id) : [];
 
   const link = (type?: string) => {
     const u = new URLSearchParams();
@@ -88,7 +91,37 @@ async function Results({ searchParams }: Props) {
         </div>
       </div>
       {hits === null ? (
-        <p className="et-empty">Type at least two letters to search.</p>
+        history.length ? (
+          <div className="et-search-history">
+            <div className="et-search-history-head">
+              <b>
+                <History size={15} /> Recent searches
+              </b>
+              <form action={clearSearches}>
+                <button className="et-link-btn">Clear all</button>
+              </form>
+            </div>
+            <ul>
+              {history.map((h) => (
+                <li key={h.id}>
+                  <Link href={`/search?q=${encodeURIComponent(h.query)}`}>
+                    <span>{h.query}</span>
+                    <small>
+                      {h.results} {h.results === 1 ? "result" : "results"} · {day(h.at)}
+                    </small>
+                  </Link>
+                  <form action={removeSearch.bind(null, h.id)}>
+                    <button className="et-icon-btn" aria-label={`Remove ${h.query} from history`}>
+                      <X size={15} />
+                    </button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <p className="et-empty">Type at least two letters to search. Your recent searches will show here.</p>
+        )
       ) : hits.length ? (
         <ul className="et-search-list">
           {hits.map((h) => (
