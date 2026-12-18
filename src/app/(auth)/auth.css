@@ -112,3 +112,14 @@
 }
 @media(max-width:600px) and (prefers-reduced-motion:reduce){.et-auth-faces img{animation:none}}
 /* Installed on the home screen: fill to the very bottom of the screen. */
+
+/* Featured learner work under the forms. */
+.et-auth-stack{display:flex;flex-direction:column;align-items:center;gap:22px;width:100%}
+.et-auth-showcase{width:100%;max-width:420px;font-size:13.5px}
+.et-auth-showcase>b{display:block;margin-bottom:8px;font-size:12.5px;letter-spacing:.02em;opacity:.75}
+.et-auth-showcase ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.et-auth-showcase li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid rgba(128,128,128,.28);border-radius:12px}
+.et-auth-showcase li span{display:flex;flex-direction:column;min-width:0}
+.et-auth-showcase li b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.et-auth-showcase li small{opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.et-auth-showcase li a{flex-shrink:0;font-weight:600;text-decoration:none;white-space:nowrap}

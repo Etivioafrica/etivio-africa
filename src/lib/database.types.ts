@@ -88,6 +88,7 @@ export type Database = {
       }
       project_submissions: {
         Row: {
+          show_publicly: boolean
           created_at: string
           feedback: string | null
           id: string
@@ -102,6 +103,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          show_publicly?: boolean
           created_at?: string
           feedback?: string | null
           id?: string
@@ -116,6 +118,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          show_publicly?: boolean
           created_at?: string
           feedback?: string | null
           id?: string

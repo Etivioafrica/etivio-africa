@@ -4,7 +4,7 @@ import { ActionForm, SubmitButton } from "@/components/dash/ActionForm";
 import { Uploader } from "@/components/dash/Uploader";
 import { submitProject } from "../actions";
 
-export function SubmitForm({ projectId, initial }: { projectId: string; initial?: { title: string; summary: string; link: string } }) {
+export function SubmitForm({ projectId, initial }: { projectId: string; initial?: { title: string; summary: string; link: string; showPublicly: boolean } }) {
   return (
     <ActionForm action={submitProject} toast>
       <input type="hidden" name="project_id" value={projectId} />
@@ -25,6 +25,12 @@ export function SubmitForm({ projectId, initial }: { projectId: string; initial?
         <Uploader name="work_file" kind="work" label="Upload your work" />
         <small>PDF, Office file, zip, image or audio, up to 25 MB. An uploaded file replaces the link above.</small>
       </div>
+      <label className="et-check" style={{ display: "flex", gap: 8, alignItems: "flex-start", margin: "4px 0 12px" }}>
+        <input type="checkbox" name="show_publicly" defaultChecked={initial?.showPublicly ?? false} style={{ marginTop: 3 }} />
+        <span>
+          Allow Etivio to show my work publicly if a tutor features it (your first name and your title only). You can change this any time.
+        </span>
+      </label>
       <SubmitButton pendingLabel="Sending…">{initial ? "Update submission" : "Submit your work"}</SubmitButton>
     </ActionForm>
   );

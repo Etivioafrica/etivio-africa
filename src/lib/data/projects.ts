@@ -1,4 +1,5 @@
 import "server-only";
+import { cacheLife } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // Projects: practical briefs from tutors and coaches, learner submissions, and the public showcase.
@@ -115,7 +116,7 @@ export async function getProject(id: string) {
 
 export async function submissionsFor(projectId: string, opts: { featuredOnly?: boolean } = {}) {
   let q = createAdminClient().from("project_submissions").select(S_COLS).eq("project_id", projectId).order("created_at", { ascending: false });
-  q = opts.featuredOnly ? q.eq("status", "featured") : q.neq("status", "hidden");
+  q = opts.featuredOnly ? q.eq("status", "featured").eq("show_publicly", true) : q.neq("status", "hidden");
   const { data } = await q;
   return toSubmissions(data ?? []);
 }
@@ -126,8 +127,32 @@ export async function mySubmissions(userId: string) {
 }
 
 export async function featuredSubmissions(limit = 24) {
-  const { data } = await createAdminClient().from("project_submissions").select(S_COLS).eq("status", "featured").order("reviewed_at", { ascending: false }).limit(limit);
+  const { data } = await createAdminClient().from("project_submissions").select(S_COLS).eq("status", "featured").eq("show_publicly", true).order("reviewed_at", { ascending: false }).limit(limit);
   return toSubmissions(data ?? []);
 }
 
 export const LEVELS: Record<string, string> = { beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced" };
+
+// A few pieces of featured work for the sign-up and sign-in pages, each with the open project it came from so the
+// visitor can "do this project". First names only. Cached for a few minutes: these pages are visited by everyone.
+export type ShowcaseItem = { projectId: string; project: string; title: string; by: string };
+export async function authShowcase(limit = 3): Promise<ShowcaseItem[]> {
+  "use cache";
+  cacheLife({ stale: 60, revalidate: 600, expire: 86400 });
+  const db = createAdminClient();
+  const { data: subs } = await db.from("project_submissions").select(S_COLS).eq("status", "featured").eq("show_publicly", true).order("reviewed_at", { ascending: false }).limit(12);
+  if (!subs?.length) return [];
+  const { data: projects } = await db.from("projects").select("id, title").eq("status", "open").in("id", [...new Set(subs.map((s) => s.project_id))]);
+  const titles = new Map((projects ?? []).map((p) => [p.id, p.title]));
+  const who = await people(subs.map((s) => s.user_id));
+  const seen = new Set<string>();
+  const out: ShowcaseItem[] = [];
+  for (const s of subs) {
+    const project = titles.get(s.project_id);
+    if (!project || seen.has(s.project_id)) continue; // one card per project
+    seen.add(s.project_id);
+    out.push({ projectId: s.project_id, project, title: s.title, by: (who.get(s.user_id)?.name ?? "A learner").split(/\s+/)[0] });
+    if (out.length === limit) break;
+  }
+  return out;
+}
