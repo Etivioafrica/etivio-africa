@@ -135,7 +135,7 @@ Paper: section 22.
 
 Done when: the card shows a monthly number with a breakdown and a per-country view.
 
-## Step 9. Low-data and languages  [~] (data saver shipped 2026-12-19, no migration; French and language field not started)
+## Step 9. Low-data and languages  [~] (data saver shipped 2026-12-19; Translate link PR #129; language picker + i18n core part 2; French screens part 3, language field part 4 to do)
 Paper: sections 3, 11, 20.
 
 - Low-data mode toggle (no autoplay video, compressed images, text-first pages); check page weights.

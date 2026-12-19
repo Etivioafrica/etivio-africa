@@ -1,11 +1,15 @@
 import { Suspense } from "react";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import Shell from "@/components/shell/Shell";
 import { getCurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { showsTeach } from "@/lib/roles";
 import { featuresFor } from "@/lib/data/features";
 import { getGuideState } from "@/lib/data/guide";
+import { I18nProvider } from "@/lib/i18n/client";
+import { DEFAULT_LOCALE, LANG_COOKIE, SUGGEST_LOCALES, isLocale, suggestLocale } from "@/lib/i18n/config";
+import { LanguagePrompt } from "@/components/shell/LanguagePrompt";
+import { dictFor } from "@/lib/i18n/server";
 import "@/app/(app)/app.css";
 
 // The signed-in app frame (sidebar + top bar). Used by the app and by shared pages (public profiles) when the
@@ -24,31 +28,46 @@ async function AuthedShell({ children }: { children: React.ReactNode }) {
   // without a navigation still triggers the celebration.
   const supabase = await createClient();
   const [{ data: unseen }, jar, features, guide] = await Promise.all([
-    supabase.from("user_badges").select("badge_id").eq("user_id", user.id).is("seen_at", null),
+    supabase
+      .from("user_badges")
+      .select("badge_id")
+      .eq("user_id", user.id)
+      .is("seen_at", null),
     cookies(),
     featuresFor(user.roles),
     getGuideState(user.id),
   ]);
+  const lang = jar.get(LANG_COOKIE)?.value;
+  const locale = isLocale(lang) ? lang : DEFAULT_LOCALE;
+  // No language picked yet: maybe offer one (only languages whose main screens are translated).
+  let suggest = null;
+  if (!lang) {
+    const h = await headers();
+    const s = suggestLocale(h.get("accept-language"), h.get("x-vercel-ip-country"));
+    suggest = s && SUGGEST_LOCALES.includes(s) ? s : null;
+  }
   return (
-    <Shell
-      user={{
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        roles: user.roles,
-        avatarUrl: user.avatarUrl,
-        showTeach: showsTeach(user.roles, user.tutorApplication),
-      }}
-      needsOnboarding={user.needsOnboarding}
-      needsUsername={!user.username}
-      lastSide={jar.get("et-side")?.value === "teach" ? "teach" : "learn"}
-      lowData={jar.get("et-lowdata")?.value === "1"}
-      features={features}
-      unseenBadges={(unseen ?? []).map((b) => b.badge_id).join(",")}
-      guide={guide}
-    >
-      {children}
-    </Shell>
+    <I18nProvider locale={locale} dict={dictFor(locale)}>
+      <Shell
+        user={{
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          roles: user.roles,
+          avatarUrl: user.avatarUrl,
+          showTeach: showsTeach(user.roles, user.tutorApplication),
+        }}
+        needsOnboarding={user.needsOnboarding}
+        needsUsername={!user.username}
+        lastSide={jar.get("et-side")?.value === "teach" ? "teach" : "learn"}
+        lowData={jar.get("et-lowdata")?.value === "1"}
+        features={features}
+        unseenBadges={(unseen ?? []).map((b) => b.badge_id).join(",")}
+        guide={guide}
+      >
+        {children}
+      </Shell>
+    </I18nProvider>
   );
 }
 
@@ -61,7 +80,11 @@ export function ShellSkeleton() {
         </div>
         <div className="et-nav">
           {Array.from({ length: 6 }, (_, i) => (
-            <div key={i} className="et-skel" style={{ height: 34, marginBottom: 6 }} />
+            <div
+              key={i}
+              className="et-skel"
+              style={{ height: 34, marginBottom: 6 }}
+            />
           ))}
         </div>
       </aside>
