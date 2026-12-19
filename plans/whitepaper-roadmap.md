@@ -162,7 +162,7 @@ To agree with the owner before building (proposals, nothing decided):
 
 Done when: the agreed items ship and the admin Referrals page shows the full funnel (clicks, signups, paid, credit).
 
-## Step 11. Course outcomes: completed projects shown on courses  [~] (branch feat/course-outcomes, migration 0091 waiting for owner)
+## Step 11. Course outcomes: completed projects shown on courses  [~] (shipped 2026-12-19, PR #126, migration 0091 applied)
 Added 2026-12-18 at the owner's request.
 
 Coaches (and tutors) can add proof of what students built on a course:
