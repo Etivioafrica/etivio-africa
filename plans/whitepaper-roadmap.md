@@ -144,7 +144,7 @@ Paper: sections 3, 11, 20.
 
 Done when: low-data mode cuts page weight noticeably, and the app can switch to French for the main screens.
 
-## Step 10. Referral program  [~] (branch feat/referrals-v2, migration 0093 waiting for owner; picked 2026-12-19: dashboard + funnel, share pack, fraud checks + clawback, tutor referrals from Etivio fee; milestones skipped)
+## Step 10. Referral program  [~] (shipped 2026-12-19, PR #128, migration 0093 applied; picked 2026-12-19: dashboard + funnel, share pack, fraud checks + clawback, tutor referrals from Etivio fee; milestones skipped)
 Added 2026-12-18 at the owner's request.
 
 What exists (migration 0060, live): everyone has an invite link (etivio.co/r/<code>); a friend who signs up through it
