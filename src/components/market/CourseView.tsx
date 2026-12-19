@@ -36,7 +36,7 @@ export type CourseData = NonNullable<Awaited<ReturnType<typeof getCourseDetails>
 // The course details page (Udemy-style), shared by the in-app page and the public /courses/[slug] page.
 // Call connection() before rendering: the "New" badge depends on today's date.
 // `exploreBase` keeps the breadcrumb on the page's own marketplace: the public /explore, or /learn/explore inside the app.
-export function CourseView({ data, exploreBase = "/explore" }: { data: CourseData; exploreBase?: string }) {
+export function CourseView({ data, exploreBase = "/explore", related }: { data: CourseData; exploreBase?: string; related?: React.ReactNode }) {
   const { course, instructor, modules, stats, reviews, enrolled, saved, signedIn, accessEnded, accessEndsAt } = data;
   const publicPath = `/courses/${course.slug}`;
   const free = course.priceMinor === 0;
@@ -279,6 +279,8 @@ export function CourseView({ data, exploreBase = "/explore" }: { data: CourseDat
               <div className="et-rich et-cd-desc" dangerouslySetInnerHTML={{ __html: sanitizeRichText(toHtml(course.description)) }} />
             </section>
           )}
+
+          {related}
 
           <section className="et-ud-section" id="instructor">
             <h2>Instructor</h2>

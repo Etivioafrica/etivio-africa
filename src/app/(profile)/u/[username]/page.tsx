@@ -6,6 +6,7 @@ import { Cover, Progress } from "@/components/dash/ui";
 import { ProfileHero } from "@/components/dash/ProfileView";
 import { getPublicProfile, type PublicCourse } from "@/lib/data/public-profile";
 import Link from "next/link";
+import { contributionsOf } from "@/lib/data/loop";
 import { formatDate } from "@/lib/format";
 import { campusFeed, followCounts, peopleToFollow, viewerFollows, type CampusPost } from "@/lib/data/campus";
 import { createClient } from "@/lib/supabase/server";
@@ -56,7 +57,7 @@ async function PublicProfileContent({ params, searchParams }: Props) {
   const me = session ? await getCurrentUser() : null;
   const viewer = me ? { id: me.id, staff: isStaff(me.roles), name: me.name || me.email, avatar: me.avatarUrl } : null;
   const self = me?.id === profile.id;
-  const [feed, teams, events, sp, follows, myFollows, people] = await Promise.all([
+  const [feed, teams, events, sp, follows, myFollows, people, contrib] = await Promise.all([
     campusFeed(viewer ?? NOBODY, { authorId: profile.id }),
     myTeams(profile.id),
     eventsForUser(profile.id),
@@ -64,7 +65,9 @@ async function PublicProfileContent({ params, searchParams }: Props) {
     followCounts(profile.id),
     me && !self ? viewerFollows(me.id) : Promise.resolve(new Set<string>()),
     me ? peopleToFollow(me.id, 4) : Promise.resolve([]),
+    contributionsOf(profile.id),
   ]);
+  const contribCount = contrib.accepted.length + contrib.projects.length;
   const posts = feed.posts.filter((p) => !p.repostOf);
   const reposts = feed.posts.filter((p) => p.repostOf);
   const projects = teams.filter((t) => t.mine?.status === "active" && !t.hidden);
@@ -77,6 +80,7 @@ async function PublicProfileContent({ params, searchParams }: Props) {
     { id: "projects", label: "Projects", n: projects.length },
     { id: "events", label: "Events", n: events.length },
     ...(teaching.length ? [{ id: "courses", label: "Courses", n: teaching.length }] : []),
+    ...(contribCount ? [{ id: "contributions", label: "Contributions", n: contribCount }] : []),
     ...(data.certificates.length ? [{ id: "certificates", label: "Certificates", n: data.certificates.length }] : []),
   ];
   const tab = tabs.some((t) => t.id === sp.tab) ? sp.tab! : "posts";
@@ -156,6 +160,35 @@ async function PublicProfileContent({ params, searchParams }: Props) {
             <p className="et-empty">No events yet.</p>
           ))}
         {tab === "courses" && <CourseGrid courses={teaching} />}
+        {tab === "contributions" && (
+          <ul className="et-pub-list">
+            {contrib.projects.map((p) => (
+              <li key={`p-${p.id}`}>
+                <Link href={`/highway/teams/${p.id}`} className="et-pub-item">
+                  <span className="et-pub-item-top">
+                    <b>{p.title}</b>
+                    <span className="et-cps-stage is-launched">Published project</span>
+                  </span>
+                  <small className="et-muted">
+                    {p.role === "owner" ? "Started and led it" : p.contribution || "Contributor"}
+                    {p.at ? ` · ${formatDate(p.at)}` : ""}
+                  </small>
+                </Link>
+              </li>
+            ))}
+            {contrib.accepted.map((a) => (
+              <li key={`a-${a.postId}`}>
+                <Link href={`/highway/${a.postId}`} className="et-pub-item">
+                  <span className="et-pub-item-top">
+                    <b>{a.question || "Highway question"}</b>
+                    <span className="et-cps-stage is-building">Accepted answer</span>
+                  </span>
+                  {a.at && <small className="et-muted">Answered {formatDate(a.at)}</small>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
         {tab === "certificates" && (
           <ul className="et-feed">
             {data.certificates.map((c) => (
@@ -165,7 +198,7 @@ async function PublicProfileContent({ params, searchParams }: Props) {
                   <b style={{ color: "var(--a-fg)" }}>{c.courseTitle}</b>
                   <br />
                   <small className="et-muted">
-                    Issued {formatDate(c.issuedAt)} · ID {c.code}
+                    Issued by Etivio {formatDate(c.issuedAt)} · Finished every lesson and quiz · ID {c.code}
                   </small>
                 </span>
                 <Link href={`/certificate/${c.code}`} className="et-btn et-btn-ghost et-btn-sm">
