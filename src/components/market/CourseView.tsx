@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Translatable } from "@/components/translate/Translate";
 import { Award, BarChart3, BookOpen, CalendarDays, Check, ChevronRight, Clock, FileText, Heart, Infinity as Lifetime, ListChecks, Paperclip, PlayCircle, Star, Users } from "lucide-react";
 import { Cover } from "@/components/dash/ui";
 import { Avatar } from "@/components/dash/Avatar";
@@ -276,7 +277,9 @@ export function CourseView({ data, exploreBase = "/explore", related }: { data: 
             <section className="et-ud-section">
               <h2>Description</h2>
               {/* Plain text from the course editor: blank lines make paragraphs and "## " lines make headings. */}
-              <div className="et-rich et-cd-desc" dangerouslySetInnerHTML={{ __html: sanitizeRichText(toHtml(course.description)) }} />
+              <Translatable text={course.description}>
+                <div className="et-rich et-cd-desc" dangerouslySetInnerHTML={{ __html: sanitizeRichText(toHtml(course.description)) }} />
+              </Translatable>
             </section>
           )}
 

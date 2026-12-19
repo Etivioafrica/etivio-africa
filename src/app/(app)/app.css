@@ -4167,3 +4167,13 @@ button.et-pl-box:hover{border-color:var(--accent)}
 .et-inv-extra a:hover,.et-inv-extra button:hover{color:#fff}
 .et-ref-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 12px}
 .et-ref-head h2{margin:0;font-size:16px;font-weight:700}
+
+/* Translate (free: on-device, else Google Translate's website) */
+.et-tr-bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:6px;font-size:12px;color:var(--a-muted)}
+.et-tr-bar span{display:inline-flex;align-items:center;gap:5px}
+.et-tr-bar button{display:inline-flex;align-items:center;gap:5px;padding:0;border:0;background:none;color:var(--a-muted);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.et-tr-bar button:hover{color:var(--a-fg)}
+.et-tr-out{margin:0;white-space:pre-wrap;line-height:1.6}
+.et-tr-pick{height:28px;padding:0 8px;border:1px solid var(--a-border);border-radius:8px;background:var(--a-panel);color:var(--a-fg);font:inherit;font-size:12px}
+.et-tr-spin{animation:et-spin 1s linear infinite}
+.et-pb-body{display:flex;flex-direction:column;gap:14px}

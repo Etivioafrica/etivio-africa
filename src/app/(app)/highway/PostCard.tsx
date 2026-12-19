@@ -1,4 +1,5 @@
 "use client";
+import { Translatable } from "@/components/translate/Translate";
 import { Fragment, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -35,12 +36,12 @@ function ago(iso: string) {
 
 
 // Post text with #hashtags, @usernames and web links made clickable. Everything else stays plain text.
-export function CampusText({ text, clamp }: { text: string; clamp?: number }) {
+export function CampusText({ text, clamp, translate = true }: { text: string; clamp?: number; translate?: boolean }) {
   const [open, setOpen] = useState(false);
   const long = !!clamp && text.length > clamp && !open;
   const shown = long ? `${text.slice(0, clamp).trimEnd()}…` : text;
   const parts = shown.split(/((?:^|(?<=\s))#[A-Za-z0-9_]{2,30}|(?:^|(?<=\s))@[A-Za-z0-9_.]{2,30}|https?:\/\/[^\s]+)/g);
-  return (
+  const para = (
     <p className="et-cps-text">
       {parts.map((p, i) => {
         if (p.startsWith("#") && p.length > 2)
@@ -70,6 +71,7 @@ export function CampusText({ text, clamp }: { text: string; clamp?: number }) {
       )}
     </p>
   );
+  return translate ? <Translatable text={text}>{para}</Translatable> : para;
 }
 
 // Profiles already looked up this visit, so hovering again is instant.
@@ -179,7 +181,7 @@ function Thread({ post, full }: { post: CampusPost; full: boolean }) {
           <Face author={post.author} small />
           <div>
             <Who author={post.author} at={post.createdAt} />
-            <CampusText text={text} clamp={full ? undefined : 280} />
+            <CampusText text={text} clamp={full ? undefined : 280} translate={false} />
           </div>
         </li>
       ))}
