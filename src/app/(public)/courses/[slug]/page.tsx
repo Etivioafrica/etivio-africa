@@ -6,6 +6,9 @@ import { connection } from "next/server";
 import { CourseView } from "@/components/market/CourseView";
 import { getCourseDetails } from "@/lib/data/learn";
 import { itemMeta } from "@/lib/data/marketplace";
+import Link from "next/link";
+import { CheckCircle2, Hammer, MessageCircleQuestion } from "lucide-react";
+import { projectsFor, questionsFor } from "@/lib/data/loop";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -37,6 +40,8 @@ async function Course({ params }: Props) {
   if (!data) notFound();
   await connection();
   const { course: c, instructor, stats } = data;
+  const skills = c.skills ?? [];
+  const [questions, projects] = await Promise.all([questionsFor({ category: c.category, title: c.title, skills }), projectsFor({ id: c.id, skills })]);
   return (
     <>
       <JsonLd
@@ -49,7 +54,51 @@ async function Course({ params }: Props) {
           ]),
         ]}
       />
-      <CourseView data={data} />
+      <CourseView data={data} related={<Related questions={questions} projects={projects} />} />
     </>
+  );
+}
+
+// The learning loop on a course: questions people ask about the subject on Highway, and open projects that use it.
+function Related({ questions, projects }: { questions: Awaited<ReturnType<typeof questionsFor>>; projects: Awaited<ReturnType<typeof projectsFor>> }) {
+  if (!questions.length && !projects.length) return null;
+  return (
+    <section className="et-ud-section et-loop">
+      <h2>Put it to use</h2>
+      {questions.length > 0 && (
+        <>
+          <h3>
+            <MessageCircleQuestion size={15} /> Questions on Highway
+          </h3>
+          <ul className="et-loop-rows">
+            {questions.map((q) => (
+              <li key={q.id}>
+                <Link href={`/highway/${q.id}`}>
+                  <span>{q.body.length > 140 ? `${q.body.slice(0, 138).trimEnd()}...` : q.body}</span>
+                  <small>{q.answered ? <><CheckCircle2 size={12} /> Answered</> : `${q.comments} ${q.comments === 1 ? "answer" : "answers"}`}</small>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {projects.length > 0 && (
+        <>
+          <h3>
+            <Hammer size={15} /> Open projects that use this
+          </h3>
+          <ul className="et-loop-rows">
+            {projects.map((p) => (
+              <li key={p.id}>
+                <Link href={`/highway/teams/${p.id}`}>
+                  <span>{p.title}</span>
+                  <small>{p.members}/{p.max} people</small>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }

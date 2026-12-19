@@ -105,7 +105,7 @@ Keep coach briefs + student submissions exactly as they are. Add a second projec
 
 Done when: someone can start an open project, two people join, a milestone is completed, and it is published.
 
-## Step 6. Learning loop links  [ ]
+## Step 6. Learning loop links  [x] (shipped 2026-12-19, no migration)
 Paper: section 10 and 19 (question -> discussion -> resource -> project -> evidence -> learning resource).
 
 - On a Highway question: "Learn this" shows related courses (by topic).

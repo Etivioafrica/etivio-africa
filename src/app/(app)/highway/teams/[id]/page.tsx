@@ -5,6 +5,7 @@ import { ArrowLeft, Check, ExternalLink, Flag, Link2, ListChecks, MessagesSquare
 import { ActionForm, SubmitButton } from "@/components/dash/ActionForm";
 import { Avatar } from "@/components/dash/Avatar";
 import { getCurrentUser } from "@/lib/auth";
+import { coursesFor } from "@/lib/data/loop";
 import { campusOn } from "@/lib/data/campus";
 import { MILESTONE_STATUS, TEAM_KINDS, getTeam, getWorkspace, isEnded, publishedView, type Team, type Workspace } from "@/lib/data/campus-teams";
 import { addLink, addMilestone, addTask, decideRequest, deleteLink, deleteMilestone, deletePost, deleteTask, leaveTeam, postMessage, publishTeam, removeMember, requestToJoin, setMilestone, setTeamStatus, toggleTask, updateTeam } from "../actions";
@@ -32,7 +33,7 @@ async function TeamView({ params }: Props) {
   const team = await getTeam(id, user.id);
   if (!team) notFound();
   const ws = team.isMember ? await getWorkspace(team.id, user.id, team.isOwner) : null;
-  const pub = team.status === "published" ? await publishedView(team.id) : null;
+  const [pub, courses] = await Promise.all([team.status === "published" ? publishedView(team.id) : Promise.resolve(null), coursesFor({ skills: team.skills, text: `${team.title} ${team.deliverable}` })]);
   const kind = TEAM_KINDS.find((k) => k.value === team.kind)?.label ?? "Project";
   const statusText = { open: "", closed: " · Closed to new people", done: " · Finished", published: " · Published", archived: " · Archived" }[team.status];
 
@@ -97,7 +98,9 @@ async function TeamView({ params }: Props) {
             {team.skills.length > 0 && (
               <span className="et-tm-skills">
                 {team.skills.map((s) => (
-                  <i key={s}>{s}</i>
+                  <Link key={s} href={`/search?type=course&q=${encodeURIComponent(s)}`} title={`Courses on ${s}`}>
+                    <i>{s}</i>
+                  </Link>
                 ))}
               </span>
             )}
@@ -132,6 +135,18 @@ async function TeamView({ params }: Props) {
 
         <aside className="et-tm-col">
           {ws && <Members team={team} ws={ws} userId={user.id} />}
+          {courses.length > 0 && (
+            <section className="et-card et-tm-sec">
+              <h2>Learn the skills</h2>
+              <ul className="et-tm-list">
+                {courses.map((c) => (
+                  <li key={c.id} className="et-tm-row">
+                    <Link href={`/courses/${c.slug}`}>{c.title}</Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {team.isOwner && <OwnerTools team={team} />}
         </aside>
       </div>

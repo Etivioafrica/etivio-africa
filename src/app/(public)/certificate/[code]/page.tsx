@@ -81,6 +81,7 @@ async function CertificateContent({ params }: Props) {
         <p className="et-cert-verified">
           <BadgeCheck size={16} /> Verified: issued by Etivio to {cert.recipientName} on {fmt(cert.issuedAt)}
         </p>
+        <p className="et-cert-how">How it was earned: every lesson in the course finished and every course quiz passed{cert.instructorName ? `, on a course taught by ${cert.instructorName}` : ""}.</p>
         <div className="et-inline">
           <CopyLink path={`/certificate/${cert.code}`} label="Copy link" />
           {mine && (
