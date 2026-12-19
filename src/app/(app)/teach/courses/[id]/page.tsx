@@ -3,7 +3,7 @@ import { CountedField } from "@/components/dash/CountedField";
 import { COURSE_TITLE_MAX } from "@/lib/field-limits";
 import { TOPICS } from "@/lib/learner-prefs";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Clock, Eye, FileText, Pencil, PlayCircle, Trash2 } from "lucide-react";
+import { ArrowLeft, Clock, Eye, FileText, Pencil, PlayCircle, Sparkles, Trash2 } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { AiAssistant } from "./AiAssistant";
 import { Status } from "@/components/dash/ui";
@@ -49,6 +49,10 @@ export default async function CourseEditor({ params }: { params: Promise<{ id: s
           <Link href={`/teach/courses/${course.id}/edit`} className="et-btn et-btn-ghost">
             <Pencil size={15} />
             Edit in course builder
+          </Link>
+          <Link href={`/teach/courses/${course.id}/outcomes`} className="et-btn et-btn-ghost">
+            <Sparkles size={15} />
+            Student work
           </Link>
           <Link href={`/learn/course/${course.id}`} className="et-btn et-btn-ghost">
             <Eye size={15} />

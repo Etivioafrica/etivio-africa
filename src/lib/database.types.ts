@@ -26,6 +26,14 @@ export type Database = {
         Update: { created_at?: string; filters?: Json; id?: never; query?: string; user_id?: string | null }
         Relationships: []
       }
+      course_outcomes: {
+        Row: { added_by: string | null; consent: string; consent_at: string | null; course_id: string; created_at: string; description: string; hidden: boolean; id: string; images: string[]; kind: string; quote: string; student_id: string | null; title: string; url: string }
+        Insert: { added_by?: string | null; consent?: string; consent_at?: string | null; course_id: string; created_at?: string; description?: string; hidden?: boolean; id?: string; images?: string[]; kind: string; quote?: string; student_id?: string | null; title: string; url?: string }
+        Update: { added_by?: string | null; consent?: string; consent_at?: string | null; course_id?: string; created_at?: string; description?: string; hidden?: boolean; id?: string; images?: string[]; kind?: string; quote?: string; student_id?: string | null; title?: string; url?: string }
+        Relationships: [
+          { foreignKeyName: "course_outcomes_course_id_fkey"; columns: ["course_id"]; isOneToOne: false; referencedRelation: "courses"; referencedColumns: ["id"] },
+        ]
+      }
       campus_follows: {
         Row: { created_at: string; followee_id: string; follower_id: string }
         Insert: { created_at?: string; followee_id: string; follower_id: string }
