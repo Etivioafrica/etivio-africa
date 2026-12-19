@@ -27,6 +27,9 @@ import { ROLE_LABELS, primaryRole } from "@/lib/roles";
 import { ActivityFeed } from "./ActivityFeed";
 import { Avatar } from "@/components/dash/Avatar";
 
+import { Suspense } from "react";
+import { OUTCOME_KINDS, outcomeReport } from "@/lib/data/outcomes";
+
 export const metadata = { title: "Dashboard" };
 
 const DAY = 86_400_000;
@@ -122,6 +125,10 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
         ]}
       />
 
+      <Suspense fallback={<div className="et-skel" style={{ height: 120 }} />}>
+        <OutcomesCard />
+      </Suspense>
+
       <div className="et-grid-main is-stretch">
         <section className="et-card">
           <div className="et-card-head">
@@ -196,5 +203,29 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
         <ActivityFeed items={feed} />
       </section>
     </div>
+  );
+}
+
+// The north star: this month's useful outcomes with a breakdown. The full view (by country, signals) is /admin/outcomes.
+async function OutcomesCard() {
+  const r = await outcomeReport();
+  return (
+    <Link href="/admin/outcomes" className="et-card et-outcome-hero is-link">
+      <div>
+        <small>Useful outcomes this month</small>
+        <strong>{r.total}</strong>
+        <span>
+          {r.previous} last month · {r.contributors} {r.contributors === 1 ? "person" : "people"} · {r.byCountry.length} {r.byCountry.length === 1 ? "country" : "countries"}
+        </span>
+      </div>
+      <ul>
+        {OUTCOME_KINDS.map((k) => (
+          <li key={k.key}>
+            <b>{r.byKind[k.key]}</b>
+            <small>{k.label}</small>
+          </li>
+        ))}
+      </ul>
+    </Link>
   );
 }

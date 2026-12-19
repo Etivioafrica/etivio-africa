@@ -125,7 +125,7 @@ Paper: section 12.
 
 Done when: a case study can be written with the template, searched, and filtered by sector and country.
 
-## Step 8. Useful outcomes metric (north star)  [ ]
+## Step 8. Useful outcomes metric (north star)  [x] (shipped 2026-12-19, Admin > Analytics > Useful outcomes + dashboard card, no migration)
 Paper: section 22.
 
 - Admin dashboard card: monthly verified useful outcomes = accepted answers + completed project milestones +
