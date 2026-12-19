@@ -232,6 +232,9 @@ export async function fulfillOrder(tx: VerifiedTransaction): Promise<{ ok: boole
     await db.from("payments").update({ status: "failed", note }).eq("order_id", order.id).eq("status", "pending");
     return { ok: false, reason: "amount mismatch" };
   }
+  // Paystack's card signature is the same for one card across accounts: the referral checks use it to spot self-referrals.
+  const signature = tx.authorization?.signature;
+  if (signature && /^[A-Za-z0-9_]{6,64}$/.test(signature)) await db.from("orders").update({ card_signature: signature }).eq("id", order.id);
   const done = await completeOrder(order, tx.paid_at ?? new Date().toISOString(), destination);
   // Remember the card for the Billing page. Guests get their account inside completeOrder, so re-read the owner.
   if (tx.channel === "card" && tx.authorization?.reusable) {

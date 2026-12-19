@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/proxy";
-import { REF_COOKIE, cleanRefCode, refCookieOptions } from "@/lib/referral";
+import { DEVICE_COOKIE, REF_COOKIE, cleanDeviceId, cleanRefCode, deviceCookieOptions, refCookieOptions } from "@/lib/referral";
 import { BY_COOKIE, addAuthorLink, byCookieOptions } from "@/lib/author-link";
 
 export async function proxy(request: NextRequest) {
@@ -17,6 +17,8 @@ export async function proxy(request: NextRequest) {
   // Any page shared with ?ref=<code> counts as an invite, like etivio.co/r/<code>.
   const ref = cleanRefCode(request.nextUrl.searchParams.get("ref"));
   if (ref) response.cookies.set(REF_COOKIE, ref, refCookieOptions);
+  // A device id for the referral fraud checks, given once per browser.
+  if (!cleanDeviceId(request.cookies.get(DEVICE_COOKIE)?.value)) response.cookies.set(DEVICE_COOKIE, crypto.randomUUID(), deviceCookieOptions);
   // An author's own share link (?by=<code>): their sales from it within 30 days earn them the author rate.
   const by = cleanRefCode(request.nextUrl.searchParams.get("by"));
   if (by) response.cookies.set(BY_COOKIE, addAuthorLink(request.cookies.get(BY_COOKIE)?.value, by), byCookieOptions);

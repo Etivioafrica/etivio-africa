@@ -4158,3 +4158,12 @@ button.et-pl-box:hover{border-color:var(--accent)}
 .et-oc-state.given{background:#16a34a}
 .et-oc-state.pending{background:#d97706}
 .et-oc-state.declined,.et-oc-state.hidden{background:#6b7280}
+.et-inv-msgs{display:flex;flex-direction:column;gap:6px}
+.et-inv-msgs button{text-align:left;padding:9px 12px;border:1px solid #2f5fd6;border-radius:10px;background:#1e3a8a;color:#dbe6fd;font:inherit;font-size:12.5px;line-height:1.45;cursor:pointer}
+.et-inv-msgs button:hover{color:#fff}
+.et-inv-msgs button.is-on{background:#fff;border-color:#fff;color:#1d4ed8;font-weight:600}
+.et-inv-extra{display:flex;flex-wrap:wrap;gap:14px}
+.et-inv-extra a,.et-inv-extra button{display:inline-flex;align-items:center;gap:6px;padding:0;border:0;background:none;color:#dbe6fd;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:none}
+.et-inv-extra a:hover,.et-inv-extra button:hover{color:#fff}
+.et-ref-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 12px}
+.et-ref-head h2{margin:0;font-size:16px;font-weight:700}

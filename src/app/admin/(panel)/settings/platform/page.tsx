@@ -100,6 +100,21 @@ export default async function PlatformSettings() {
             <input id="referral_days" name="referral_days" type="number" min={1} max={365} defaultValue={s?.referral_days ?? 90} />
             <small>How long after signing up the first purchase still counts.</small>
           </div>
+          <div className="et-field">
+            <label htmlFor="referral_hold_days">Hold before paying (days)</label>
+            <input id="referral_hold_days" name="referral_hold_days" type="number" min={0} max={60} defaultValue={s?.referral_hold_days ?? 7} />
+            <small>Credit waits this long after the purchase, so a refund can cancel it first.</small>
+          </div>
+          <div className="et-field">
+            <label htmlFor="tutor_referral_percent">Inviting a tutor (%)</label>
+            <input id="tutor_referral_percent" name="tutor_referral_percent" type="number" min={0} max={50} step="0.5" defaultValue={Number(s?.tutor_referral_percent ?? 5)} />
+            <small>Share of each sale by a tutor someone invited, paid from Etivio&apos;s fee (never more than the fee). 0 turns it off.</small>
+          </div>
+          <div className="et-field">
+            <label htmlFor="tutor_referral_days">Tutor reward window (days)</label>
+            <input id="tutor_referral_days" name="tutor_referral_days" type="number" min={1} max={365} defaultValue={s?.tutor_referral_days ?? 90} />
+            <small>Counted from the tutor&apos;s first sale.</small>
+          </div>
         </div>
       </section>
 
