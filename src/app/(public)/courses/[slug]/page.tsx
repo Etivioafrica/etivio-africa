@@ -9,6 +9,8 @@ import { itemMeta } from "@/lib/data/marketplace";
 import Link from "next/link";
 import { CheckCircle2, Hammer, MessageCircleQuestion } from "lucide-react";
 import { projectsFor, questionsFor } from "@/lib/data/loop";
+import { publicOutcomes } from "@/lib/data/course-outcomes";
+import { OutcomeGrid } from "@/components/outcomes/OutcomeGrid";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -41,7 +43,7 @@ async function Course({ params }: Props) {
   await connection();
   const { course: c, instructor, stats } = data;
   const skills = c.skills ?? [];
-  const [questions, projects] = await Promise.all([questionsFor({ category: c.category, title: c.title, skills }), projectsFor({ id: c.id, skills })]);
+  const [questions, projects, work] = await Promise.all([questionsFor({ category: c.category, title: c.title, skills }), projectsFor({ id: c.id, skills }), publicOutcomes(c.id)]);
   return (
     <>
       <JsonLd
@@ -54,7 +56,17 @@ async function Course({ params }: Props) {
           ]),
         ]}
       />
-      <CourseView data={data} related={<Related questions={questions} projects={projects} />} />
+      <CourseView data={data} related={
+          <>
+            {work.length > 0 && (
+              <section className="et-ud-section">
+                <h2>What students built</h2>
+                <OutcomeGrid items={work} />
+              </section>
+            )}
+            <Related questions={questions} projects={projects} />
+          </>
+        } />
     </>
   );
 }

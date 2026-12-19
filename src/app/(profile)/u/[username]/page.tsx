@@ -7,6 +7,8 @@ import { ProfileHero } from "@/components/dash/ProfileView";
 import { getPublicProfile, type PublicCourse } from "@/lib/data/public-profile";
 import Link from "next/link";
 import { contributionsOf } from "@/lib/data/loop";
+import { coachOutcomes } from "@/lib/data/course-outcomes";
+import { OutcomeGrid } from "@/components/outcomes/OutcomeGrid";
 import { formatDate } from "@/lib/format";
 import { campusFeed, followCounts, peopleToFollow, viewerFollows, type CampusPost } from "@/lib/data/campus";
 import { createClient } from "@/lib/supabase/server";
@@ -57,7 +59,7 @@ async function PublicProfileContent({ params, searchParams }: Props) {
   const me = session ? await getCurrentUser() : null;
   const viewer = me ? { id: me.id, staff: isStaff(me.roles), name: me.name || me.email, avatar: me.avatarUrl } : null;
   const self = me?.id === profile.id;
-  const [feed, teams, events, sp, follows, myFollows, people, contrib] = await Promise.all([
+  const [feed, teams, events, sp, follows, myFollows, people, contrib, work] = await Promise.all([
     campusFeed(viewer ?? NOBODY, { authorId: profile.id }),
     myTeams(profile.id),
     eventsForUser(profile.id),
@@ -66,6 +68,7 @@ async function PublicProfileContent({ params, searchParams }: Props) {
     me && !self ? viewerFollows(me.id) : Promise.resolve(new Set<string>()),
     me ? peopleToFollow(me.id, 4) : Promise.resolve([]),
     contributionsOf(profile.id),
+    teaching.length ? coachOutcomes(profile.id) : Promise.resolve([]),
   ]);
   const contribCount = contrib.accepted.length + contrib.projects.length;
   const posts = feed.posts.filter((p) => !p.repostOf);
@@ -80,6 +83,7 @@ async function PublicProfileContent({ params, searchParams }: Props) {
     { id: "projects", label: "Projects", n: projects.length },
     { id: "events", label: "Events", n: events.length },
     ...(teaching.length ? [{ id: "courses", label: "Courses", n: teaching.length }] : []),
+    ...(work.length ? [{ id: "work", label: "Student work", n: work.length }] : []),
     ...(contribCount ? [{ id: "contributions", label: "Contributions", n: contribCount }] : []),
     ...(data.certificates.length ? [{ id: "certificates", label: "Certificates", n: data.certificates.length }] : []),
   ];
@@ -160,6 +164,7 @@ async function PublicProfileContent({ params, searchParams }: Props) {
             <p className="et-empty">No events yet.</p>
           ))}
         {tab === "courses" && <CourseGrid courses={teaching} />}
+        {tab === "work" && <OutcomeGrid items={work} showCourse />}
         {tab === "contributions" && (
           <ul className="et-pub-list">
             {contrib.projects.map((p) => (
