@@ -30,7 +30,8 @@ export type TargetType =
   | "project"
   | "project_submission"
   | "campus_team"
-  | "campus_team_post";
+  | "campus_team_post"
+  | "case_study";
 
 export type Reason = "sexual" | "harassment" | "hate" | "violence" | "spam" | "other";
 
@@ -63,6 +64,7 @@ export const TARGET_LABELS: Record<TargetType, string> = {
   project_submission: "Project submission",
   campus_team: "Highway team",
   campus_team_post: "Team message",
+  case_study: "Case study",
 };
 
 export const MUTE_AT = 3;
@@ -343,6 +345,7 @@ const TARGETS: Partial<Record<TargetType, Target>> = {
   project_submission: { table: "project_submissions", text: "summary", author: "user_id", link: (r) => `/projects/${r.project_id}` },
   campus_team: { table: "campus_teams", text: "title", author: "owner_id", link: (r) => `/highway/teams/${r.id}` },
   campus_team_post: { table: "campus_team_posts", text: "body", author: "author_id", link: (r) => `/highway/teams/${r.team_id}` },
+  case_study: { table: "case_studies", text: "title", author: "author_id", link: (r) => `/highway/playbook/${r.id}` },
 };
 
 export const reportable = (type: string): type is TargetType => type in TARGETS;
@@ -356,6 +359,7 @@ const HIDEABLE: Partial<Record<TargetType, string>> = {
   campus_comment: "campus_comments",
   campus_team: "campus_teams",
   campus_team_post: "campus_team_posts",
+  case_study: "case_studies",
 };
 
 // Loose typing: the target table is picked at runtime.
@@ -388,6 +392,7 @@ export async function removeTarget(type: TargetType, id: string) {
     case "campus_post":
     case "campus_comment":
     case "campus_team_post":
+    case "case_study":
     case "message":
     case "blog_comment":
     case "course_review":

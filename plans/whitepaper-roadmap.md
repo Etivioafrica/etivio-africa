@@ -116,7 +116,7 @@ Paper: section 10 and 19 (question -> discussion -> resource -> project -> evide
 
 Done when: from any question, course or project you can reach the other two in one click.
 
-## Step 7. Case studies (Business Playbook)  [ ]
+## Step 7. Case studies (Business Playbook)  [~] (branch feat/case-studies, migration 0092 waiting for owner)
 Paper: section 12.
 
 - New Highway post type or separate section: structured template with location, sector, business stage, costs
