@@ -10,6 +10,7 @@ export const SEARCH_TYPES = [
   { key: "product", label: "Products" },
   { key: "community", label: "Communities" },
   { key: "project", label: "Projects" },
+  { key: "case", label: "Case studies" },
   { key: "blog", label: "Blog" },
   { key: "person", label: "People" },
 ] as const;
@@ -56,7 +57,7 @@ export async function searchAll(q: string, f: SearchFilters, viewerId: string): 
   const want = (t: SearchType) => !f.type || f.type === t;
   // Topic and country only exist on some types: a filter hides the types that cannot match it.
   const topicOk = (t: SearchType) => !f.topic || t === "highway" || t === "community" || t === "course";
-  const countryOk = (t: SearchType) => !f.country || t === "highway" || t === "person";
+  const countryOk = (t: SearchType) => !f.country || t === "highway" || t === "person" || t === "case";
   const run = (t: SearchType) => want(t) && topicOk(t) && countryOk(t);
 
   let categoryId: string | null = null;
@@ -225,6 +226,32 @@ export async function searchAll(q: string, f: SearchFilters, viewerId: string): 
           href: `/projects/${p.id}`,
           date: p.created_at,
           source: "Open project",
+          image: null,
+        }));
+      })(),
+    );
+  }
+
+  if (run("case")) {
+    jobs.push(
+      (async () => {
+        let r = db
+          .from("case_studies")
+          .select("id, title, summary, lessons, country, sponsored, created_at")
+          .textSearch("search_tsv", q, TS)
+          .eq("hidden", false)
+          .order("sponsored", { ascending: true })
+          .limit(PER_TYPE);
+        if (f.country) r = r.eq("country", f.country);
+        if (f.since) r = r.gte("created_at", f.since);
+        return ((await r).data ?? []).map((c) => ({
+          type: "case" as const,
+          id: c.id,
+          title: c.title,
+          snippet: snip(c.summary || c.lessons, q),
+          href: `/highway/playbook/${c.id}`,
+          date: c.created_at,
+          source: c.sponsored ? "Case study · Sponsored" : `Case study · ${c.country}`,
           image: null,
         }));
       })(),

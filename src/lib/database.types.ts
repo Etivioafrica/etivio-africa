@@ -1141,6 +1141,93 @@ export type Database = {
         }
         Relationships: []
       }
+      case_studies: {
+        Row: {
+          anonymous: boolean
+          assumptions: string
+          author_id: string
+          channels: string
+          city: string
+          cost_max: number | null
+          cost_min: number | null
+          country: string
+          created_at: string
+          currency: string
+          failures: string
+          hidden: boolean
+          id: string
+          lessons: string
+          search_tsv: unknown
+          sector: string
+          sponsor_name: string
+          sponsored: boolean
+          stage: string
+          suppliers: string
+          summary: string
+          title: string
+          tools: string
+          updated_at: string
+        }
+        Insert: {
+          anonymous?: boolean
+          assumptions?: string
+          author_id: string
+          channels?: string
+          city?: string
+          cost_max?: number | null
+          cost_min?: number | null
+          country?: string
+          created_at?: string
+          currency?: string
+          failures?: string
+          hidden?: boolean
+          id?: string
+          lessons?: string
+          sector?: string
+          sponsor_name?: string
+          sponsored?: boolean
+          stage?: string
+          suppliers?: string
+          summary?: string
+          title: string
+          tools?: string
+          updated_at?: string
+        }
+        Update: {
+          anonymous?: boolean
+          assumptions?: string
+          author_id?: string
+          channels?: string
+          city?: string
+          cost_max?: number | null
+          cost_min?: number | null
+          country?: string
+          created_at?: string
+          currency?: string
+          failures?: string
+          hidden?: boolean
+          id?: string
+          lessons?: string
+          sector?: string
+          sponsor_name?: string
+          sponsored?: boolean
+          stage?: string
+          suppliers?: string
+          summary?: string
+          title?: string
+          tools?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "case_studies_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       campus_team_milestones: {
         Row: { created_at: string; created_by: string | null; done_at: string | null; due_on: string | null; id: string; status: string; team_id: string; title: string }
         Insert: { created_at?: string; created_by?: string | null; done_at?: string | null; due_on?: string | null; id?: string; status?: string; team_id: string; title: string }

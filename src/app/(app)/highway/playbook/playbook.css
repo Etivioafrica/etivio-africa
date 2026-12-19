@@ -1,0 +1,41 @@
+/* Business Playbook (case studies) */
+.et-pb-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:18px}
+.et-pb-filters input[name=q]{flex:1 1 240px;min-width:200px}
+.et-pb-filters select{width:auto;min-width:150px}
+.et-pb-filters .et-cm-seg{margin-left:auto}
+.et-pb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.et-pb-card{display:flex;flex-direction:column;gap:8px;padding:16px 18px;border:1px solid var(--a-border);border-radius:14px;background:var(--a-panel);color:var(--a-fg);text-decoration:none}
+.et-pb-card:hover{border-color:var(--a-fg)}
+.et-pb-card h3{margin:0;font-size:15px;font-weight:700;line-height:1.35}
+.et-pb-card p{margin:0;font-size:13px;color:var(--a-muted);line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.et-pb-tags{display:flex;flex-wrap:wrap;gap:6px}
+.et-pb-tag{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--a-fg);color:var(--a-panel)}
+.et-pb-tag.alt{background:var(--a-panel-2);color:var(--a-fg);border:1px solid var(--a-border)}
+.et-pb-tag.sponsored{background:#d97706;color:#fff}
+.et-pb-tag.held{background:#6b7280;color:#fff}
+.et-pb-meta{display:flex;flex-wrap:wrap;gap:12px;margin-top:auto;padding-top:4px;font-size:12px;color:var(--a-muted)}
+.et-pb-meta span{display:inline-flex;align-items:center;gap:4px}
+.et-pb-form{display:flex;flex-direction:column;gap:16px}
+.et-pb-form .et-card{display:flex;flex-direction:column;gap:14px}
+.et-pb-form h2{margin:0;font-size:15px;font-weight:700}
+.et-pb-form .et-muted{margin:0}
+.et-pb-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.et-pb-row-3{grid-template-columns:140px 1fr 1fr}
+@media (max-width:700px){.et-pb-row,.et-pb-row-3{grid-template-columns:1fr}}
+.et-pb-check{display:flex;flex-direction:row !important;align-items:flex-start;gap:10px;cursor:pointer}
+.et-pb-check input{margin-top:3px;width:16px;height:16px;flex-shrink:0}
+.et-pb-check span{display:flex;flex-direction:column;gap:2px;font-weight:600}
+.et-pb-check small{font-weight:400;font-size:12.5px;color:var(--a-muted)}
+.et-pb-detail{display:flex;flex-direction:column;gap:14px}
+.et-pb-detail h1{margin:0;font-size:26px;line-height:1.25}
+.et-pb-lede{margin:0;font-size:15.5px;color:var(--a-muted);line-height:1.55}
+.et-pb-sponsor{margin:0;padding:10px 14px;border-radius:10px;background:#d97706;color:#fff;font-size:13px;font-weight:600}
+.et-pb-sponsor.held{background:#6b7280}
+.et-pb-facts{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--a-muted);padding-bottom:14px;border-bottom:1px solid var(--a-border)}
+.et-pb-facts span{display:inline-flex;align-items:center;gap:6px}
+.et-pb-facts a{color:var(--a-fg);font-weight:600}
+.et-pb-section h2{margin:0 0 6px;font-size:16px;font-weight:700}
+.et-pb-section p{margin:0;font-size:14.5px;line-height:1.65;white-space:pre-wrap}
+.et-pb-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:14px;border-top:1px solid var(--a-border)}
+.et-pb-mark{display:inline-flex;gap:6px}
+.et-pb-mark .et-input{height:32px;width:180px}
