@@ -37,6 +37,12 @@ export async function savePlatformSettings(_prev: FormState, fd: FormData): Prom
   if (![referralPercent, friendPercent].every((n) => Number.isFinite(n) && n >= 0 && n <= 50)) return { error: "Invite rewards must be between 0 and 50%." };
   if (!Number.isFinite(cap) || cap < 0 || cap > 10_000_000) return { error: "Set a sensible most-per-reward amount." };
   if (!Number.isInteger(days) || days < 1 || days > 365) return { error: "Days to buy must be between 1 and 365." };
+  const holdDays = Number(str(fd, "referral_hold_days") || 7);
+  const tutorPercent = Number(str(fd, "tutor_referral_percent") || 5);
+  const tutorDays = Number(str(fd, "tutor_referral_days") || 90);
+  if (!Number.isInteger(holdDays) || holdDays < 0 || holdDays > 60) return { error: "Hold before paying must be between 0 and 60 days." };
+  if (!Number.isFinite(tutorPercent) || tutorPercent < 0 || tutorPercent > 50) return { error: "Inviting a tutor must be between 0 and 50%." };
+  if (!Number.isInteger(tutorDays) || tutorDays < 1 || tutorDays > 365) return { error: "Tutor reward window must be between 1 and 365 days." };
 
   const socials: Record<string, string | null> = {};
   for (const key of ["social_x", "social_instagram", "social_linkedin", "social_youtube", "social_tiktok"]) {
@@ -56,6 +62,9 @@ export async function savePlatformSettings(_prev: FormState, fd: FormData): Prom
       referral_friend_percent: friendPercent,
       referral_cap_minor: Math.round(cap * 100),
       referral_days: days,
+      referral_hold_days: holdDays,
+      tutor_referral_percent: tutorPercent,
+      tutor_referral_days: tutorDays,
       usd_rate_naira: (() => { const n = Number(str(fd, "usd_rate_naira")); return n > 0 && n < 100000 ? Math.round(n * 100) / 100 : null; })(),
       support_email: str(fd, "support_email") || null,
       support_whatsapp: whatsapp || null,
@@ -65,7 +74,7 @@ export async function savePlatformSettings(_prev: FormState, fd: FormData): Prom
     })
     .eq("id", true);
   if (error) return { error: "Could not save settings." };
-  await audit(admin.id, "settings.update", undefined, { commission_percent: commission, author_link_commission_percent: authorCommission, book_commission_percent: bookCommission, book_link_commission_percent: bookLinkCommission, referral_percent: referralPercent, referral_friend_percent: friendPercent });
+  await audit(admin.id, "settings.update", undefined, { commission_percent: commission, author_link_commission_percent: authorCommission, book_commission_percent: bookCommission, book_link_commission_percent: bookLinkCommission, referral_percent: referralPercent, referral_friend_percent: friendPercent, referral_hold_days: holdDays, tutor_referral_percent: tutorPercent, tutor_referral_days: tutorDays });
   updateTag(PLATFORM_TAG);
   refresh();
   return { ok: "Platform settings saved. Commission changes apply to future sales only." };

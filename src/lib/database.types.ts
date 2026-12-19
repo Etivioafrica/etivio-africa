@@ -3284,6 +3284,7 @@ export type Database = {
       }
       orders: {
         Row: {
+          card_signature: string | null
           bachs_checkout_id: string | null
           bachs_usd_minor: number | null
           country: string | null
@@ -3310,6 +3311,7 @@ export type Database = {
           wallet_minor: number
         }
         Insert: {
+          card_signature?: string | null
           bachs_checkout_id?: string | null
           bachs_usd_minor?: number | null
           country?: string | null
@@ -3336,6 +3338,7 @@ export type Database = {
           wallet_minor?: number
         }
         Update: {
+          card_signature?: string | null
           bachs_checkout_id?: string | null
           bachs_usd_minor?: number | null
           country?: string | null
@@ -3775,6 +3778,9 @@ export type Database = {
       }
       platform_settings: {
         Row: {
+          referral_hold_days: number
+          tutor_referral_percent: number
+          tutor_referral_days: number
           usd_rate_naira: number | null
           announcement_active: boolean
           announcement_link: string | null
@@ -3815,6 +3821,9 @@ export type Database = {
           book_link_commission_percent: number
         }
         Insert: {
+          referral_hold_days?: number
+          tutor_referral_percent?: number
+          tutor_referral_days?: number
           usd_rate_naira?: number | null
           announcement_active?: boolean
           announcement_link?: string | null
@@ -3855,6 +3864,9 @@ export type Database = {
           book_link_commission_percent?: number
         }
         Update: {
+          referral_hold_days?: number
+          tutor_referral_percent?: number
+          tutor_referral_days?: number
           usd_rate_naira?: number | null
           announcement_active?: boolean
           announcement_link?: string | null
@@ -4817,8 +4829,136 @@ export type Database = {
           },
         ]
       }
+      referral_clicks: {
+        Row: {
+          country: string | null
+          created_at: string
+          device: string | null
+          id: number
+          inviter_id: string
+          source: string | null
+        }
+        Insert: {
+          country?: string | null
+          created_at?: string
+          device?: string | null
+          id?: number
+          inviter_id: string
+          source?: string | null
+        }
+        Update: {
+          country?: string | null
+          created_at?: string
+          device?: string | null
+          id?: number
+          inviter_id?: string
+          source?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referral_clicks_inviter_id_fkey"
+            columns: ["inviter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      referral_devices: {
+        Row: {
+          device: string
+          last_seen: string
+          user_id: string
+        }
+        Insert: {
+          device: string
+          last_seen?: string
+          user_id: string
+        }
+        Update: {
+          device?: string
+          last_seen?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referral_devices_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      referral_rewards: {
+        Row: {
+          amount_minor: number
+          clawed_minor: number
+          created_at: string
+          currency: string
+          friend_id: string
+          id: string
+          kind: string
+          order_id: string | null
+          paid_at: string | null
+          payment_id: string | null
+          release_at: string
+          status: string
+          user_id: string
+          void_reason: string | null
+        }
+        Insert: {
+          amount_minor: number
+          clawed_minor?: number
+          created_at?: string
+          currency?: string
+          friend_id: string
+          id?: string
+          kind: string
+          order_id?: string | null
+          paid_at?: string | null
+          payment_id?: string | null
+          release_at?: string
+          status?: string
+          user_id: string
+          void_reason?: string | null
+        }
+        Update: {
+          amount_minor?: number
+          clawed_minor?: number
+          created_at?: string
+          currency?: string
+          friend_id?: string
+          id?: string
+          kind?: string
+          order_id?: string | null
+          paid_at?: string | null
+          payment_id?: string | null
+          release_at?: string
+          status?: string
+          user_id?: string
+          void_reason?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referral_rewards_friend_id_fkey"
+            columns: ["friend_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "referral_rewards_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wallet_transactions: {
         Row: {
+          referral_reward_id: string | null
           amount_minor: number
           coach_booking_id: string | null
           created_at: string
@@ -4833,6 +4973,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          referral_reward_id?: string | null
           amount_minor: number
           coach_booking_id?: string | null
           created_at?: string
@@ -4847,6 +4988,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          referral_reward_id?: string | null
           amount_minor?: number
           coach_booking_id?: string | null
           created_at?: string
@@ -5148,6 +5290,10 @@ export type Database = {
       claim_referral: {
         Args: { p_user: string; p_code: string }
         Returns: boolean
+      }
+      release_referral_rewards: {
+        Args: never
+        Returns: number
       }
       reward_referral: {
         Args: { p_order: string }
