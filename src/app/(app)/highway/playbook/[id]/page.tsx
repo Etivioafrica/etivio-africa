@@ -8,6 +8,7 @@ import { getCase } from "@/lib/data/case-studies";
 import { CASE_SECTIONS, costRange, sectorLabel, stageLabel } from "@/lib/data/case-studies-shared";
 import { formatDate } from "@/lib/format";
 import { ReportButton } from "@/components/moderation/ReportButton";
+import { Translatable } from "@/components/translate/Translate";
 import { deleteCase, staffCase } from "../actions";
 import "../playbook.css";
 
@@ -71,12 +72,14 @@ async function Case({ params }: Props) {
         </span>
       </div>
 
-      {sections.map((s) => (
-        <section key={s.key} className="et-pb-section">
-          <h2>{s.label}</h2>
-          <p>{c.sections[s.key]}</p>
-        </section>
-      ))}
+      <Translatable text={[c.summary, ...sections.map((s) => `${s.label}\n${c.sections[s.key]}`)].filter(Boolean).join("\n\n")} className="et-pb-body">
+        {sections.map((s) => (
+          <section key={s.key} className="et-pb-section">
+            <h2>{s.label}</h2>
+            <p>{c.sections[s.key]}</p>
+          </section>
+        ))}
+      </Translatable>
 
       <div className="et-pb-actions">
         {own && (
