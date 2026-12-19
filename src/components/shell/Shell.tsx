@@ -1,5 +1,6 @@
 "use client";
 import { METRICS } from "@/lib/charts-metrics";
+import { useT } from "@/lib/i18n/client";
 import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -422,6 +423,7 @@ export default function Shell({
   lowData?: boolean;
   children: React.ReactNode;
 }) {
+  const t = useT();
   const pathname = usePathname();
   const admin = mode === "admin";
   const { light } = useTheme();
@@ -506,7 +508,7 @@ export default function Shell({
   const flat = groups.flatMap((g) => g.items);
   // When two links match (one nested under the other), only the more specific one lights up.
   const isActive = (i: Item) => matches(i) && !flat.some((o) => o !== i && o.href.length > i.href.length && o.href.startsWith(`${i.href}/`) && matches(o));
-  const results = search ? flat.filter((i) => i.label.toLowerCase().includes(search.toLowerCase())) : null;
+  const results = search ? flat.filter((i) => t(i.label).toLowerCase().includes(search.toLowerCase())) : null;
 
   const tabs = mobileTabs({ teach: teachMode, canTeach: canTeach(user.roles), coach: isCoach(user.roles), features });
   const display = user.name || user.email;
@@ -527,13 +529,13 @@ export default function Shell({
             <img src="/etivio-mark.svg" alt="" className="et-brand-mark" />
             <span className="et-brand-text">
               <img src="/etiviologo.svg" alt="Etivio" className="et-brand-logo" />
-              <small>{admin ? ROLE_LABELS[primaryRole(user.roles)] : teachMode ? "Create" : "Learn"}</small>
+              <small>{admin ? ROLE_LABELS[primaryRole(user.roles)] : teachMode ? t("Create") : t("Learn")}</small>
             </span>
           </Link>
           <button
             className="et-icon-btn et-collapse"
             onClick={() => setCollapsed((v) => !v)}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-label={collapsed ? t("Expand sidebar") : t("Collapse sidebar")}
           >
             {collapsed ? <ChevronsRight size={16} /> : <ChevronsLeft size={16} />}
           </button>
@@ -559,8 +561,8 @@ export default function Shell({
               ref={searchRef}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search menu…"
-              aria-label="Search menu"
+              placeholder={t("Search menu…")}
+              aria-label={t("Search menu")}
             />
             <kbd>⌘K</kbd>
           </div>
@@ -570,7 +572,7 @@ export default function Shell({
               : <p className="et-nav-empty">No results</p>
             : groups.map((g, gi) => (
                 <div key={g.label} className="et-nav-group">
-                  {gi > 0 && <p className="et-nav-label">{g.label}</p>}
+                  {gi > 0 && <p className="et-nav-label">{t(g.label)}</p>}
                   {g.items.map((i) =>
                     i.children ? (
                       <NavGroup key={i.href} item={i} active={isActive(i)} pathname={pathname} />
@@ -586,7 +588,7 @@ export default function Shell({
           <button className="et-user" onClick={() => setUserOpen((v) => !v)}>
             <Avatar user={user} initial={initial} />
             <span className="et-user-text">
-              <strong>{user.name || "Your account"}</strong>
+              <strong>{user.name || t("Your account")}</strong>
               <small>{user.email}</small>
             </span>
             <ChevronDown size={13} className={`et-chev${userOpen ? " is-open" : ""}`} />
@@ -612,7 +614,7 @@ export default function Shell({
             {!admin && (
               <form action="/search" className="et-header-search" role="search">
                 <Search size={15} />
-                <input type="search" name="q" placeholder="Search Etivio" aria-label="Search Etivio" />
+                <input type="search" name="q" placeholder={t("Search Etivio")} aria-label={t("Search Etivio")} />
               </form>
             )}
           </div>
@@ -623,8 +625,8 @@ export default function Shell({
             <button
               className="et-icon-btn"
               onClick={() => writeTheme(!light)}
-              aria-label={light ? "Switch to dark mode" : "Switch to light mode"}
-              data-tip={light ? "Dark mode" : "Light mode"}
+              aria-label={light ? t("Switch to dark mode") : t("Switch to light mode")}
+              data-tip={light ? t("Dark mode") : t("Light mode")}
             >
               {light ? <Moon size={17} /> : <Sun size={17} />}
             </button>
@@ -663,11 +665,12 @@ export default function Shell({
 }
 
 function NavLink({ item, active }: { item: Item; active: boolean }) {
+  const t = useT();
   const Icon = item.icon;
   return (
-    <Link href={item.href} title={item.label} className={`et-nav-item${active ? " is-active" : ""}`} data-tour={item.href}>
+    <Link href={item.href} title={t(item.label)} className={`et-nav-item${active ? " is-active" : ""}`} data-tour={item.href}>
       <Icon size={17} strokeWidth={1.8} />
-      <span className="et-nav-text">{item.label}</span>
+      <span className="et-nav-text">{t(item.label)}</span>
       {item.badge ? <span className="et-count">{item.badge}</span> : null}
     </Link>
   );
@@ -675,6 +678,7 @@ function NavLink({ item, active }: { item: Item; active: boolean }) {
 
 // A nav item with a dropdown of sub-pages (Blog). Opens by itself while you're inside that section.
 function NavGroup({ item, active, pathname }: { item: Item; active: boolean; pathname: string }) {
+  const t = useT();
   const [open, setOpen] = useState(active);
   const [wasActive, setWasActive] = useState(active);
   if (active !== wasActive) {
@@ -684,9 +688,9 @@ function NavGroup({ item, active, pathname }: { item: Item; active: boolean; pat
   const Icon = item.icon;
   return (
     <div className="et-nav-tree">
-      <button type="button" title={item.label} className={`et-nav-item${active ? " is-open" : ""}`} onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+      <button type="button" title={t(item.label)} className={`et-nav-item${active ? " is-open" : ""}`} onClick={() => setOpen((o) => !o)} aria-expanded={open}>
         <Icon size={17} strokeWidth={1.8} />
-        <span className="et-nav-text">{item.label}</span>
+        <span className="et-nav-text">{t(item.label)}</span>
         {item.badge && !open ? <span className="et-count">{item.badge}</span> : null}
         <ChevronDown size={13} className={`et-nav-chev${open ? " is-open" : ""}`} />
       </button>
@@ -702,6 +706,7 @@ function NavGroup({ item, active, pathname }: { item: Item; active: boolean; pat
 // Sub-links can point at a filtered view of the same page ("/admin/marketplace?status=pending"), so the query string
 // decides which one is lit: the filtered link when its filter is on, the plain link only when no sibling's filter is.
 function NavSub({ item, pathname }: { item: Item; pathname: string }) {
+  const t = useT();
   const params = useSearchParams();
   const kids = item.children!.map((c) => {
     const [path, query = ""] = c.href.split("?");
@@ -718,7 +723,7 @@ function NavSub({ item, pathname }: { item: Item; pathname: string }) {
             (path === item.href && new RegExp(`^${item.href}/[0-9a-f-]{36}(/|$)`).test(pathname));
         return (
           <Link key={c.href} href={c.href} className={on ? "is-active" : ""} aria-current={on ? "page" : undefined}>
-            {c.label}
+            {t(c.label)}
             {c.badge ? <span className="et-count">{c.badge}</span> : null}
           </Link>
         );
@@ -732,12 +737,13 @@ function Avatar({ user, initial, size }: { user: ShellUser; initial: string; siz
 }
 
 function MenuBody({ user, initial, admin, close }: { user: ShellUser; initial: string; admin: boolean; close: () => void }) {
+  const t = useT();
   return (
     <>
       <div className="et-menu-head">
         <Avatar user={user} initial={initial} size="lg" />
         <div>
-          <strong>{user.name || "Your account"}</strong>
+          <strong>{user.name || t("Your account")}</strong>
           <small>{user.email}</small>
           {user.roles.some((r) => r !== "student") && <em>{user.roles.filter((r) => r !== "student").map((r) => ROLE_LABELS[r]).join(" · ")}</em>}
         </div>
@@ -745,7 +751,7 @@ function MenuBody({ user, initial, admin, close }: { user: ShellUser; initial: s
       {!admin && (
         <Link href="/profile" onClick={close} className="et-menu-item">
           <UserRound size={16} />
-          Your profile
+          {t("Your profile")}
         </Link>
       )}
       {!admin && (
@@ -758,7 +764,7 @@ function MenuBody({ user, initial, admin, close }: { user: ShellUser; initial: s
           }}
         >
           <Compass size={16} />
-          Take the tour
+          {t("Take the tour")}
         </button>
       )}
       {!admin && (
@@ -771,23 +777,23 @@ function MenuBody({ user, initial, admin, close }: { user: ShellUser; initial: s
           }}
         >
           <Target size={16} />
-          Update learning goals
+          {t("Update learning goals")}
         </button>
       )}
       <Link href={admin ? "/admin/settings" : "/settings"} onClick={close} className="et-menu-item">
         <Settings size={16} />
-        Settings
+        {t("Settings")}
       </Link>
       {admin ? (
         <Link href="/learn" onClick={close} className="et-menu-item">
           <GraduationCap size={16} />
-          Open learner app
+          {t("Open learner app")}
         </Link>
       ) : (
         isStaff(user.roles) && (
           <Link href="/admin" onClick={close} className="et-menu-item">
             <ShieldCheck size={16} />
-            Admin dashboard
+            {t("Admin dashboard")}
           </Link>
         )
       )}
@@ -795,7 +801,7 @@ function MenuBody({ user, initial, admin, close }: { user: ShellUser; initial: s
       <form action={admin ? adminSignOut : signOut}>
         <button type="submit" className="et-menu-item et-menu-danger">
           <LogOut size={16} />
-          Sign out
+          {t("Sign out")}
         </button>
       </form>
     </>

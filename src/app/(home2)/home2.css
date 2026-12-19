@@ -999,3 +999,6 @@ a.et-h2-coach:hover{transform:translateY(-4px);border-color:var(--h2-ink)}
 @keyframes et-cw-down{from{transform:translateY(calc(-50% - clamp(6px,.7vw,11px)))}to{transform:none}}
 @media (prefers-reduced-motion:reduce){.et-cw-track{animation:none}}
 @media (max-width:900px){.et-cr-hero{grid-template-columns:1fr}.et-cw{display:none}}
+.et-ft-lang{display:inline-flex;align-items:center;gap:6px;margin-top:12px;color:#8a8a94;font-size:14px}
+.et-ft-lang select{height:32px;padding:0 10px;border:1px solid #2a2a33;border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:13.5px;cursor:pointer}
+.et-ft-lang select option{color:#111}

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { LanguageSetting } from "./LanguageSetting";
 import { ActionForm, SubmitButton } from "@/components/dash/ActionForm";
 import { AvatarEditor } from "@/components/dash/AvatarEditor";
 import { CountedField } from "@/components/dash/CountedField";
@@ -113,6 +114,7 @@ export default async function ProfileSettings() {
       </div>
     </ActionForm>
     <div className="et-set-form">
+      <LanguageSetting />
       <SetRow title="Data saver" sub="For slow or costly mobile data. Pictures and videos in Highway and communities load only when you tap them, and animations stop. Saved on this device.">
         <DataSaverToggle on={jar.get("et-lowdata")?.value === "1"} />
       </SetRow>

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { OPEN_AI } from "./AiWidget";
+import { useT } from "@/lib/i18n/client";
 import { AiAvatar } from "@/components/learn/AiAvatar";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -175,6 +176,7 @@ export function MobileFab({ pathname, features }: { pathname: string; features: 
 }
 
 export function MobileTabBar({ pathname, tabs }: { pathname: string; tabs: Tab[] }) {
+  const t = useT();
   const typing = useTyping();
   // Inside one conversation the message box is the bottom of the screen, as in other chat apps; the top bar's arrow is the way out.
   const chat = /^\/(learn|teach)\/messages\/[^/]+/.test(pathname);
@@ -196,7 +198,7 @@ export function MobileTabBar({ pathname, tabs }: { pathname: string; tabs: Tab[]
             onClick={() => !match(pathname) && setTapped({ label, from: pathname })}
           >
             <Icon size={23} strokeWidth={on ? 2.2 : 1.7} />
-            <span>{label}</span>
+            <span>{t(label)}</span>
           </Link>
         );
       })}
@@ -304,6 +306,7 @@ export function MobileTopBar({
 
 // Big title and section switches at the top of a tab's main screens.
 export function MobileSection({ pathname, features }: { pathname: string; features: Partial<FeatureMap> }) {
+  const t = useT();
   const section = sections(features.messages !== false).find((s) => s.match(pathname));
   if (!section) return null;
   return (
@@ -313,7 +316,7 @@ export function MobileSection({ pathname, features }: { pathname: string; featur
         <nav className="et-mseg" aria-label={section.title}>
           {section.segments.map((s) => (
             <Link key={s.href} href={s.href} className={s.match(pathname) ? "is-on" : undefined} replace>
-              {s.label}
+              {t(s.label)}
             </Link>
           ))}
         </nav>
