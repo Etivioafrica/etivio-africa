@@ -4,7 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 // Highway teams: students team up to build a project or study together (migration 0064).
 // Read with the service role; every caller checks who is asking first, and only active members get the workspace.
 
-import { isTeamKind, type TeamKind, type TeamStatus } from "./campus-teams-shared";
+import { isTeamKind, type JoinMode, type MilestoneStatus, type TeamKind, type TeamStatus } from "./campus-teams-shared";
 export * from "./campus-teams-shared";
 
 export type TeamCard = {
@@ -26,11 +26,20 @@ export type TeamCard = {
   status: TeamStatus;
   hidden: boolean;
   createdAt: string;
-  // What the signed-in person is to this team.
+  deliverable: string;
+  commitment: string;
+  rules: string;
+  joinMode: JoinMode;
+  terms: { ownership: string; credit: string; payment: string };
+  outcome: string;
+  publishedAt: string | null;
+  fromPostId: string | null;
+  // What the signed-in person is to this team (people who left are not "in" it any more).
   mine: { role: "owner" | "member"; status: "pending" | "active" } | null;
 };
 
-export type TeamMember = { userId: string; name: string; username: string | null; avatar: string | null; role: "owner" | "member"; status: "pending" | "active"; message: string; joinedAt: string | null };
+export type TeamMember = { userId: string; name: string; username: string | null; avatar: string | null; role: "owner" | "member"; status: "pending" | "active" | "left"; message: string; joinedAt: string | null; leftAt: string | null; contribution: string };
+export type TeamMilestone = { id: string; title: string; dueOn: string | null; status: MilestoneStatus; doneAt: string | null };
 export type TeamTask = { id: string; title: string; done: boolean; assigneeId: string | null; assigneeName: string | null; createdAt: string };
 export type TeamLink = { id: string; title: string; url: string; addedBy: string | null; createdAt: string };
 export type TeamPost = { id: string; authorId: string; authorName: string; authorAvatar: string | null; body: string; hidden: boolean; createdAt: string; mine: boolean };
@@ -43,15 +52,18 @@ export type Team = TeamCard & {
 
 export type Workspace = {
   members: TeamMember[];
+  // People who left: they keep their credit.
+  past: TeamMember[];
+  milestones: TeamMilestone[];
   requests: TeamMember[];
   tasks: TeamTask[];
   links: TeamLink[];
   posts: TeamPost[];
 };
 
-const T_COLS = "id, owner_id, title, goal, looking_for, skills, kind, course_id, max_members, status, hidden, created_at, stage, open_roles";
+const T_COLS = "id, owner_id, title, goal, looking_for, skills, kind, course_id, max_members, status, hidden, created_at, stage, open_roles, deliverable, commitment, rules, join_mode, terms_ownership, terms_credit, terms_payment, outcome, published_at, from_post_id";
 
-type TRow = { id: string; owner_id: string; title: string; goal: string; looking_for: string; skills: string[]; kind: string; course_id: string | null; max_members: number; status: string; hidden: boolean; created_at: string; stage: string; open_roles: number };
+type TRow = { id: string; owner_id: string; title: string; goal: string; looking_for: string; skills: string[]; kind: string; course_id: string | null; max_members: number; status: string; hidden: boolean; created_at: string; stage: string; open_roles: number; deliverable: string; commitment: string; rules: string; join_mode: string; terms_ownership: string; terms_credit: string; terms_payment: string; outcome: string; published_at: string | null; from_post_id: string | null };
 
 async function people(ids: string[]) {
   if (!ids.length) return new Map<string, { name: string; username: string | null; avatar: string | null }>();
@@ -74,7 +86,7 @@ async function toCards(rows: TRow[], viewerId: string): Promise<TeamCard[]> {
   const mine = new Map<string, TeamCard["mine"]>();
   for (const m of members ?? []) {
     if (m.status === "active") counts.set(m.team_id, (counts.get(m.team_id) ?? 0) + 1);
-    if (m.user_id === viewerId) mine.set(m.team_id, { role: m.role as "owner" | "member", status: m.status as "pending" | "active" });
+    if (m.user_id === viewerId && m.status !== "left") mine.set(m.team_id, { role: m.role as "owner" | "member", status: m.status as "pending" | "active" });
   }
   return rows.map((r) => ({
     id: r.id,
@@ -95,11 +107,19 @@ async function toCards(rows: TRow[], viewerId: string): Promise<TeamCard[]> {
     status: r.status as TeamStatus,
     hidden: r.hidden,
     createdAt: r.created_at,
+    deliverable: r.deliverable,
+    commitment: r.commitment,
+    rules: r.rules,
+    joinMode: r.join_mode === "open" ? "open" : "approval",
+    terms: { ownership: r.terms_ownership, credit: r.terms_credit, payment: r.terms_payment },
+    outcome: r.outcome,
+    publishedAt: r.published_at,
+    fromPostId: r.from_post_id,
     mine: mine.get(r.id) ?? null,
   }));
 }
 
-export type TeamQuery = { q?: string; kind?: TeamKind; courseId?: string; skill?: string; mine?: boolean };
+export type TeamQuery = { q?: string; kind?: TeamKind; courseId?: string; skill?: string; mine?: boolean; published?: boolean };
 
 // Open teams people can join, newest first. Held teams show only to their owner.
 export async function listTeams(viewerId: string, query: TeamQuery = {}, limit = 60): Promise<TeamCard[]> {
@@ -114,7 +134,8 @@ export async function listTeams(viewerId: string, query: TeamQuery = {}, limit =
     const term = query.q.replace(/[^\p{L}\p{N} ]/gu, " ").trim();
     if (term) q = q.or(`title.ilike.%${term}%,goal.ilike.%${term}%,looking_for.ilike.%${term}%`);
   }
-  if (!query.mine) q = q.eq("status", "open");
+  if (query.published) q = q.eq("status", "published");
+  else if (!query.mine) q = q.eq("status", "open");
   const { data } = await q;
   let cards = await toCards(data ?? [], viewerId);
   if (query.mine) cards = cards.filter((c) => c.mine);
@@ -131,7 +152,7 @@ export async function myTeams(userId: string) {
 }
 
 export async function ownedTeamCount(userId: string) {
-  const { count } = await createAdminClient().from("campus_teams").select("id", { count: "exact", head: true }).eq("owner_id", userId).neq("status", "done");
+  const { count } = await createAdminClient().from("campus_teams").select("id", { count: "exact", head: true }).eq("owner_id", userId).in("status", ["open", "closed"]);
   return count ?? 0;
 }
 
@@ -148,11 +169,12 @@ export async function getTeam(id: string, viewerId: string): Promise<Team | null
 // The workspace: only for active members. Held thread messages show to their author alone.
 export async function getWorkspace(teamId: string, viewerId: string, isOwner: boolean): Promise<Workspace> {
   const db = createAdminClient();
-  const [{ data: members }, { data: tasks }, { data: links }, { data: posts }] = await Promise.all([
-    db.from("campus_team_members").select("user_id, role, status, message, joined_at").eq("team_id", teamId).order("created_at"),
+  const [{ data: members }, { data: tasks }, { data: links }, { data: posts }, { data: milestones }] = await Promise.all([
+    db.from("campus_team_members").select("user_id, role, status, message, joined_at, left_at, contribution").eq("team_id", teamId).order("created_at"),
     db.from("campus_team_tasks").select("id, title, done, assignee_id, created_at").eq("team_id", teamId).order("done").order("created_at"),
     db.from("campus_team_links").select("id, title, url, added_by, created_at").eq("team_id", teamId).order("created_at", { ascending: false }),
     db.from("campus_team_posts").select("id, author_id, body, hidden, created_at").eq("team_id", teamId).order("created_at", { ascending: false }).limit(100),
+    db.from("campus_team_milestones").select("id, title, due_on, status, done_at").eq("team_id", teamId).order("created_at"),
   ]);
   const who = await people([...(members ?? []).map((m) => m.user_id), ...(posts ?? []).map((p) => p.author_id)]);
   const all: TeamMember[] = (members ?? []).map((m) => ({
@@ -161,18 +183,38 @@ export async function getWorkspace(teamId: string, viewerId: string, isOwner: bo
     username: who.get(m.user_id)?.username ?? null,
     avatar: who.get(m.user_id)?.avatar ?? null,
     role: m.role as "owner" | "member",
-    status: m.status as "pending" | "active",
+    status: m.status as TeamMember["status"],
     message: m.message,
     joinedAt: m.joined_at,
+    leftAt: m.left_at,
+    contribution: m.contribution,
   }));
   const active = all.filter((m) => m.status === "active");
   return {
     members: active,
+    past: all.filter((m) => m.status === "left"),
+    milestones: (milestones ?? []).map((m) => ({ id: m.id, title: m.title, dueOn: m.due_on, status: m.status as MilestoneStatus, doneAt: m.done_at })),
     requests: isOwner ? all.filter((m) => m.status === "pending") : [],
     tasks: (tasks ?? []).map((t) => ({ id: t.id, title: t.title, done: t.done, assigneeId: t.assignee_id, assigneeName: t.assignee_id ? (active.find((m) => m.userId === t.assignee_id)?.name ?? null) : null, createdAt: t.created_at })),
     links: (links ?? []).map((l) => ({ id: l.id, title: l.title, url: l.url, addedBy: l.added_by, createdAt: l.created_at })),
     posts: (posts ?? [])
       .filter((p) => !p.hidden || p.author_id === viewerId)
       .map((p) => ({ id: p.id, authorId: p.author_id, authorName: who.get(p.author_id)?.name ?? "Member", authorAvatar: who.get(p.author_id)?.avatar ?? null, body: p.body, hidden: p.hidden, createdAt: p.created_at, mine: p.author_id === viewerId })),
+  };
+}
+
+// What anyone may see of a published project: who made it (past contributors included), its milestones and its output links.
+export async function publishedView(teamId: string) {
+  const db = createAdminClient();
+  const [{ data: members }, { data: links }, { data: milestones }] = await Promise.all([
+    db.from("campus_team_members").select("user_id, role, status, contribution").eq("team_id", teamId).in("status", ["active", "left"]).order("created_at"),
+    db.from("campus_team_links").select("id, title, url").eq("team_id", teamId).order("created_at"),
+    db.from("campus_team_milestones").select("id, title, status, done_at").eq("team_id", teamId).order("created_at"),
+  ]);
+  const who = await people((members ?? []).map((m) => m.user_id));
+  return {
+    credits: (members ?? []).map((m) => ({ userId: m.user_id, name: who.get(m.user_id)?.name ?? "Member", username: who.get(m.user_id)?.username ?? null, avatar: who.get(m.user_id)?.avatar ?? null, role: m.role, contribution: m.contribution })),
+    links: (links ?? []).map((l) => ({ id: l.id, title: l.title, url: l.url })),
+    milestones: (milestones ?? []).map((m) => ({ id: m.id, title: m.title, status: m.status as MilestoneStatus, doneAt: m.done_at })),
   };
 }
