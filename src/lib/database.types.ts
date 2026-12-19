@@ -1033,6 +1033,9 @@ export type Database = {
       }
       campus_team_members: {
         Row: {
+          terms_accepted_at: string | null
+          left_at: string | null
+          contribution: string
           created_at: string
           joined_at: string | null
           message: string
@@ -1042,6 +1045,9 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          terms_accepted_at?: string | null
+          left_at?: string | null
+          contribution?: string
           created_at?: string
           joined_at?: string | null
           message?: string
@@ -1051,6 +1057,9 @@ export type Database = {
           user_id: string
         }
         Update: {
+          terms_accepted_at?: string | null
+          left_at?: string | null
+          contribution?: string
           created_at?: string
           joined_at?: string | null
           message?: string
@@ -1124,8 +1133,24 @@ export type Database = {
         }
         Relationships: []
       }
+      campus_team_milestones: {
+        Row: { created_at: string; created_by: string | null; done_at: string | null; due_on: string | null; id: string; status: string; team_id: string; title: string }
+        Insert: { created_at?: string; created_by?: string | null; done_at?: string | null; due_on?: string | null; id?: string; status?: string; team_id: string; title: string }
+        Update: { created_at?: string; created_by?: string | null; done_at?: string | null; due_on?: string | null; id?: string; status?: string; team_id?: string; title?: string }
+        Relationships: []
+      }
       campus_teams: {
         Row: {
+          deliverable: string
+          commitment: string
+          rules: string
+          join_mode: string
+          terms_ownership: string
+          terms_credit: string
+          terms_payment: string
+          outcome: string
+          published_at: string | null
+          from_post_id: string | null
           open_roles: number
           stage: string
           course_id: string | null
@@ -1145,6 +1170,16 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          deliverable?: string
+          commitment?: string
+          rules?: string
+          join_mode?: string
+          terms_ownership?: string
+          terms_credit?: string
+          terms_payment?: string
+          outcome?: string
+          published_at?: string | null
+          from_post_id?: string | null
           open_roles?: number
           stage?: string
           course_id?: string | null
@@ -1164,6 +1199,16 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          deliverable?: string
+          commitment?: string
+          rules?: string
+          join_mode?: string
+          terms_ownership?: string
+          terms_credit?: string
+          terms_payment?: string
+          outcome?: string
+          published_at?: string | null
+          from_post_id?: string | null
           open_roles?: number
           stage?: string
           course_id?: string | null

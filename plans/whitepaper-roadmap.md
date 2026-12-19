@@ -91,7 +91,7 @@ Paper: section 6 "Discover", section 7, and the 90-day list ("implement search")
 Done when: searching a word that appears in a course, a Highway question and a community returns all three,
 filtered correctly, and private items stay hidden.
 
-## Step 5. Open projects (alongside coach briefs)  [ ]
+## Step 5. Open projects (alongside coach briefs)  [x] (built 2026-12-19 as an upgrade of Teams, branch feat/open-projects, migration 0090)
 Paper: section 9.
 
 Keep coach briefs + student submissions exactly as they are. Add a second project kind: **collaborative**.

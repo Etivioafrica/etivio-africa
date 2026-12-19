@@ -3,7 +3,7 @@ import { Fragment, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
-import { Bookmark, CalendarDays, CheckCircle2, ExternalLink, Heart, Link2, Mail, MapPin, MessageCircle, MoreHorizontal, PenLine, Repeat2, Share2, ThumbsUp, Trash2, X } from "lucide-react";
+import { Bookmark, CalendarDays, CheckCircle2, ExternalLink, Hammer, Heart, Link2, Mail, MapPin, MessageCircle, MoreHorizontal, PenLine, Repeat2, Share2, ThumbsUp, Trash2, X } from "lucide-react";
 import { FollowButton } from "./FollowButton";
 import { Avatar } from "@/components/dash/Avatar";
 import { alertDialog, confirmDialog } from "@/components/dash/dialogs";
@@ -808,6 +808,11 @@ function Card({ post, viewer, open: startOpen, clamp = 420, initialComments, onD
           <MessageCircle size={18} />
           {count(comments)}
         </button>
+        {post.kind === "question" && (
+          <Link href={`/highway/teams/new?from=${post.id}`} className="et-cps-act is-project" aria-label="Start a project from this" data-tip="Start a project from this">
+            <Hammer size={17} />
+          </Link>
+        )}
         <button type="button" className="et-cps-act is-share" onClick={share} aria-label="Share">
           <Share2 size={18} />
           {copied && <span>Copied</span>}

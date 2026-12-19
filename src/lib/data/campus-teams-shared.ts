@@ -1,7 +1,19 @@
 // Highway team constants and pure helpers. No server-only code, so forms in the browser can use them too.
 
 export type TeamKind = "project" | "study" | "other";
-export type TeamStatus = "open" | "closed" | "done";
+export type TeamStatus = "open" | "closed" | "done" | "published" | "archived";
+export type JoinMode = "open" | "approval";
+export type MilestoneStatus = "todo" | "doing" | "done";
+
+export const MILESTONE_STATUS: { value: MilestoneStatus; label: string }[] = [
+  { value: "todo", label: "To do" },
+  { value: "doing", label: "In progress" },
+  { value: "done", label: "Done" },
+];
+export const isMilestoneStatus = (v: string): v is MilestoneStatus => MILESTONE_STATUS.some((m) => m.value === v);
+
+// Finished projects: published with their output, or archived. Nobody joins either.
+export const isEnded = (s: TeamStatus) => s === "done" || s === "published" || s === "archived";
 
 export const TEAM_KINDS: { value: TeamKind; label: string; hint: string }[] = [
   { value: "project", label: "Project", hint: "Build something together" },

@@ -1,16 +1,16 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, Check, ExternalLink, Link2, ListChecks, MessagesSquare, Trash2, UserMinus, Users, X } from "lucide-react";
+import { ArrowLeft, Check, ExternalLink, Flag, Link2, ListChecks, MessagesSquare, Rocket, Trash2, UserMinus, Users, X } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/dash/ActionForm";
 import { Avatar } from "@/components/dash/Avatar";
 import { getCurrentUser } from "@/lib/auth";
 import { campusOn } from "@/lib/data/campus";
-import { TEAM_KINDS, getTeam, getWorkspace, type Team, type Workspace } from "@/lib/data/campus-teams";
-import { addLink, addTask, decideRequest, deleteLink, deletePost, deleteTask, leaveTeam, postMessage, removeMember, requestToJoin, setTeamStatus, toggleTask, updateTeam } from "../actions";
+import { MILESTONE_STATUS, TEAM_KINDS, getTeam, getWorkspace, isEnded, publishedView, type Team, type Workspace } from "@/lib/data/campus-teams";
+import { addLink, addMilestone, addTask, decideRequest, deleteLink, deleteMilestone, deletePost, deleteTask, leaveTeam, postMessage, publishTeam, removeMember, requestToJoin, setMilestone, setTeamStatus, toggleTask, updateTeam } from "../actions";
 import "../teams.css";
 
-export const metadata = { title: "Team" };
+export const metadata = { title: "Open project" };
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -32,13 +32,15 @@ async function TeamView({ params }: Props) {
   const team = await getTeam(id, user.id);
   if (!team) notFound();
   const ws = team.isMember ? await getWorkspace(team.id, user.id, team.isOwner) : null;
-  const kind = TEAM_KINDS.find((k) => k.value === team.kind)?.label ?? "Team";
+  const pub = team.status === "published" ? await publishedView(team.id) : null;
+  const kind = TEAM_KINDS.find((k) => k.value === team.kind)?.label ?? "Project";
+  const statusText = { open: "", closed: " · Closed to new people", done: " · Finished", published: " · Published", archived: " · Archived" }[team.status];
 
   return (
     <>
       <Link href="/highway/teams" className="et-back">
         <ArrowLeft size={14} />
-        Teams
+        Open projects
       </Link>
       <header className="et-tm-head">
         <div>
@@ -47,24 +49,45 @@ async function TeamView({ params }: Props) {
           <p>
             Started by {team.ownerName} · {team.members}/{team.maxMembers} people
             {team.courseTitle ? ` · ${team.courseTitle}` : ""}
-            {team.status === "closed" ? " · Closed to new people" : team.status === "done" ? " · Finished" : ""}
+            {statusText}
           </p>
+          {team.fromPostId && (
+            <p>
+              <Link href={`/highway/${team.fromPostId}`}>Started from a Highway question</Link>
+            </p>
+          )}
           {team.hidden && <p className="et-tm-held">This team is being checked and only you can see it for now.</p>}
         </div>
-        {team.mine && !team.isOwner && (
+        {team.mine?.status === "pending" && !team.isOwner && (
           <form action={leaveTeam}>
             <input type="hidden" name="team_id" value={team.id} />
             <button className="et-btn et-btn-sm" type="submit">
-              {team.mine.status === "pending" ? "Cancel request" : "Leave team"}
+              Cancel request
             </button>
           </form>
+        )}
+        {team.mine?.status === "active" && !team.isOwner && (
+          <details className="et-tm-leave">
+            <summary className="et-btn et-btn-sm">Leave project</summary>
+            <form action={leaveTeam} className="et-tm-form">
+              <input type="hidden" name="team_id" value={team.id} />
+              <div className="et-field">
+                <label htmlFor="tm-contrib">What did you work on? (optional, shown as your credit)</label>
+                <input id="tm-contrib" name="contribution" maxLength={300} placeholder="e.g. Designed the sign-up screens" />
+              </div>
+              <button className="et-btn et-btn-sm" type="submit">
+                Leave and keep my credit
+              </button>
+            </form>
+          </details>
         )}
       </header>
 
       <div className="et-tm-layout">
         <div className="et-tm-col">
+          {pub && <Published team={team} pub={pub} />}
           <section className="et-card et-tm-sec">
-            <h2>About this team</h2>
+            <h2>About this project</h2>
             <p style={{ whiteSpace: "pre-wrap", margin: 0 }}>{team.goal}</p>
             {team.lookingFor && (
               <p style={{ margin: 0 }}>
@@ -77,6 +100,30 @@ async function TeamView({ params }: Props) {
                   <i key={s}>{s}</i>
                 ))}
               </span>
+            )}
+            {(team.deliverable || team.commitment || team.rules) && (
+              <dl className="et-tm-brief">
+                {team.deliverable && (
+                  <>
+                    <dt>What we will deliver</dt>
+                    <dd>{team.deliverable}</dd>
+                  </>
+                )}
+                {team.commitment && (
+                  <>
+                    <dt>Time asked of each person</dt>
+                    <dd>{team.commitment}</dd>
+                  </>
+                )}
+                {team.rules && (
+                  <>
+                    <dt>How we work</dt>
+                    <dd>{team.rules}</dd>
+                  </>
+                )}
+                <dt>Joining</dt>
+                <dd>{team.joinMode === "open" ? "Anyone can join straight away" : "The owner approves each person"}</dd>
+              </dl>
             )}
           </section>
 
@@ -102,10 +149,11 @@ function JoinBox({ team }: { team: Team }) {
     );
   }
   if (team.status !== "open") {
+    if (team.status === "published") return null;
     return (
       <section className="et-card et-tm-sec">
-        <h2>{team.status === "done" ? "This team has finished" : "This team is closed"}</h2>
-        <p style={{ margin: 0 }}>It isn&apos;t taking new people. <Link href="/highway/teams">Find another team</Link>.</p>
+        <h2>{isEnded(team.status) ? "This project has ended" : "This project is closed"}</h2>
+        <p style={{ margin: 0 }}>It isn&apos;t taking new people. <Link href="/highway/teams">Find another project</Link>.</p>
       </section>
     );
   }
@@ -114,21 +162,26 @@ function JoinBox({ team }: { team: Team }) {
       <section className="et-card et-tm-sec">
         <h2>Team is full</h2>
         <p style={{ margin: 0 }}>
-          All {team.maxMembers} places are taken. <Link href="/highway/teams">Find another team</Link>.
+          All {team.maxMembers} places are taken. <Link href="/highway/teams">Find another project</Link>.
         </p>
       </section>
     );
   }
   return (
     <section className="et-card et-tm-sec">
-      <h2>Ask to join</h2>
+      <h2>{team.joinMode === "open" ? "Join this project" : "Ask to join"}</h2>
+      <Terms team={team} />
       <ActionForm action={requestToJoin} className="et-tm-form">
         <input type="hidden" name="team_id" value={team.id} />
         <div className="et-field">
           <label htmlFor="tm-msg">Tell {team.ownerName} what you can bring (optional)</label>
           <textarea id="tm-msg" name="message" rows={3} maxLength={500} placeholder="Your skills, and how much time you have." />
         </div>
-        <SubmitButton pendingLabel="Sending…">Ask to join</SubmitButton>
+        <label className="et-tm-accept">
+          <input type="checkbox" name="accept_terms" value="1" required />
+          <span>I have read the terms and the way this project works, and I accept them.</span>
+        </label>
+        <SubmitButton pendingLabel={team.joinMode === "open" ? "Joining…" : "Sending…"}>{team.joinMode === "open" ? "Accept and join" : "Accept and ask to join"}</SubmitButton>
       </ActionForm>
     </section>
   );
@@ -137,6 +190,48 @@ function JoinBox({ team }: { team: Team }) {
 function Workspace({ team, ws, userId }: { team: Team; ws: Workspace; userId: string }) {
   return (
     <>
+      <section className="et-card et-tm-sec">
+        <h2>
+          <Flag size={15} /> Milestones
+        </h2>
+        {ws.milestones.length === 0 ? (
+          <p style={{ margin: 0, color: "var(--et-muted, #64748b)" }}>No milestones yet. Add the big steps on the way to the deliverable.</p>
+        ) : (
+          <ul className="et-tm-list">
+            {ws.milestones.map((m) => (
+              <li key={m.id} className={`et-tm-row et-tm-ms is-${m.status}`}>
+                <span style={{ flex: 1 }}>
+                  {m.title}
+                  {m.dueOn && <small>Due {when(m.dueOn)}</small>}
+                </span>
+                <form action={setMilestone} className="et-tm-ms-steps">
+                  <input type="hidden" name="team_id" value={team.id} />
+                  <input type="hidden" name="milestone_id" value={m.id} />
+                  {MILESTONE_STATUS.map((st) => (
+                    <button key={st.value} type="submit" name="status" value={st.value} className={m.status === st.value ? "is-on" : ""} aria-pressed={m.status === st.value}>
+                      {st.label}
+                    </button>
+                  ))}
+                </form>
+                <form action={deleteMilestone}>
+                  <input type="hidden" name="team_id" value={team.id} />
+                  <input type="hidden" name="milestone_id" value={m.id} />
+                  <button className="et-tm-link-btn" type="submit" aria-label="Delete milestone">
+                    <Trash2 size={14} />
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+        <ActionForm action={addMilestone} className="et-tm-add" toast>
+          <input type="hidden" name="team_id" value={team.id} />
+          <input name="title" placeholder="Add a milestone" maxLength={200} required aria-label="Milestone" />
+          <input name="due_on" type="date" aria-label="Due date (optional)" />
+          <SubmitButton pendingLabel="Adding…">Add</SubmitButton>
+        </ActionForm>
+      </section>
+
       <section className="et-card et-tm-sec">
         <h2>
           <ListChecks size={15} /> Tasks
@@ -187,7 +282,7 @@ function Workspace({ team, ws, userId }: { team: Team; ws: Workspace; userId: st
 
       <section className="et-card et-tm-sec">
         <h2>
-          <Link2 size={15} /> Links
+          <Link2 size={15} /> Links and output
         </h2>
         {ws.links.length === 0 ? (
           <p style={{ margin: 0, color: "var(--et-muted, #64748b)" }}>Share the design, the repository or the document the team is using.</p>
@@ -287,6 +382,22 @@ function Members({ team, ws, userId }: { team: Team; ws: Workspace; userId: stri
           </li>
         ))}
       </ul>
+      {ws.past.length > 0 && (
+        <>
+          <h2>Past contributors</h2>
+          <ul className="et-tm-list">
+            {ws.past.map((m) => (
+              <li key={m.userId} className="et-tm-row">
+                <Avatar src={m.avatar} initial={m.name.charAt(0).toUpperCase()} seed={m.name} className="et-cps-face is-xs" />
+                <span style={{ flex: 1 }}>
+                  {m.username ? <Link href={`/u/${m.username}`}>{m.name}</Link> : m.name}
+                  <small>{m.contribution || "Contributed"}</small>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {ws.requests.length > 0 && (
         <>
           <h2>Asking to join ({ws.requests.length})</h2>
@@ -333,12 +444,27 @@ function OwnerTools({ team }: { team: Team }) {
   );
   return (
     <section className="et-card et-tm-sec">
-      <h2>Run the team</h2>
+      <h2>Run the project</h2>
       <div className="et-tm-add">
-        {team.status !== "open" && next("open", "Open to new people")}
+        {(team.status === "closed" || team.status === "archived") && next("open", "Open to new people")}
         {team.status === "open" && next("closed", "Close to new people")}
-        {team.status !== "done" && next("done", "Mark as finished")}
+        {team.status !== "archived" && team.status !== "published" && next("archived", "Archive")}
       </div>
+      {team.status !== "published" && (
+        <details>
+          <summary>
+            <Rocket size={13} /> Publish the result
+          </summary>
+          <ActionForm action={publishTeam} className="et-tm-form">
+            <input type="hidden" name="team_id" value={team.id} />
+            <div className="et-field">
+              <label htmlFor="tm-outcome">What did the project make?</label>
+              <textarea id="tm-outcome" name="outcome" required minLength={20} maxLength={3000} rows={4} placeholder="What you built, who it helps, and what you learned. Add the links (live site, files, repository) under Links and output first." />
+            </div>
+            <SubmitButton pendingLabel="Publishing…">Publish</SubmitButton>
+          </ActionForm>
+        </details>
+      )}
       <details>
         <summary>Edit details</summary>
         <ActionForm action={updateTeam} className="et-tm-form">
@@ -372,6 +498,7 @@ function OwnerTools({ team }: { team: Team }) {
             <label htmlFor="tm-e-roles">Open roles</label>
             <input id="tm-e-roles" name="open_roles" type="number" min={0} max={50} defaultValue={team.openRoles} />
           </div>
+          <BriefFields team={team} />
           <div className="et-field">
             <label htmlFor="tm-e-max">Most people</label>
             <input id="tm-e-max" name="max_members" type="number" min={Math.max(2, team.members)} max={50} defaultValue={team.maxMembers} />
@@ -380,5 +507,105 @@ function OwnerTools({ team }: { team: Team }) {
         </ActionForm>
       </details>
     </section>
+  );
+}
+
+// The up-front terms people accept before joining. Shown on the join box.
+function Terms({ team }: { team: Team }) {
+  const rows = [
+    ["Ownership", team.terms.ownership || "Everyone who contributes shares the result. Nobody can sell it without asking the others."],
+    ["Credit", team.terms.credit || "Everyone who contributes is named on the published project, even if they leave early."],
+    ["Payment", team.terms.payment || "Unpaid. This is a learning project."],
+    ["Time", team.commitment || "As much as you can give. Tell the team if you need to step back."],
+  ];
+  return (
+    <dl className="et-tm-brief et-tm-terms">
+      {rows.map(([k, v]) => (
+        <div key={k}>
+          <dt>{k}</dt>
+          <dd>{v}</dd>
+        </div>
+      ))}
+      <p>Contact details stay private. Talk in the project thread.</p>
+    </dl>
+  );
+}
+
+// A published project: its write-up, output links, milestones reached and everyone who made it.
+function Published({ team, pub }: { team: Team; pub: Awaited<ReturnType<typeof publishedView>> }) {
+  return (
+    <section className="et-card et-tm-sec et-tm-published">
+      <h2>
+        <Rocket size={15} /> Published{team.publishedAt ? ` ${when(team.publishedAt)}` : ""}
+      </h2>
+      <p style={{ whiteSpace: "pre-wrap", margin: 0 }}>{team.outcome}</p>
+      {pub.links.length > 0 && (
+        <ul className="et-tm-list">
+          {pub.links.map((l) => (
+            <li key={l.id} className="et-tm-row">
+              <a href={l.url} target="_blank" rel="noopener noreferrer nofollow ugc">
+                {l.title} <ExternalLink size={12} />
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      {pub.milestones.length > 0 && (
+        <p style={{ margin: 0 }}>
+          <b>Milestones reached:</b> {pub.milestones.filter((m) => m.status === "done").length} of {pub.milestones.length}
+        </p>
+      )}
+      <h3>Made by</h3>
+      <ul className="et-tm-credits">
+        {pub.credits.map((c) => (
+          <li key={c.userId}>
+            <Avatar src={c.avatar} initial={c.name.charAt(0).toUpperCase()} seed={c.name} className="et-cps-face is-xs" />
+            <span>
+              {c.username ? <Link href={`/u/${c.username}`}>{c.name}</Link> : c.name}
+              <small>{c.role === "owner" ? "Started the project" : c.contribution || "Contributor"}</small>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+// The brief fields, shared by the edit form.
+function BriefFields({ team }: { team: Team }) {
+  return (
+    <>
+      <div className="et-field">
+        <label htmlFor="tm-e-deliv">What will you deliver?</label>
+        <textarea id="tm-e-deliv" name="deliverable" defaultValue={team.deliverable} maxLength={1000} rows={2} />
+      </div>
+      <div className="et-field">
+        <label htmlFor="tm-e-time">Time asked of each person</label>
+        <input id="tm-e-time" name="commitment" defaultValue={team.commitment} maxLength={200} />
+      </div>
+      <div className="et-field">
+        <label htmlFor="tm-e-rules">How you work together</label>
+        <textarea id="tm-e-rules" name="rules" defaultValue={team.rules} maxLength={1500} rows={2} />
+      </div>
+      <div className="et-field">
+        <label htmlFor="tm-e-join">Who can join</label>
+        <select id="tm-e-join" name="join_mode" defaultValue={team.joinMode}>
+          <option value="approval">I approve each person</option>
+          <option value="open">Anyone can join straight away</option>
+        </select>
+      </div>
+      <div className="et-field">
+        <label htmlFor="tm-e-own">Ownership</label>
+        <input id="tm-e-own" name="terms_ownership" defaultValue={team.terms.ownership} maxLength={500} />
+      </div>
+      <div className="et-field">
+        <label htmlFor="tm-e-credit">Credit</label>
+        <input id="tm-e-credit" name="terms_credit" defaultValue={team.terms.credit} maxLength={500} />
+      </div>
+      <div className="et-field">
+        <label htmlFor="tm-e-pay">Payment</label>
+        <input id="tm-e-pay" name="terms_payment" defaultValue={team.terms.payment} maxLength={500} />
+      </div>
+    </>
   );
 }
