@@ -1,5 +1,6 @@
 "use client";
 import { useActionState, useRef, useState, useTransition } from "react";
+import { Deferred } from "@/components/shell/LowData";
 import { useRouter } from "next/navigation";
 import { Check, Heart, ImagePlus, Loader2, MessageCircle, Pencil, Pin, Send, Trash2, X } from "lucide-react";
 import { Avatar } from "@/components/dash/Avatar";
@@ -337,10 +338,12 @@ export function PostCard({ post, canModerate, viewerId }: { post: FeedPost; canM
         <p className="et-cm-body">{body}</p>
       )}
       {post.image && (
-        <a href={post.image} target="_blank" rel="noopener noreferrer" className="et-cm-photo">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={post.image} alt="" loading="lazy" />
-        </a>
+        <Deferred>
+          <a href={post.image} target="_blank" rel="noopener noreferrer" className="et-cm-photo">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={post.image} alt="" loading="lazy" />
+          </a>
+        </Deferred>
       )}
       <footer>
         <button type="button" className={`et-cm-act${liked ? " is-on" : ""}`} onClick={like} disabled={busy}>

@@ -10,6 +10,7 @@ import { alertDialog, confirmDialog } from "@/components/dash/dialogs";
 import { ReportButton } from "@/components/moderation/ReportButton";
 import type { CampusAuthor, CampusComment, CampusKind, CampusPoll, CampusPost, CampusQuote } from "@/lib/data/campus";
 import { acceptCampusAnswer, addCampusComment, campusProfileCard, toggleAnswerUseful, createCampusPost, deleteCampusComment, deleteCampusPost, loadCampusComments, toggleCampusLike, toggleCampusRepost, toggleCampusSave, voteCampusPoll, type ProfileCard } from "./actions";
+import { Deferred, useLowData } from "@/components/shell/LowData";
 import { JOB_PAY, JOB_TYPE, hostOf, type CampusJob, type CampusLink } from "./job";
 import { KIND_STYLE } from "./kinds";
 import { ANSWER_LABELS, ANSWER_RULE, labelName, rankAnswers, type AnswerLabel } from "./answers";
@@ -192,6 +193,8 @@ function Thread({ post, full }: { post: CampusPost; full: boolean }) {
 }
 
 function QuoteCard({ quote }: { quote: CampusQuote }) {
+  // Data saver: quoted posts keep their text and drop the picture (the card is itself a link).
+  const low = useLowData();
   return (
     <Link href={`/highway/${quote.id}`} className="et-cps-quote">
       <span className="et-cps-quote-head">
@@ -199,7 +202,7 @@ function QuoteCard({ quote }: { quote: CampusQuote }) {
         <Who author={quote.author} at={quote.createdAt} plain />
       </span>
       {quote.body && <p className="et-cps-text">{quote.body.length > 280 ? `${quote.body.slice(0, 280)}…` : quote.body}</p>}
-      {quote.imageUrl && (
+      {quote.imageUrl && !low && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={quote.imageUrl} alt="" className="et-cps-quote-img" loading="lazy" />
       )}
@@ -208,9 +211,11 @@ function QuoteCard({ quote }: { quote: CampusQuote }) {
 }
 
 function LinkCard({ link }: { link: CampusLink }) {
+  // Data saver: link cards drop the big preview picture and keep the text.
+  const low = useLowData();
   return (
     <a href={link.url} target="_blank" rel="noopener noreferrer nofollow ugc" className={`et-cps-linkcard${link.image ? "" : " is-text"}`}>
-      {link.image && (
+      {link.image && !low && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={link.image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(e) => e.currentTarget.remove()} />
       )}
@@ -765,12 +770,18 @@ function Card({ post, viewer, open: startOpen, clamp = 420, initialComments, onD
       {post.body && <CampusText text={post.body} clamp={clamp} />}
       {post.poll && <Poll postId={post.id} poll={post.poll} />}
       {post.imageUrl && (
-        <a href={post.imageUrl} target="_blank" rel="noopener noreferrer" className="et-cps-img">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={post.imageUrl} alt="" loading="lazy" />
-        </a>
+        <Deferred>
+          <a href={post.imageUrl} target="_blank" rel="noopener noreferrer" className="et-cps-img">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={post.imageUrl} alt="" loading="lazy" />
+          </a>
+        </Deferred>
       )}
-      {video && <VideoPlayer video={video} />}
+      {video && (
+        <Deferred kind="video">
+          <VideoPlayer video={video} />
+        </Deferred>
+      )}
       {post.link && !post.imageUrl && !video && <LinkCard link={post.link} />}
       {post.job && <JobCard job={post.job} />}
       {post.quoted && <QuoteCard quote={post.quoted} />}

@@ -11,16 +11,19 @@ import { updateProfile } from "./actions";
 import { LearningPrefsButton } from "./LearningPrefsButton";
 import { SetRow } from "./SetRow";
 import { UsernamePicker } from "./UsernamePicker";
+import { cookies } from "next/headers";
+import { DataSaverToggle } from "@/components/shell/LowData";
 
 export const metadata = { title: "Settings" };
 
 export default async function ProfileSettings() {
   const user = await getCurrentUser();
-  const [p, country] = await Promise.all([getProfileDetails(user.id), getCountry(user.id)]);
+  const [p, country, jar] = await Promise.all([getProfileDetails(user.id), getCountry(user.id), cookies()]);
   if (!p) notFound();
 
   return (
-    // The id is targeted by the Cancel / Save buttons in the settings banner.
+    <>
+    {/* The id is targeted by the Cancel / Save buttons in the settings banner. */}
     <ActionForm action={updateProfile} id="settings-details" className="et-set-form" toast>
       <SetRow title="Public profile" sub="Your name and headline, shown on your profile and courses.">
         <div className="et-field">
@@ -109,5 +112,11 @@ export default async function ProfileSettings() {
         <SubmitButton>Save changes</SubmitButton>
       </div>
     </ActionForm>
+    <div className="et-set-form">
+      <SetRow title="Data saver" sub="For slow or costly mobile data. Pictures and videos in Highway and communities load only when you tap them, and animations stop. Saved on this device.">
+        <DataSaverToggle on={jar.get("et-lowdata")?.value === "1"} />
+      </SetRow>
+    </div>
+    </>
   );
 }
