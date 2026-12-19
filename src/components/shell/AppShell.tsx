@@ -42,6 +42,7 @@ async function AuthedShell({ children }: { children: React.ReactNode }) {
       needsOnboarding={user.needsOnboarding}
       needsUsername={!user.username}
       lastSide={jar.get("et-side")?.value === "teach" ? "teach" : "learn"}
+      lowData={jar.get("et-lowdata")?.value === "1"}
       features={features}
       unseenBadges={(unseen ?? []).map((b) => b.badge_id).join(",")}
       guide={guide}

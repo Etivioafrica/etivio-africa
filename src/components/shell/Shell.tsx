@@ -60,6 +60,7 @@ import { signOut } from "@/app/(app)/actions";
 import { adminSignOut } from "@/app/admin/actions";
 import { createClient } from "@/lib/supabase/client";
 import TipLayer from "./TipLayer";
+import { LowDataProvider } from "./LowData";
 import { AiButton, AiWidget } from "./AiWidget";
 import type { FeatureKey, FeatureMap } from "@/lib/features";
 import { BadgeCelebration } from "@/components/dash/BadgeCelebration";
@@ -396,6 +397,7 @@ export default function Shell({
   lastSide = "learn",
   features = {},
   guide: guideState = {},
+  lowData = false,
   children,
 }: {
   user: ShellUser;
@@ -413,6 +415,8 @@ export default function Shell({
   features?: Partial<FeatureMap>;
   // Learner guides: tour done, dismissed page tips (profiles.guide_state).
   guide?: GuideState;
+  // Data saver (cookie): feeds show tap-to-load placeholders instead of pictures and videos.
+  lowData?: boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -507,7 +511,7 @@ export default function Shell({
   const initial = display.charAt(0).toUpperCase();
 
   return (
-    <div className={`et-app${light ? " is-light" : ""}${collapsed ? " is-collapsed" : ""}${admin ? "" : " is-phone-app"}`}>
+    <div className={`et-app${light ? " is-light" : ""}${collapsed ? " is-collapsed" : ""}${admin ? "" : " is-phone-app"}${lowData ? " is-lowdata" : ""}`}>
       {mobileOpen && <button className="et-scrim" aria-label="Close menu" onClick={() => setMobileOpen(false)} />}
       <aside
         className={`et-sidebar${mobileOpen ? " is-open" : ""}`}
@@ -638,7 +642,7 @@ export default function Shell({
         <main className={`et-main${admin ? "" : " has-bottom-nav"}`}>
           {!admin && <MobileSection pathname={pathname} features={features} />}
           {!admin && !teachMode && !guideOpen && guideState.tour && <PageTip key={pathname} pathname={pathname} dismissed={guideState.tips ?? []} />}
-          {children}
+          <LowDataProvider on={lowData}>{children}</LowDataProvider>
         </main>
         {!admin && <MobileTabBar pathname={pathname} tabs={tabs} />}
         {!admin && <MobileFab pathname={pathname} features={features} />}
