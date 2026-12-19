@@ -101,7 +101,7 @@ function TeamTile({ team: t }: { team: TeamCard }) {
   const left = Math.max(0, t.maxMembers - t.members);
   const state = t.mine?.status === "active" ? "You're in" : t.mine?.status === "pending" ? "Requested" : t.status === "published" ? "Published" : t.status === "done" ? "Finished" : t.status === "archived" ? "Archived" : t.status === "closed" ? "Closed" : left === 0 ? "Full" : `${left} ${left === 1 ? "place" : "places"} left`;
   return (
-    <Link href={`/highway/teams/${t.id}`} className="et-card et-tm-tile">
+    <Link href={`/workspace/${t.id}`} className="et-card et-tm-tile">
       <span className="et-tm-kind">{kind}</span>
       <h3>{t.title}</h3>
       {t.commitment && <small className="et-tm-course">{t.commitment}{t.joinMode === "open" ? " · anyone can join" : ""}</small>}

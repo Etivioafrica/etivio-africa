@@ -14,6 +14,48 @@ export type Database = {
   }
   public: {
     Tables: {
+      project_plans: {
+        Row: {
+          user_id: string
+          plan: string
+          student_status: string
+          school: string
+          school_email: string | null
+          school_token: string | null
+          school_token_expires_at: string | null
+          note: string
+          verified_at: string | null
+          verified_by: string | null
+          updated_at: string
+        }
+        Insert: {
+          user_id: string
+          plan?: string
+          student_status?: string
+          school?: string
+          school_email?: string | null
+          school_token?: string | null
+          school_token_expires_at?: string | null
+          note?: string
+          verified_at?: string | null
+          verified_by?: string | null
+          updated_at?: string
+        }
+        Update: {
+          user_id?: string
+          plan?: string
+          student_status?: string
+          school?: string
+          school_email?: string | null
+          school_token?: string | null
+          school_token_expires_at?: string | null
+          note?: string
+          verified_at?: string | null
+          verified_by?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       search_history: {
         Row: { created_at: string; id: number; query: string; results: number; user_id: string }
         Insert: { created_at?: string; id?: never; query: string; results?: number; user_id: string }
@@ -1234,8 +1276,58 @@ export type Database = {
         Update: { created_at?: string; created_by?: string | null; done_at?: string | null; due_on?: string | null; id?: string; status?: string; team_id?: string; title?: string }
         Relationships: []
       }
+      campus_team_invites: {
+        Row: {
+          id: string
+          team_id: string
+          email: string | null
+          user_id: string | null
+          role: string
+          token: string
+          invited_by: string | null
+          status: string
+          expires_at: string
+          sent_count: number
+          created_at: string
+          decided_at: string | null
+        }
+        Insert: {
+          id?: string
+          team_id: string
+          email?: string | null
+          user_id?: string | null
+          role?: string
+          token: string
+          invited_by?: string | null
+          status?: string
+          expires_at?: string
+          sent_count?: number
+          created_at?: string
+          decided_at?: string | null
+        }
+        Update: {
+          id?: string
+          team_id?: string
+          email?: string | null
+          user_id?: string | null
+          role?: string
+          token?: string
+          invited_by?: string | null
+          status?: string
+          expires_at?: string
+          sent_count?: number
+          created_at?: string
+          decided_at?: string | null
+        }
+        Relationships: []
+      }
       campus_teams: {
         Row: {
+          visibility: string
+          project_type: string
+          cover_url: string | null
+          invite_token: string | null
+          invite_link_on: boolean
           deliverable: string
           commitment: string
           rules: string
@@ -1265,6 +1357,11 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          visibility?: string
+          project_type?: string
+          cover_url?: string | null
+          invite_token?: string | null
+          invite_link_on?: boolean
           deliverable?: string
           commitment?: string
           rules?: string
@@ -1294,6 +1391,11 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          visibility?: string
+          project_type?: string
+          cover_url?: string | null
+          invite_token?: string | null
+          invite_link_on?: boolean
           deliverable?: string
           commitment?: string
           rules?: string

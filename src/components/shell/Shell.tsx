@@ -55,6 +55,7 @@ import {
   Target,
   Gift,
   Sparkles,
+  FolderKanban,
 } from "lucide-react";
 import { useTheme, writeTheme } from "@/lib/theme";
 import { signOut } from "@/app/(app)/actions";
@@ -178,6 +179,7 @@ const adminNav = (roles: AppRole[], badges: Record<string, number>): Group[] =>
           { label: "Coaching", href: "/admin/coaching", icon: CalendarClock, area: "coaching" },
           { label: "Events", href: "/admin/events", icon: CalendarDays, area: "events" },
           { label: "Projects", href: "/admin/projects", icon: Hammer, area: "coaching" },
+          { label: "Team projects", href: "/admin/workspaces", icon: FolderKanban, area: "users" },
         ],
       },
       {
@@ -286,6 +288,7 @@ const learnNav: Group[] = [
     items: [
       { label: "Dashboard", href: "/learn", icon: LayoutDashboard, exact: true },
       { label: "Highway", href: "/highway", icon: Route, feature: "campus" },
+      { label: "Projects", href: "/workspace", icon: FolderKanban },
       { label: "Events", href: "/events", icon: CalendarDays, feature: "events" },
       { label: "Announcements", href: "/learn/announcements", icon: Megaphone },
     ],
@@ -296,7 +299,7 @@ const learnNav: Group[] = [
       { label: "My courses", href: "/learn/courses", icon: Library },
       { label: "Browse courses", href: "/learn/browse", icon: Compass },
       { label: "Library", href: "/learn/library", icon: FolderDown },
-      { label: "Projects", href: "/learn/projects", icon: Hammer, also: ["/highway/teams"] },
+      { label: "Course projects", href: "/learn/projects", icon: Hammer, also: ["/highway/teams"] },
       { label: "Playbook", href: "/highway/playbook", icon: BookOpenText, feature: "campus" },
       { label: "Saved", href: "/learn/saved", icon: Heart },
       { label: "Marketplace", href: "/learn/explore", icon: Store },

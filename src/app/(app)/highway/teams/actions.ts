@@ -5,7 +5,8 @@ import { getCurrentUser } from "@/lib/auth";
 import { activeAccess } from "@/lib/access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { campusOn } from "@/lib/data/campus";
-import { TEAMS_PER_OWNER, TEAM_MAX_DEFAULT, TEAM_MAX_LIMIT, getTeam, isMilestoneStatus, isTeamKind, ownedTeamCount, parseSkills, type TeamKind } from "@/lib/data/campus-teams";
+import { PLAN_LIMITS, TEAM_MAX_DEFAULT, TEAM_MAX_LIMIT, getTeam, isMilestoneStatus, isTeamKind, parseSkills, type TeamKind } from "@/lib/data/campus-teams";
+import { canStartProject } from "@/lib/data/workspaces";
 import { moderate } from "@/lib/moderation";
 
 // Highway teams (migration 0064). Every write comes through here, with the service role, after checking who is asking:
@@ -23,7 +24,8 @@ async function viewer() {
 
 // The team, and what this person may do in it. Null when the team doesn't exist or isn't visible to them.
 async function access(teamId: string) {
-  const user = await viewer();
+  // Project pages live under /workspace and work whether or not Highway is switched on.
+  const user = await getCurrentUser();
   const team = await getTeam(teamId, user.id);
   if (!team) return null;
   return { user, db: createAdminClient(), team };
@@ -42,7 +44,8 @@ export async function createTeam(_prev: Result | null, fd: FormData): Promise<Re
   const { stage, openRoles } = stageFields(fd);
   const brief = briefFields(fd);
   const skills = parseSkills(str(fd, "skills", 400));
-  if ((await ownedTeamCount(user.id)) >= TEAMS_PER_OWNER) return { error: `You can run ${TEAMS_PER_OWNER} teams at a time. Finish or close one to start another.` };
+  const room = await canStartProject(user.id);
+  if (!room.ok) return { error: `Your ${PLAN_LIMITS[room.plan].label} plan runs ${room.limit} projects at a time. Finish or archive one, or upgrade, to start another.` };
 
   const db = createAdminClient();
   // A linked course must be one this person is enrolled in.
@@ -69,7 +72,7 @@ export async function createTeam(_prev: Result | null, fd: FormData): Promise<Re
   if (error || !data) return { error: "Couldn't start the team. Try again." };
   await mod.record(data.id);
   refresh();
-  redirect(`/highway/teams/${data.id}`);
+  redirect(`/workspace/${data.id}`);
 }
 
 // Edit the basics. The owner only; the new text is checked again.
@@ -120,11 +123,11 @@ export async function requestToJoin(_prev: Result | null, fd: FormData): Promise
   return { ok: open ? "You're in. Welcome to the project." : "Request sent. You'll get a notification when the owner replies." };
 }
 
-// Approve or decline a request (owner only). Approving checks there is still room.
+// Approve or decline a request (owner or admin). Approving checks there is still room.
 export async function decideRequest(fd: FormData) {
   const a = await access(str(fd, "team_id", 40));
   const userId = str(fd, "user_id", 40);
-  if (!a || !a.team.isOwner || !UUID.test(userId)) return;
+  if (!a || !a.team.canManage || !UUID.test(userId)) return;
   if (fd.get("approve") === "1") {
     if (a.team.full) return;
     await a.db.from("campus_team_members").update({ status: "active", joined_at: new Date().toISOString() }).eq("team_id", a.team.id).eq("user_id", userId).eq("status", "pending");
@@ -134,11 +137,16 @@ export async function decideRequest(fd: FormData) {
   refresh();
 }
 
-// Take someone out of the team (owner only). The owner themself can't be removed.
+// Take someone out of the team (owner or admin). The owner themself can't be removed.
 export async function removeMember(fd: FormData) {
   const a = await access(str(fd, "team_id", 40));
   const userId = str(fd, "user_id", 40);
-  if (!a || !a.team.isOwner || !UUID.test(userId) || userId === a.team.ownerId) return;
+  if (!a || !a.team.canManage || !UUID.test(userId) || userId === a.team.ownerId) return;
+  // Only the owner takes out an admin.
+  if (!a.team.isOwner) {
+    const { data: target } = await a.db.from("campus_team_members").select("role").eq("team_id", a.team.id).eq("user_id", userId).maybeSingle();
+    if (target?.role === "admin") return;
+  }
   // Active people are marked as left (they keep credit); a pending request is simply removed.
   await a.db.from("campus_team_members").update({ status: "left", left_at: new Date().toISOString() }).eq("team_id", a.team.id).eq("user_id", userId).eq("status", "active").neq("role", "owner");
   await a.db.from("campus_team_members").delete().eq("team_id", a.team.id).eq("user_id", userId).eq("status", "pending");

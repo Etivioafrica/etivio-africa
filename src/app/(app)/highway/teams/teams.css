@@ -70,3 +70,25 @@
 .et-tm-credits span{display:flex;flex-direction:column;min-width:0}
 .et-tm-credits small{font-size:12px;color:var(--a-faint)}
 @media (max-width:600px){.et-tm-brief{grid-template-columns:1fr;gap:2px}.et-tm-brief dd{margin-bottom:8px}.et-tm-ms{flex-wrap:wrap}}
+
+/* Project workspaces (migration 0094) */
+.et-tm-tabs { margin: 4px 0 14px; }
+.et-tm-hint { color: var(--a-faint); font-size: 12.5px; line-height: 1.5; }
+.et-tm-invite { display: flex; gap: 8px; flex-wrap: wrap; }
+.et-tm-invite input { flex: 1 1 220px; min-width: 0; }
+.et-tm-invite select, .et-tm-role select { height: 36px; border: 1px solid var(--a-border); border-radius: 8px; background: var(--a-bg); color: var(--a-fg); padding: 0 8px; font: inherit; font-size: 13px; }
+.et-tm-invite input { height: 36px; border: 1px solid var(--a-border); border-radius: 8px; background: var(--a-bg); color: var(--a-fg); padding: 0 10px; font: inherit; font-size: 13.5px; }
+.et-tm-role { display: flex; gap: 6px; align-items: center; }
+.et-tm-role select { height: 30px; }
+.et-tm-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.et-tm-linkbox { width: 100%; height: 34px; border: 1px solid var(--a-border); border-radius: 8px; background: var(--a-hover); color: var(--a-fg); padding: 0 10px; font: inherit; font-size: 12.5px; }
+.et-tm-radio { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.et-tm-radio legend { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+.et-tm-radio label { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 400; }
+.et-tm-plan { margin-top: 20px; }
+.et-tm-archived { margin-top: 18px; }
+.et-tm-archived summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--a-muted); margin-bottom: 12px; }
+.et-tm-invite-card { max-width: 560px; }
+.et-tm-invite-card h1 { margin: 0; font-size: 22px; }
+.et-tm-invite-card p { margin: 0; }
+.et-tm-kind svg { vertical-align: -1px; }
