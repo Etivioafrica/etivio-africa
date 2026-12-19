@@ -97,13 +97,14 @@ export function Composer({ slug, canModerate = false, topics = [] }: { slug: str
             {uploading ? <Loader2 size={16} className="et-spin" /> : <ImagePlus size={16} />}
           </button>
           {uploading && <small className="et-muted">{percent === 100 ? "Checking…" : `${percent}%`}</small>}
-          <select name="category" value={category} onChange={(e) => setCategory(e.target.value as Category)} aria-label="Post type" className="et-cm-select">
+          <input type="hidden" name="category" value={category} />
+          <span className="et-cm-types" role="radiogroup" aria-label="Post type">
             {CATEGORIES.filter((c) => c.id !== "announcement" || canModerate).map((c) => (
-              <option key={c.id} value={c.id}>
+              <button key={c.id} type="button" role="radio" aria-checked={category === c.id} className={category === c.id ? "is-on" : ""} onClick={() => setCategory(c.id as Category)}>
                 {c.label}
-              </option>
+              </button>
             ))}
-          </select>
+          </span>
           {topics.length > 0 && (
             <select name="topic" defaultValue="" aria-label="Topic" className="et-cm-select">
               <option value="">No topic</option>
