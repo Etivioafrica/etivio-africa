@@ -4097,3 +4097,20 @@ button.et-pl-box:hover{border-color:var(--accent)}
 .et-loop-rows small{display:inline-flex;align-items:center;gap:4px;flex-shrink:0;font-size:12px;color:var(--a-faint)}
 .et-ud-section.et-loop{padding:18px 20px}
 .et-cert-how{margin:6px 0 0;font-size:13px;color:var(--a-muted,#64748b)}
+/* Useful outcomes (roadmap step 8) */
+.et-outcome-hero{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;padding:20px 24px;color:inherit}
+.et-outcome-hero.is-link:hover{border-color:var(--accent)}
+.et-outcome-hero>div{display:flex;flex-direction:column;gap:2px}
+.et-outcome-hero>div small{font-size:12.5px;font-weight:600;color:var(--a-muted);text-transform:uppercase;letter-spacing:.04em}
+.et-outcome-hero strong{font-size:44px;line-height:1.05;font-weight:700;color:var(--a-fg)}
+.et-outcome-hero>div span{font-size:13px;color:var(--a-faint)}
+.et-outcome-hero ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(110px,1fr));gap:10px;flex:1;max-width:640px}
+.et-outcome-hero li{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid var(--a-border);border-radius:12px;background:var(--a-panel-2)}
+.et-outcome-hero li b{font-size:22px;font-weight:700}
+.et-outcome-hero li small{font-size:12px;color:var(--a-muted)}
+.et-outcome-support{list-style:none;margin:0;padding:16px 20px 20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.et-outcome-support li{display:flex;flex-direction:column;gap:4px;padding:14px;border:1px solid var(--a-border);border-radius:12px}
+.et-outcome-support small{font-size:12.5px;font-weight:600;color:var(--a-muted)}
+.et-outcome-support b{font-size:22px;font-weight:700}
+.et-outcome-support span{font-size:12px;color:var(--a-faint);line-height:1.4}
+@media (max-width:700px){.et-outcome-hero ul{grid-template-columns:repeat(2,1fr)}}

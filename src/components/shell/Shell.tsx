@@ -227,6 +227,7 @@ const adminNav = (roles: AppRole[], badges: Record<string, number>): Group[] =>
             area: "financials",
             children: METRICS.filter((m) => m.group !== "Money").map((m) => ({ label: m.label, href: `/admin/charts/${m.key}` })),
           },
+          { label: "Useful outcomes", href: "/admin/outcomes", icon: Target, area: "tracking" },
           { label: "Tracking", href: "/admin/tracking", icon: BarChart3, area: "tracking" },
           { label: "AI usage", href: "/admin/ai", icon: Sparkles, area: "tracking" },
           { label: "Searches", href: "/admin/searches", icon: Search, area: "tracking" },
