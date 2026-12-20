@@ -27,6 +27,7 @@ export async function uploader(kind: string): Promise<{ userId: string; kind: Up
     kind === "post" ||
     kind === "banner" ||
     kind === "work" ||
+    kind === "voice" ||
     (roles.includes("editor") && kind === "blog") ||
     (roles.includes("content_editor") && (kind === "cover" || kind === "video" || kind === "product" || kind === "document")) ||
     (roles.includes("tutor") && (kind === "cover" || kind === "video" || kind === "product" || kind === "document"));

@@ -93,3 +93,18 @@
 .et-tm-invite-card p { margin: 0; }
 .et-tm-kind svg { vertical-align: -1px; }
 .et-tm-tile .et-tm-kind { display: inline-flex; align-items: center; gap: 4px; }
+
+/* Project header: faces of the people in it, Invite, and underlined section tabs. */
+.et-tm-head-tools { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.et-tm-faces { display: flex; align-items: center; }
+.et-tm-face, .et-tm-faces .et-avatar { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--a-bg, #fff); margin-left: -8px; object-fit: cover; }
+.et-tm-faces > :first-child { margin-left: 0; }
+.et-tm-faces small { margin-left: 6px; font-size: 13px; font-weight: 600; color: var(--a-muted); }
+.et-tm-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 4px 0 16px; border-bottom: 1px solid var(--a-border); }
+.et-tm-tabs a { display: inline-flex; align-items: center; gap: 7px; height: 42px; padding: 0 14px; font-size: 14px; font-weight: 600; color: var(--a-muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.et-tm-tabs a:hover { color: var(--a-fg); }
+.et-tm-tabs a.is-on { color: var(--a-fg); border-bottom-color: var(--a-fg); }
+.et-tm-tabs a small { font-size: 11.5px; color: var(--a-faint); }
+.et-tm-head:has(+ .et-tm-tabs) { margin-bottom: 6px; align-items: center; }
+.et-tm-head:has(+ .et-tm-tabs) h1 { margin: 2px 0 4px; }
+.et-tm-tabs { margin-bottom: 8px; }

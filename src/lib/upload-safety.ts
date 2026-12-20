@@ -10,6 +10,7 @@ export const KIND_FAMILIES = {
   post: ["image"],
   banner: ["image"],
   work: ["image", "pdf", "office", "zip", "text", "audio"],
+  voice: ["audio", "video"],
   blog: ["image"],
   video: ["video"],
   document: ["pdf", "office", "zip", "text", "image", "audio"],

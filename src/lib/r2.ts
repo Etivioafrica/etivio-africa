@@ -26,6 +26,8 @@ export const UPLOAD_KINDS = {
   banner: { folder: "banners", maxMb: 5 },
   // A learner's project work (a design, a document, a zip of code). Any signed-in learner may upload it.
   work: { folder: "work", maxMb: 25 },
+  // Voice notes recorded in project chat (browsers record webm or mp4).
+  voice: { folder: "voice", maxMb: 25 },
   blog: { folder: "blog", maxMb: 10 },
   video: { folder: "videos", maxMb: 2048 },
   document: { folder: "documents", maxMb: 200 },

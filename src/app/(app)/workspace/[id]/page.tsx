@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Settings, Check, ExternalLink, Flag, Link2, ListChecks, MessagesSquare, Rocket, Trash2, UserMinus, Users, X } from "lucide-react";
+import { ArrowLeft, Settings, UserPlus, Check, ExternalLink, Flag, Link2, ListChecks, MessagesSquare, Rocket, Trash2, UserMinus, Users, X } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/dash/ActionForm";
 import { Avatar } from "@/components/dash/Avatar";
 import { getCurrentUser } from "@/lib/auth";
@@ -15,7 +15,7 @@ import "@/app/(app)/highway/teams/teams.css";
 
 export const metadata = { title: "Project" };
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; c?: string; t?: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> };
 
 export default function TeamPage({ params, searchParams }: Props) {
   return (
@@ -30,7 +30,7 @@ export default function TeamPage({ params, searchParams }: Props) {
 const when = (iso: string) => new Date(iso).toLocaleDateString("en-NG", { day: "numeric", month: "short", timeZone: "Africa/Lagos" });
 
 async function TeamView({ params, searchParams }: Props) {
-  const [{ id }, { tab: rawTab, c: chatChannel, t: chatThread }, user] = await Promise.all([params, searchParams, getCurrentUser()]);
+  const [{ id }, { tab: rawTab }, user] = await Promise.all([params, searchParams, getCurrentUser()]);
   const team = await getTeam(id, user.id);
   if (!team) notFound();
   const ws = team.isMember ? await getWorkspace(team.id, user.id, team.canManage) : null;
@@ -63,6 +63,21 @@ async function TeamView({ params, searchParams }: Props) {
           )}
           {team.hidden && <p className="et-tm-held">This team is being checked and only you can see it for now.</p>}
         </div>
+        {ws && (
+          <div className="et-tm-head-tools">
+            <Link href={`/workspace/${team.id}?tab=members`} className="et-tm-faces" aria-label={`${ws.members.length} people in this project`}>
+              {ws.members.slice(0, 4).map((m) => (
+                <Avatar key={m.userId} src={m.avatar} initial={m.name.charAt(0)} seed={m.userId} className="et-tm-face" />
+              ))}
+              {ws.members.length > 4 && <small>+{ws.members.length - 4}</small>}
+            </Link>
+            {team.canManage && (
+              <Link href={`/workspace/${team.id}?tab=members`} className="et-btn et-btn-sm">
+                <UserPlus size={14} /> Invite
+              </Link>
+            )}
+          </div>
+        )}
         {team.mine?.status === "pending" && !team.isOwner && (
           <form action={leaveTeam}>
             <input type="hidden" name="team_id" value={team.id} />
@@ -89,7 +104,7 @@ async function TeamView({ params, searchParams }: Props) {
       </header>
 
       {ws && (
-        <nav className="et-tabs et-tm-tabs" aria-label="Project sections">
+        <nav className="et-tm-tabs" aria-label="Project sections">
           <Link href={`/workspace/${team.id}`} className={tab === "chat" ? "is-on" : undefined}>
             <MessagesSquare size={14} /> Chat
           </Link>
@@ -108,7 +123,7 @@ async function TeamView({ params, searchParams }: Props) {
       )}
 
       {ws && tab === "chat" ? (
-        <ChatTab team={team} ws={ws} userId={user.id} channel={chatChannel} thread={chatThread} />
+        <ChatTab team={team} ws={ws} userId={user.id} />
       ) : ws && tab === "members" ? (
         <MembersPanel team={team} ws={ws} userId={user.id}>
           <Members team={team} ws={ws} userId={user.id} />
