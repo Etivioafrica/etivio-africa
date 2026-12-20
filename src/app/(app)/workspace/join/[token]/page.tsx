@@ -34,7 +34,7 @@ async function Join({ params, searchParams }: Props) {
       {!open ? (
         <>
           <p>The link was turned off or replaced. Ask the person who shared it for a new one.</p>
-          <Link href="/workspace" className="et-btn et-btn-sm" style={{ alignSelf: "flex-start" }}>
+          <Link href="/workspace" className="et-btn et-btn-ghost et-btn-sm" style={{ alignSelf: "flex-start" }}>
             Go to Projects
           </Link>
         </>

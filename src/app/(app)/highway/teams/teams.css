@@ -117,3 +117,24 @@
 .et-tm-add input[type=date], .et-tm-add select { flex: 0 1 190px; }
 .et-tm-add input[type=url] { flex: 2 1 200px; }
 .et-tm-add .et-btn { height: 40px; flex-shrink: 0; }
+
+/* Task rows: tick, title, who it's for, delete. */
+.et-tm-task { justify-content: flex-start; padding: 8px 10px; margin: 0 -10px; border-radius: 9px; }
+.et-tm-task:hover { background: var(--a-hover); }
+.et-tm-task-title { flex: 1; font-size: 14.5px; }
+.et-tm-task.is-done .et-tm-task-title { text-decoration: line-through; color: var(--a-faint); }
+.et-tm-tick { width: 22px; height: 22px; flex-shrink: 0; border-radius: 50%; border: 2px solid var(--a-border); background: var(--a-panel); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+.et-tm-tick:hover { border-color: #16a34a; }
+.et-tm-task.is-done .et-tm-tick { background: #16a34a; border-color: #16a34a; }
+.et-tm-assignee { display: inline-flex !important; align-items: center; height: 24px; padding: 0 9px; border-radius: 12px; background: var(--a-panel-2); border: 1px solid var(--a-border); font-size: 12px; color: var(--a-muted); white-space: nowrap; }
+.et-tm-task .et-tm-link-btn { opacity: 0; }
+.et-tm-task:hover .et-tm-link-btn, .et-tm-task .et-tm-link-btn:focus { opacity: 1; }
+
+/* Settings: compact radios, and the "Publish the result" toggle. */
+.et-tm-radio label { align-items: flex-start; cursor: pointer; line-height: 1.4; }
+.et-tm-radio input[type=radio] { width: 16px !important; height: 16px !important; flex: none; margin: 2px 0 0; padding: 0; accent-color: var(--accent); }
+.et-tm-more { border-top: 1px solid var(--a-border); padding-top: 10px; }
+.et-tm-more > summary { list-style: none; display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; font-weight: 600; padding: 4px 0; }
+.et-tm-more > summary::-webkit-details-marker { display: none; }
+.et-tm-more > summary::after { content: "+"; margin-left: auto; color: var(--a-muted); font-size: 18px; font-weight: 400; }
+.et-tm-more[open] > summary::after { content: "−"; }

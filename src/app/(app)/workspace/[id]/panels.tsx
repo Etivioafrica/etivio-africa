@@ -52,14 +52,14 @@ export async function MembersPanel({ team, ws, userId, children }: { team: Team;
                   <form action={setInviteLink}>
                     <input type="hidden" name="team_id" value={team.id} />
                     <input type="hidden" name="mode" value="new" />
-                    <button className="et-btn et-btn-sm" type="submit">
+                    <button className="et-btn et-btn-ghost et-btn-sm" type="submit">
                       <RefreshCw size={13} /> New link
                     </button>
                   </form>
                   <form action={setInviteLink}>
                     <input type="hidden" name="team_id" value={team.id} />
                     <input type="hidden" name="mode" value="off" />
-                    <button className="et-btn et-btn-sm" type="submit">
+                    <button className="et-btn et-btn-ghost et-btn-sm" type="submit">
                       Turn off
                     </button>
                   </form>
@@ -69,7 +69,7 @@ export async function MembersPanel({ team, ws, userId, children }: { team: Team;
               <form action={setInviteLink}>
                 <input type="hidden" name="team_id" value={team.id} />
                 <input type="hidden" name="mode" value="on" />
-                <button className="et-btn et-btn-sm" type="submit">
+                <button className="et-btn et-btn-ghost et-btn-sm" type="submit">
                   Create an invite link
                 </button>
               </form>
@@ -131,7 +131,7 @@ export async function MembersPanel({ team, ws, userId, children }: { team: Team;
                       <option value="member">Member</option>
                       <option value="guest">Guest</option>
                     </select>
-                    <button className="et-btn et-btn-sm" type="submit">
+                    <button className="et-btn et-btn-ghost et-btn-sm" type="submit">
                       Save
                     </button>
                   </form>
@@ -204,7 +204,7 @@ export function SettingsPanel({ team, ws }: { team: Team; ws: Workspace }) {
               <label htmlFor="pj-tr">Type TRANSFER to confirm. You stay on as an admin.</label>
               <input id="pj-tr" name="confirm" required autoComplete="off" />
             </div>
-            <SubmitButton className="et-btn">Hand over</SubmitButton>
+            <SubmitButton className="et-btn et-btn-ghost">Hand over</SubmitButton>
           </ActionForm>
         </section>
       )}

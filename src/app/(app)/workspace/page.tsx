@@ -35,18 +35,20 @@ async function Projects() {
   return (
     <>
       <PageHead title="Projects" sub="Work on anything with anyone: a class assignment, a startup, a team at work or your own idea.">
-        <Link href="/highway/teams" className="et-btn">
-          <Compass size={15} /> Open projects
-        </Link>
-        {atLimit ? (
-          <a href="#plan" className="et-btn et-btn-primary">
-            <Plus size={15} /> New project
-          </a>
-        ) : (
-          <Link href="/workspace/new" className="et-btn et-btn-primary">
-            <Plus size={15} /> New project
+        <div className="et-tm-head-tools">
+          <Link href="/highway/teams" className="et-btn et-btn-ghost">
+            <Compass size={15} /> Open projects
           </Link>
-        )}
+          {atLimit ? (
+            <a href="#plan" className="et-btn et-btn-primary">
+              <Plus size={15} /> New project
+            </a>
+          ) : (
+            <Link href="/workspace/new" className="et-btn et-btn-primary">
+              <Plus size={15} /> New project
+            </Link>
+          )}
+        </div>
       </PageHead>
 
       {invites.length > 0 && (
@@ -70,7 +72,7 @@ async function Projects() {
                 </form>
                 <form action={answerInvite}>
                   <input type="hidden" name="token" value={i.token} />
-                  <button className="et-btn et-btn-sm" type="submit" aria-label={`Decline the invite to ${i.teamTitle}`}>
+                  <button className="et-btn et-btn-ghost et-btn-sm" type="submit" aria-label={`Decline the invite to ${i.teamTitle}`}>
                     <X size={14} />
                   </button>
                 </form>
@@ -161,10 +163,11 @@ function PlanCard({ plan, owned }: { plan: PlanInfo; owned: number }) {
       {plan.plan === "free" && plan.studentStatus === "rejected" && <p style={{ margin: 0 }}>We couldn&apos;t confirm you as a student. Try again with your school email address.</p>}
       {plan.plan === "free" && (plan.studentStatus !== "pending" || plan.schoolEmail) && (
         <details className="et-tm-leave">
-          <summary className="et-btn et-btn-sm">I&apos;m a student: get the free Student plan</summary>
+          <summary className="et-btn et-btn-ghost et-btn-sm">I&apos;m a student: get the free Student plan</summary>
           <ActionForm action={requestStudent} className="et-tm-form">
             <small className="et-tm-hint">
-              Students get unlimited projects, up to {PLAN_LIMITS.student.members} people in each and {PLAN_LIMITS.student.storageGb} GB, free. Confirm with your school email, or ask us to check if you don&apos;t have one.
+              Students get unlimited projects, up to {PLAN_LIMITS.student.members} people in each and {PLAN_LIMITS.student.storageGb} GB, free. Confirm with your school email, or ask us to check if
+              you don&apos;t have one.
             </small>
             <div className="et-field">
               <label htmlFor="st-school">School</label>

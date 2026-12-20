@@ -40,7 +40,7 @@ async function Invite({ params, searchParams }: Props) {
       {problem ? (
         <>
           <p>{problem}</p>
-          <Link href={inv?.status === "accepted" ? `/workspace/${inv.teamId}` : "/workspace"} className="et-btn et-btn-sm" style={{ alignSelf: "flex-start" }}>
+          <Link href={inv?.status === "accepted" ? `/workspace/${inv.teamId}` : "/workspace"} className="et-btn et-btn-ghost et-btn-sm" style={{ alignSelf: "flex-start" }}>
             {inv?.status === "accepted" ? "Open the project" : "Go to Projects"}
           </Link>
         </>
@@ -59,7 +59,7 @@ async function Invite({ params, searchParams }: Props) {
             </form>
             <form action={answerInvite}>
               <input type="hidden" name="token" value={token} />
-              <button className="et-btn" type="submit">
+              <button className="et-btn et-btn-ghost" type="submit">
                 <X size={15} /> Decline
               </button>
             </form>

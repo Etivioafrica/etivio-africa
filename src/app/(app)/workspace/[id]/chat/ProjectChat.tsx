@@ -238,7 +238,7 @@ function Message({ m, grouped, viewerId, canManage, people, seen }: { m: ChatMsg
           >
             <textarea value={draft} onChange={(e) => setDraft(e.target.value)} rows={2} maxLength={5000} aria-label="Edit message" autoFocus />
             <div>
-              <button type="button" className="et-btn et-btn-sm" onClick={() => (setEditing(false), setDraft(m.body))}>
+              <button type="button" className="et-btn et-btn-ghost et-btn-sm" onClick={() => (setEditing(false), setDraft(m.body))}>
                 Cancel
               </button>
               <button type="submit" className="et-btn et-btn-sm et-btn-primary">

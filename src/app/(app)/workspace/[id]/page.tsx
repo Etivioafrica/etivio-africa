@@ -7,7 +7,22 @@ import { Avatar } from "@/components/dash/Avatar";
 import { getCurrentUser } from "@/lib/auth";
 import { coursesFor } from "@/lib/data/loop";
 import { MILESTONE_STATUS, PROJECT_TYPES, ROLE_LABEL, TEAM_KINDS, getTeam, getWorkspace, isEnded, publishedView, type Team, type Workspace } from "@/lib/data/campus-teams";
-import { addLink, addMilestone, addTask, decideRequest, deleteLink, deleteMilestone, deleteTask, leaveTeam, publishTeam, removeMember, requestToJoin, setMilestone, setTeamStatus, toggleTask, updateTeam } from "@/app/(app)/highway/teams/actions";
+import {
+  addLink,
+  addMilestone,
+  addTask,
+  decideRequest,
+  deleteLink,
+  deleteMilestone,
+  deleteTask,
+  leaveTeam,
+  publishTeam,
+  removeMember,
+  requestToJoin,
+  setMilestone,
+  setTeamStatus,
+  toggleTask,
+} from "@/app/(app)/highway/teams/actions";
 import { MembersPanel, SettingsPanel } from "./panels";
 import { ChatTab } from "./chat/ChatTab";
 import "@/app/(app)/highway/campus.css";
@@ -15,7 +30,10 @@ import "@/app/(app)/highway/teams/teams.css";
 
 export const metadata = { title: "Project" };
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> };
+type Props = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ tab?: string }>;
+};
 
 export default function TeamPage({ params, searchParams }: Props) {
   return (
@@ -27,7 +45,12 @@ export default function TeamPage({ params, searchParams }: Props) {
   );
 }
 
-const when = (iso: string) => new Date(iso).toLocaleDateString("en-NG", { day: "numeric", month: "short", timeZone: "Africa/Lagos" });
+const when = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-NG", {
+    day: "numeric",
+    month: "short",
+    timeZone: "Africa/Lagos",
+  });
 
 async function TeamView({ params, searchParams }: Props) {
   const [{ id }, { tab: rawTab }, user] = await Promise.all([params, searchParams, getCurrentUser()]);
@@ -35,9 +58,22 @@ async function TeamView({ params, searchParams }: Props) {
   if (!team) notFound();
   const ws = team.isMember ? await getWorkspace(team.id, user.id, team.canManage) : null;
   const tab = ws && rawTab === "members" ? "members" : ws && team.canManage && rawTab === "settings" ? "settings" : ws && rawTab !== "overview" ? "chat" : "overview";
-  const [pub, courses] = await Promise.all([team.status === "published" ? publishedView(team.id) : Promise.resolve(null), coursesFor({ skills: team.skills, text: `${team.title} ${team.deliverable}` })]);
-  const kind = team.visibility === "private" ? `${PROJECT_TYPES.find((t) => t.value === team.projectType)?.label ?? "Personal"} · Private` : (TEAM_KINDS.find((k) => k.value === team.kind)?.label ?? "Project");
-  const statusText = { open: "", closed: " · Closed to new people", done: " · Finished", published: " · Published", archived: " · Archived" }[team.status];
+  const [pub, courses] = await Promise.all([
+    team.status === "published" ? publishedView(team.id) : Promise.resolve(null),
+    coursesFor({
+      skills: team.skills,
+      text: `${team.title} ${team.deliverable}`,
+    }),
+  ]);
+  const kind =
+    team.visibility === "private" ? `${PROJECT_TYPES.find((t) => t.value === team.projectType)?.label ?? "Personal"} · Private` : (TEAM_KINDS.find((k) => k.value === team.kind)?.label ?? "Project");
+  const statusText = {
+    open: "",
+    closed: " · Closed to new people",
+    done: " · Finished",
+    published: " · Published",
+    archived: " · Archived",
+  }[team.status];
 
   return (
     <>
@@ -72,7 +108,7 @@ async function TeamView({ params, searchParams }: Props) {
               {ws.members.length > 4 && <small>+{ws.members.length - 4}</small>}
             </Link>
             {team.canManage && (
-              <Link href={`/workspace/${team.id}?tab=members`} className="et-btn et-btn-sm">
+              <Link href={`/workspace/${team.id}?tab=members`} className="et-btn et-btn-ghost et-btn-sm">
                 <UserPlus size={14} /> Invite
               </Link>
             )}
@@ -81,21 +117,21 @@ async function TeamView({ params, searchParams }: Props) {
         {team.mine?.status === "pending" && !team.isOwner && (
           <form action={leaveTeam}>
             <input type="hidden" name="team_id" value={team.id} />
-            <button className="et-btn et-btn-sm" type="submit">
+            <button className="et-btn et-btn-ghost et-btn-sm" type="submit">
               Cancel request
             </button>
           </form>
         )}
         {team.mine?.status === "active" && !team.isOwner && (
           <details className="et-tm-leave">
-            <summary className="et-btn et-btn-sm">Leave project</summary>
+            <summary className="et-btn et-btn-ghost et-btn-sm">Leave project</summary>
             <form action={leaveTeam} className="et-tm-form">
               <input type="hidden" name="team_id" value={team.id} />
               <div className="et-field">
                 <label htmlFor="tm-contrib">What did you work on? (optional, shown as your credit)</label>
                 <input id="tm-contrib" name="contribution" maxLength={300} placeholder="e.g. Designed the sign-up screens" />
               </div>
-              <button className="et-btn et-btn-sm" type="submit">
+              <button className="et-btn et-btn-ghost et-btn-sm" type="submit">
                 Leave and keep my credit
               </button>
             </form>
@@ -136,83 +172,83 @@ async function TeamView({ params, searchParams }: Props) {
           <aside className="et-tm-col">{team.isOwner && <OwnerTools team={team} />}</aside>
         </div>
       ) : (
-      <div className="et-tm-layout">
-        <div className="et-tm-col">
-          {pub && <Published team={team} pub={pub} />}
-          <section className="et-card et-tm-sec">
-            <h2>About this project</h2>
-            <p style={{ whiteSpace: "pre-wrap", margin: 0 }}>{team.goal}</p>
-            {team.lookingFor && (
-              <p style={{ margin: 0 }}>
-                <b>Looking for:</b> {team.lookingFor}
-              </p>
-            )}
-            {team.skills.length > 0 && (
-              <span className="et-tm-skills">
-                {team.skills.map((s) => (
-                  <Link key={s} href={`/search?type=course&q=${encodeURIComponent(s)}`} title={`Courses on ${s}`}>
-                    <i>{s}</i>
-                  </Link>
-                ))}
-              </span>
-            )}
-            {(team.deliverable || team.commitment || team.rules) && (
-              <dl className="et-tm-brief">
-                {team.deliverable && (
-                  <>
-                    <dt>What we will deliver</dt>
-                    <dd>{team.deliverable}</dd>
-                  </>
-                )}
-                {team.commitment && (
-                  <>
-                    <dt>Time asked of each person</dt>
-                    <dd>{team.commitment}</dd>
-                  </>
-                )}
-                {team.rules && (
-                  <>
-                    <dt>How we work</dt>
-                    <dd>{team.rules}</dd>
-                  </>
-                )}
-                <dt>Joining</dt>
-                <dd>{team.joinMode === "open" ? "Anyone can join straight away" : "The owner approves each person"}</dd>
-              </dl>
-            )}
-          </section>
-
-          {ws ? (
-            <Workspace team={team} ws={ws} userId={user.id} />
-          ) : team.visibility === "private" ? (
+        <div className="et-tm-layout">
+          <div className="et-tm-col">
+            {pub && <Published team={team} pub={pub} />}
             <section className="et-card et-tm-sec">
-              <h2>This project is private</h2>
-              <p style={{ margin: 0 }}>You&apos;ve been invited. Accept the invite under Projects to see the work.</p>
-              <Link href="/workspace" className="et-btn et-btn-sm et-btn-primary" style={{ alignSelf: "flex-start" }}>
-                Go to my invites
-              </Link>
+              <h2>About this project</h2>
+              <p style={{ whiteSpace: "pre-wrap", margin: 0 }}>{team.goal}</p>
+              {team.lookingFor && (
+                <p style={{ margin: 0 }}>
+                  <b>Looking for:</b> {team.lookingFor}
+                </p>
+              )}
+              {team.skills.length > 0 && (
+                <span className="et-tm-skills">
+                  {team.skills.map((s) => (
+                    <Link key={s} href={`/search?type=course&q=${encodeURIComponent(s)}`} title={`Courses on ${s}`}>
+                      <i>{s}</i>
+                    </Link>
+                  ))}
+                </span>
+              )}
+              {(team.deliverable || team.commitment || team.rules) && (
+                <dl className="et-tm-brief">
+                  {team.deliverable && (
+                    <>
+                      <dt>What we will deliver</dt>
+                      <dd>{team.deliverable}</dd>
+                    </>
+                  )}
+                  {team.commitment && (
+                    <>
+                      <dt>Time asked of each person</dt>
+                      <dd>{team.commitment}</dd>
+                    </>
+                  )}
+                  {team.rules && (
+                    <>
+                      <dt>How we work</dt>
+                      <dd>{team.rules}</dd>
+                    </>
+                  )}
+                  <dt>Joining</dt>
+                  <dd>{team.joinMode === "open" ? "Anyone can join straight away" : "The owner approves each person"}</dd>
+                </dl>
+              )}
             </section>
-          ) : (
-            <JoinBox team={team} />
-          )}
+
+            {ws ? (
+              <Workspace team={team} ws={ws} userId={user.id} />
+            ) : team.visibility === "private" ? (
+              <section className="et-card et-tm-sec">
+                <h2>This project is private</h2>
+                <p style={{ margin: 0 }}>You&apos;ve been invited. Accept the invite under Projects to see the work.</p>
+                <Link href="/workspace" className="et-btn et-btn-sm et-btn-primary" style={{ alignSelf: "flex-start" }}>
+                  Go to my invites
+                </Link>
+              </section>
+            ) : (
+              <JoinBox team={team} />
+            )}
+          </div>
+
+          <aside className="et-tm-col">
+            {ws && <Members team={team} ws={ws} userId={user.id} />}
+            {courses.length > 0 && (
+              <section className="et-card et-tm-sec">
+                <h2>Learn the skills</h2>
+                <ul className="et-tm-list">
+                  {courses.map((c) => (
+                    <li key={c.id} className="et-tm-row">
+                      <Link href={`/courses/${c.slug}`}>{c.title}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </aside>
         </div>
-
-        <aside className="et-tm-col">
-          {ws && <Members team={team} ws={ws} userId={user.id} />}
-          {courses.length > 0 && (
-            <section className="et-card et-tm-sec">
-              <h2>Learn the skills</h2>
-              <ul className="et-tm-list">
-                {courses.map((c) => (
-                  <li key={c.id} className="et-tm-row">
-                    <Link href={`/courses/${c.slug}`}>{c.title}</Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </aside>
-      </div>
       )}
     </>
   );
@@ -232,7 +268,9 @@ function JoinBox({ team }: { team: Team }) {
     return (
       <section className="et-card et-tm-sec">
         <h2>{isEnded(team.status) ? "This project has ended" : "This project is closed"}</h2>
-        <p style={{ margin: 0 }}>It isn&apos;t taking new people. <Link href="/highway/teams">Find another project</Link>.</p>
+        <p style={{ margin: 0 }}>
+          It isn&apos;t taking new people. <Link href="/highway/teams">Find another project</Link>.
+        </p>
       </section>
     );
   }
@@ -325,14 +363,12 @@ function Workspace({ team, ws, userId }: { team: Team; ws: Workspace; userId: st
                   <input type="hidden" name="team_id" value={team.id} />
                   <input type="hidden" name="task_id" value={t.id} />
                   <input type="hidden" name="done" value={t.done ? "0" : "1"} />
-                  <button className="et-btn et-btn-sm" type="submit" aria-label={t.done ? "Mark as not done" : "Mark as done"}>
-                    {t.done ? <Check size={14} /> : "Done"}
+                  <button className="et-tm-tick" type="submit" aria-label={t.done ? "Mark as not done" : "Mark as done"} title={t.done ? "Mark as not done" : "Mark as done"}>
+                    {t.done && <Check size={13} strokeWidth={3} />}
                   </button>
                 </form>
-                <span>
-                  {t.title}
-                  {t.assigneeName && <small>{t.assigneeName}</small>}
-                </span>
+                <span className="et-tm-task-title">{t.title}</span>
+                {t.assigneeName && <small className="et-tm-assignee">{t.assigneeName}</small>}
                 <form action={deleteTask}>
                   <input type="hidden" name="team_id" value={team.id} />
                   <input type="hidden" name="task_id" value={t.id} />
@@ -394,7 +430,6 @@ function Workspace({ team, ws, userId }: { team: Team; ws: Workspace; userId: st
           <SubmitButton pendingLabel="Adding…">Add</SubmitButton>
         </ActionForm>
       </section>
-
     </>
   );
 }
@@ -411,7 +446,10 @@ function Members({ team, ws, userId }: { team: Team; ws: Workspace; userId: stri
             <Avatar src={m.avatar} initial={m.name.charAt(0).toUpperCase()} seed={m.name} className="et-cps-face is-xs" />
             <span style={{ flex: 1 }}>
               {m.username ? <Link href={`/u/${m.username}`}>{m.name}</Link> : m.name}
-              <small>{ROLE_LABEL[m.role]}{m.userId === userId ? " (you)" : ""}</small>
+              <small>
+                {ROLE_LABEL[m.role]}
+                {m.userId === userId ? " (you)" : ""}
+              </small>
             </span>
             {team.canManage && m.role !== "owner" && (team.isOwner || m.role !== "admin") && m.userId !== userId && (
               <form action={removeMember}>
@@ -462,7 +500,7 @@ function Members({ team, ws, userId }: { team: Team; ws: Workspace; userId: stri
                 <form action={decideRequest}>
                   <input type="hidden" name="team_id" value={team.id} />
                   <input type="hidden" name="user_id" value={r.userId} />
-                  <button className="et-btn et-btn-sm" type="submit" aria-label="Decline">
+                  <button className="et-btn et-btn-ghost et-btn-sm" type="submit" aria-label="Decline">
                     <X size={14} />
                   </button>
                 </form>
@@ -480,7 +518,7 @@ function OwnerTools({ team }: { team: Team }) {
     <form action={setTeamStatus}>
       <input type="hidden" name="team_id" value={team.id} />
       <input type="hidden" name="status" value={status} />
-      <button className="et-btn et-btn-sm" type="submit">
+      <button className="et-btn et-btn-ghost et-btn-sm" type="submit">
         {label}
       </button>
     </form>
@@ -494,61 +532,28 @@ function OwnerTools({ team }: { team: Team }) {
         {team.status !== "archived" && team.status !== "published" && next("archived", "Archive")}
       </div>
       {team.status !== "published" && (
-        <details>
+        <details className="et-tm-more">
           <summary>
-            <Rocket size={13} /> Publish the result
+            <Rocket size={14} /> Publish the result
           </summary>
           <ActionForm action={publishTeam} className="et-tm-form">
             <input type="hidden" name="team_id" value={team.id} />
             <div className="et-field">
               <label htmlFor="tm-outcome">What did the project make?</label>
-              <textarea id="tm-outcome" name="outcome" required minLength={20} maxLength={3000} rows={4} placeholder="What you built, who it helps, and what you learned. Add the links (live site, files, repository) under Links and output first." />
+              <textarea
+                id="tm-outcome"
+                name="outcome"
+                required
+                minLength={20}
+                maxLength={3000}
+                rows={4}
+                placeholder="What you built, who it helps, and what you learned. Add the links (live site, files, repository) under Links and output first."
+              />
             </div>
             <SubmitButton pendingLabel="Publishing…">Publish</SubmitButton>
           </ActionForm>
         </details>
       )}
-      <details>
-        <summary>Edit details</summary>
-        <ActionForm action={updateTeam} className="et-tm-form">
-          <input type="hidden" name="team_id" value={team.id} />
-          <div className="et-field">
-            <label htmlFor="tm-e-title">Team name</label>
-            <input id="tm-e-title" name="title" defaultValue={team.title} required minLength={4} maxLength={120} />
-          </div>
-          <div className="et-field">
-            <label htmlFor="tm-e-goal">What is the team for?</label>
-            <textarea id="tm-e-goal" name="goal" defaultValue={team.goal} required minLength={10} maxLength={2000} rows={4} />
-          </div>
-          <div className="et-field">
-            <label htmlFor="tm-e-need">Looking for</label>
-            <input id="tm-e-need" name="looking_for" defaultValue={team.lookingFor} maxLength={300} />
-          </div>
-          <div className="et-field">
-            <label htmlFor="tm-e-skills">Skills (commas)</label>
-            <input id="tm-e-skills" name="skills" defaultValue={team.skills.join(", ")} maxLength={400} />
-          </div>
-          <div className="et-field">
-            <label htmlFor="tm-e-stage">Stage</label>
-            <select id="tm-e-stage" name="stage" defaultValue={team.stage}>
-              <option value="idea">Idea</option>
-              <option value="planning">Planning</option>
-              <option value="building">Building</option>
-              <option value="launched">Launched</option>
-            </select>
-          </div>
-          <div className="et-field">
-            <label htmlFor="tm-e-roles">Open roles</label>
-            <input id="tm-e-roles" name="open_roles" type="number" min={0} max={50} defaultValue={team.openRoles} />
-          </div>
-          <BriefFields team={team} />
-          <div className="et-field">
-            <label htmlFor="tm-e-max">Most people</label>
-            <input id="tm-e-max" name="max_members" type="number" min={Math.max(2, team.members)} max={50} defaultValue={team.maxMembers} />
-          </div>
-          <SubmitButton>Save</SubmitButton>
-        </ActionForm>
-      </details>
     </section>
   );
 }
@@ -579,7 +584,8 @@ function Published({ team, pub }: { team: Team; pub: Awaited<ReturnType<typeof p
   return (
     <section className="et-card et-tm-sec et-tm-published">
       <h2>
-        <Rocket size={15} /> Published{team.publishedAt ? ` ${when(team.publishedAt)}` : ""}
+        <Rocket size={15} /> Published
+        {team.publishedAt ? ` ${when(team.publishedAt)}` : ""}
       </h2>
       <p style={{ whiteSpace: "pre-wrap", margin: 0 }}>{team.outcome}</p>
       {pub.links.length > 0 && (
@@ -611,44 +617,5 @@ function Published({ team, pub }: { team: Team; pub: Awaited<ReturnType<typeof p
         ))}
       </ul>
     </section>
-  );
-}
-
-// The brief fields, shared by the edit form.
-function BriefFields({ team }: { team: Team }) {
-  return (
-    <>
-      <div className="et-field">
-        <label htmlFor="tm-e-deliv">What will you deliver?</label>
-        <textarea id="tm-e-deliv" name="deliverable" defaultValue={team.deliverable} maxLength={1000} rows={2} />
-      </div>
-      <div className="et-field">
-        <label htmlFor="tm-e-time">Time asked of each person</label>
-        <input id="tm-e-time" name="commitment" defaultValue={team.commitment} maxLength={200} />
-      </div>
-      <div className="et-field">
-        <label htmlFor="tm-e-rules">How you work together</label>
-        <textarea id="tm-e-rules" name="rules" defaultValue={team.rules} maxLength={1500} rows={2} />
-      </div>
-      <div className="et-field">
-        <label htmlFor="tm-e-join">Who can join</label>
-        <select id="tm-e-join" name="join_mode" defaultValue={team.joinMode}>
-          <option value="approval">I approve each person</option>
-          <option value="open">Anyone can join straight away</option>
-        </select>
-      </div>
-      <div className="et-field">
-        <label htmlFor="tm-e-own">Ownership</label>
-        <input id="tm-e-own" name="terms_ownership" defaultValue={team.terms.ownership} maxLength={500} />
-      </div>
-      <div className="et-field">
-        <label htmlFor="tm-e-credit">Credit</label>
-        <input id="tm-e-credit" name="terms_credit" defaultValue={team.terms.credit} maxLength={500} />
-      </div>
-      <div className="et-field">
-        <label htmlFor="tm-e-pay">Payment</label>
-        <input id="tm-e-pay" name="terms_payment" defaultValue={team.terms.payment} maxLength={500} />
-      </div>
-    </>
   );
 }
