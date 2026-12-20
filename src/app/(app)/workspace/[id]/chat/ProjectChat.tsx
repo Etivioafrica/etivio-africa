@@ -213,9 +213,14 @@ function Message({ m, grouped, viewerId, canManage, people, seen }: { m: ChatMsg
   const [picker, setPicker] = useState(false);
   const [draft, setDraft] = useState(m.body);
   const [error, setError] = useState<string | null>(null);
+  // Shown straight away after an edit or delete, until the live update arrives.
+  const [saved, setSaved] = useState<string | null>(null);
+  const [gone, setGone] = useState(false);
   const mine = m.authorId === viewerId;
+  const text = saved !== null && saved !== m.body ? saved : m.body;
   const name = (id: string) => people.find((x) => x.id === id)?.name ?? "Someone";
 
+  if (gone) return null;
   return (
     <div className={`et-pc-msg${grouped ? " is-grouped" : ""}`}>
       <div className="et-pc-gutter">{!grouped && <Avatar src={m.authorAvatar} initial={m.authorName.charAt(0)} seed={m.authorId ?? m.id} className="et-pc-av" />}</div>
@@ -231,14 +236,20 @@ function Message({ m, grouped, viewerId, canManage, people, seen }: { m: ChatMsg
             className="et-pc-edit"
             onSubmit={async (e) => {
               e.preventDefault();
-              const r = await editMessage({ id: m.id, body: draft });
-              if (r.error) return setError(r.error);
+              const before = text;
+              setSaved(draft.trim());
               setEditing(false);
+              setError(null);
+              const r = await editMessage({ id: m.id, body: draft });
+              if (r.error) {
+                setSaved(before);
+                setError(r.error);
+              }
             }}
           >
             <textarea value={draft} onChange={(e) => setDraft(e.target.value)} rows={2} maxLength={5000} aria-label="Edit message" autoFocus />
             <div>
-              <button type="button" className="et-btn et-btn-ghost et-btn-sm" onClick={() => (setEditing(false), setDraft(m.body))}>
+              <button type="button" className="et-btn et-btn-ghost et-btn-sm" onClick={() => (setEditing(false), setDraft(text))}>
                 Cancel
               </button>
               <button type="submit" className="et-btn et-btn-sm et-btn-primary">
@@ -247,10 +258,10 @@ function Message({ m, grouped, viewerId, canManage, people, seen }: { m: ChatMsg
             </div>
           </form>
         ) : (
-          m.body && (
+          text && (
             <div className="et-pc-text">
-              <Body text={m.body} people={people} viewerId={viewerId} />
-              {m.edited && <small className="et-pc-dim">(edited)</small>}
+              <Body text={text} people={people} viewerId={viewerId} />
+              {(m.edited || text !== m.body) && <small className="et-pc-dim">(edited)</small>}
             </div>
           )
         )}
@@ -306,8 +317,8 @@ function Message({ m, grouped, viewerId, canManage, people, seen }: { m: ChatMsg
           <button type="button" onClick={() => setPicker(!picker)} aria-label="Add reaction" title="React">
             <SmilePlus size={15} />
           </button>
-          {mine && m.body && (
-            <button type="button" onClick={() => setEditing(true)} aria-label="Edit" title="Edit">
+          {mine && text && (
+            <button type="button" onClick={() => (setDraft(text), setEditing(true))} aria-label="Edit" title="Edit">
               <Pencil size={15} />
             </button>
           )}
@@ -315,7 +326,13 @@ function Message({ m, grouped, viewerId, canManage, people, seen }: { m: ChatMsg
             <button
               type="button"
               onClick={async () => {
-                if (confirm("Delete this message?")) setError((await deleteMessage(m.id)).error ?? null);
+                if (!confirm("Delete this message?")) return;
+                setGone(true);
+                const r = await deleteMessage(m.id);
+                if (r.error) {
+                  setGone(false);
+                  setError(r.error);
+                }
               }}
               aria-label="Delete"
               title="Delete"
