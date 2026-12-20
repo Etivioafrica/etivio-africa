@@ -108,3 +108,12 @@
 .et-tm-head:has(+ .et-tm-tabs) { margin-bottom: 6px; align-items: center; }
 .et-tm-head:has(+ .et-tm-tabs) h1 { margin: 2px 0 4px; }
 .et-tm-tabs { margin-bottom: 8px; }
+
+/* Add rows (milestones, tasks, links): bordered inputs, the main field takes the room. */
+.et-tm-add { align-items: center; }
+.et-tm-add input, .et-tm-add select { height: 40px; padding: 0 12px; border: 1px solid var(--a-border); border-radius: 9px; background: var(--a-input, var(--a-panel)); color: var(--a-fg); font: inherit; font-size: 14px; outline: 0; }
+.et-tm-add input:focus, .et-tm-add select:focus { border-color: var(--accent); }
+.et-tm-add input:first-of-type:not([type=hidden]), .et-tm-add input[type=hidden] + input { flex: 3 1 220px; }
+.et-tm-add input[type=date], .et-tm-add select { flex: 0 1 190px; }
+.et-tm-add input[type=url] { flex: 2 1 200px; }
+.et-tm-add .et-btn { height: 40px; flex-shrink: 0; }
