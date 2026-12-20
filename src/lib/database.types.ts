@@ -1270,6 +1270,24 @@ export type Database = {
           },
         ]
       }
+      project_channels: {
+        Row: { id: string; team_id: string; name: string; topic: string; private: boolean; is_general: boolean; archived: boolean; created_by: string | null; created_at: string }
+        Insert: { id?: string; team_id: string; name: string; topic?: string; private?: boolean; is_general?: boolean; archived?: boolean; created_by?: string | null; created_at?: string }
+        Update: { id?: string; team_id?: string; name?: string; topic?: string; private?: boolean; is_general?: boolean; archived?: boolean; created_by?: string | null; created_at?: string }
+        Relationships: []
+      }
+      project_channel_members: {
+        Row: { channel_id: string; user_id: string; member: boolean; muted: boolean; last_read_at: string; added_at: string }
+        Insert: { channel_id: string; user_id: string; member?: boolean; muted?: boolean; last_read_at?: string; added_at?: string }
+        Update: { channel_id?: string; user_id?: string; member?: boolean; muted?: boolean; last_read_at?: string; added_at?: string }
+        Relationships: []
+      }
+      project_messages: {
+        Row: { id: string; channel_id: string; team_id: string; author_id: string | null; parent_id: string | null; body: string; files: Json; files_bytes: number; reactions: Json; reply_count: number; last_reply_at: string | null; hidden: boolean; edited_at: string | null; deleted_at: string | null; pinned_at: string | null; pinned_by: string | null; created_at: string }
+        Insert: { id?: string; channel_id: string; team_id: string; author_id?: string | null; parent_id?: string | null; body?: string; files?: Json; files_bytes?: number; reactions?: Json; reply_count?: number; last_reply_at?: string | null; hidden?: boolean; edited_at?: string | null; deleted_at?: string | null; pinned_at?: string | null; pinned_by?: string | null; created_at?: string }
+        Update: { id?: string; channel_id?: string; team_id?: string; author_id?: string | null; parent_id?: string | null; body?: string; files?: Json; files_bytes?: number; reactions?: Json; reply_count?: number; last_reply_at?: string | null; hidden?: boolean; edited_at?: string | null; deleted_at?: string | null; pinned_at?: string | null; pinned_by?: string | null; created_at?: string }
+        Relationships: []
+      }
       campus_team_milestones: {
         Row: { created_at: string; created_by: string | null; done_at: string | null; due_on: string | null; id: string; status: string; team_id: string; title: string }
         Insert: { created_at?: string; created_by?: string | null; done_at?: string | null; due_on?: string | null; id?: string; status?: string; team_id: string; title: string }
@@ -5147,6 +5165,9 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      toggle_project_reaction: { Args: { p_message: string; p_user: string; p_emoji: string }; Returns: undefined }
+      project_storage_used: { Args: { p_owner: string }; Returns: number }
+      can_read_project_channel: { Args: { p_channel: string }; Returns: boolean }
       admin_signups_by_country: {
         Args: { p_since?: string | null }
         Returns: { country: string; signups: number; active_30d: number; paying: number }[]

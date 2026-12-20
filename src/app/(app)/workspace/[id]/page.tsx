@@ -7,14 +7,15 @@ import { Avatar } from "@/components/dash/Avatar";
 import { getCurrentUser } from "@/lib/auth";
 import { coursesFor } from "@/lib/data/loop";
 import { MILESTONE_STATUS, PROJECT_TYPES, ROLE_LABEL, TEAM_KINDS, getTeam, getWorkspace, isEnded, publishedView, type Team, type Workspace } from "@/lib/data/campus-teams";
-import { addLink, addMilestone, addTask, decideRequest, deleteLink, deleteMilestone, deletePost, deleteTask, leaveTeam, postMessage, publishTeam, removeMember, requestToJoin, setMilestone, setTeamStatus, toggleTask, updateTeam } from "@/app/(app)/highway/teams/actions";
+import { addLink, addMilestone, addTask, decideRequest, deleteLink, deleteMilestone, deleteTask, leaveTeam, publishTeam, removeMember, requestToJoin, setMilestone, setTeamStatus, toggleTask, updateTeam } from "@/app/(app)/highway/teams/actions";
 import { MembersPanel, SettingsPanel } from "./panels";
+import { ChatTab } from "./chat/ChatTab";
 import "@/app/(app)/highway/campus.css";
 import "@/app/(app)/highway/teams/teams.css";
 
 export const metadata = { title: "Project" };
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; c?: string; t?: string }> };
 
 export default function TeamPage({ params, searchParams }: Props) {
   return (
@@ -29,11 +30,11 @@ export default function TeamPage({ params, searchParams }: Props) {
 const when = (iso: string) => new Date(iso).toLocaleDateString("en-NG", { day: "numeric", month: "short", timeZone: "Africa/Lagos" });
 
 async function TeamView({ params, searchParams }: Props) {
-  const [{ id }, { tab: rawTab }, user] = await Promise.all([params, searchParams, getCurrentUser()]);
+  const [{ id }, { tab: rawTab, c: chatChannel, t: chatThread }, user] = await Promise.all([params, searchParams, getCurrentUser()]);
   const team = await getTeam(id, user.id);
   if (!team) notFound();
   const ws = team.isMember ? await getWorkspace(team.id, user.id, team.canManage) : null;
-  const tab = ws && rawTab === "members" ? "members" : ws && team.canManage && rawTab === "settings" ? "settings" : "overview";
+  const tab = ws && rawTab === "members" ? "members" : ws && team.canManage && rawTab === "settings" ? "settings" : ws && rawTab !== "overview" ? "chat" : "overview";
   const [pub, courses] = await Promise.all([team.status === "published" ? publishedView(team.id) : Promise.resolve(null), coursesFor({ skills: team.skills, text: `${team.title} ${team.deliverable}` })]);
   const kind = team.visibility === "private" ? `${PROJECT_TYPES.find((t) => t.value === team.projectType)?.label ?? "Personal"} · Private` : (TEAM_KINDS.find((k) => k.value === team.kind)?.label ?? "Project");
   const statusText = { open: "", closed: " · Closed to new people", done: " · Finished", published: " · Published", archived: " · Archived" }[team.status];
@@ -89,7 +90,10 @@ async function TeamView({ params, searchParams }: Props) {
 
       {ws && (
         <nav className="et-tabs et-tm-tabs" aria-label="Project sections">
-          <Link href={`/workspace/${team.id}`} className={tab === "overview" ? "is-on" : undefined}>
+          <Link href={`/workspace/${team.id}`} className={tab === "chat" ? "is-on" : undefined}>
+            <MessagesSquare size={14} /> Chat
+          </Link>
+          <Link href={`/workspace/${team.id}?tab=overview`} className={tab === "overview" ? "is-on" : undefined}>
             <ListChecks size={14} /> Overview
           </Link>
           <Link href={`/workspace/${team.id}?tab=members`} className={tab === "members" ? "is-on" : undefined}>
@@ -103,7 +107,9 @@ async function TeamView({ params, searchParams }: Props) {
         </nav>
       )}
 
-      {ws && tab === "members" ? (
+      {ws && tab === "chat" ? (
+        <ChatTab team={team} ws={ws} userId={user.id} channel={chatChannel} thread={chatThread} />
+      ) : ws && tab === "members" ? (
         <MembersPanel team={team} ws={ws} userId={user.id}>
           <Members team={team} ws={ws} userId={user.id} />
         </MembersPanel>
@@ -166,7 +172,7 @@ async function TeamView({ params, searchParams }: Props) {
           ) : team.visibility === "private" ? (
             <section className="et-card et-tm-sec">
               <h2>This project is private</h2>
-              <p style={{ margin: 0 }}>You've been invited. Accept the invite under Projects to see the work.</p>
+              <p style={{ margin: 0 }}>You&apos;ve been invited. Accept the invite under Projects to see the work.</p>
               <Link href="/workspace" className="et-btn et-btn-sm et-btn-primary" style={{ alignSelf: "flex-start" }}>
                 Go to my invites
               </Link>
@@ -374,42 +380,6 @@ function Workspace({ team, ws, userId }: { team: Team; ws: Workspace; userId: st
         </ActionForm>
       </section>
 
-      <section className="et-card et-tm-sec">
-        <h2>
-          <MessagesSquare size={15} /> Team thread
-        </h2>
-        <ActionForm action={postMessage} className="et-tm-add" toast>
-          <input type="hidden" name="team_id" value={team.id} />
-          <input name="body" placeholder="Write to the team" maxLength={2000} required aria-label="Message" />
-          <SubmitButton pendingLabel="Posting…">Post</SubmitButton>
-        </ActionForm>
-        {ws.posts.length === 0 ? (
-          <p style={{ margin: 0, color: "var(--et-muted, #64748b)" }}>Nothing here yet. Say hello.</p>
-        ) : (
-          <ul className="et-tm-list">
-            {ws.posts.map((p) => (
-              <li key={p.id} className="et-tm-post">
-                <header>
-                  <span>
-                    {p.authorName} · {when(p.createdAt)}
-                  </span>
-                  {(p.mine || team.isOwner) && (
-                    <form action={deletePost}>
-                      <input type="hidden" name="team_id" value={team.id} />
-                      <input type="hidden" name="post_id" value={p.id} />
-                      <button className="et-tm-link-btn" type="submit" aria-label="Delete message">
-                        <Trash2 size={13} />
-                      </button>
-                    </form>
-                  )}
-                </header>
-                <p>{p.body}</p>
-                {p.hidden && <small className="et-tm-held">Waiting to be checked. Only you can see this.</small>}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
     </>
   );
 }
