@@ -50,6 +50,8 @@
 .et-px-note-body p{margin:0 0 10px;overflow-wrap:anywhere}
 .et-px-note-body h3{font-size:16px;margin:16px 0 8px}
 .et-px-note-body ul,.et-px-note-body ol{margin:0 0 10px;padding-left:22px}
+.et-px-note-body ul{list-style:disc}
+.et-px-note-body ol{list-style:decimal}
 .et-px-note-body code{font-size:13px;padding:1px 5px;border-radius:5px;background:var(--a-panel-2);border:1px solid var(--a-border)}
 .et-px-note-body a{color:var(--accent);text-decoration:underline}
 .et-px-title-input{font-size:18px !important;font-weight:600}

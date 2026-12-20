@@ -40,7 +40,8 @@ function NoteBody({ text }: { text: string }) {
     if (list) {
       const ordered = /\d/.test(list[1]);
       const items: string[] = [];
-      while (i < lines.length && /^\s*(- |\* |\d+\. )/.test(lines[i])) items.push(lines[i++].replace(/^\s*(- |\* |\d+\. )/, ""));
+      const same = ordered ? /^\s*\d+\. / : /^\s*(- |\* )/;
+      while (i < lines.length && same.test(lines[i])) items.push(lines[i++].replace(/^\s*(- |\* |\d+\. )/, ""));
       i--;
       const Tag = ordered ? "ol" : "ul";
       blocks.push(
