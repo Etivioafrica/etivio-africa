@@ -21,7 +21,7 @@
 @media (max-width: 900px) { .et-tm-layout { grid-template-columns: 1fr; } }
 .et-tm-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .et-tm-sec { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-.et-tm-sec h2 { margin: 0; font-size: 15px; }
+.et-tm-sec h2 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 6px; }
 .et-tm-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .et-tm-row { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
 .et-tm-row > span { min-width: 0; overflow-wrap: anywhere; }
@@ -92,3 +92,4 @@
 .et-tm-invite-card h1 { margin: 0; font-size: 22px; }
 .et-tm-invite-card p { margin: 0; }
 .et-tm-kind svg { vertical-align: -1px; }
+.et-tm-tile .et-tm-kind { display: inline-flex; align-items: center; gap: 4px; }

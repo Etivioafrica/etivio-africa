@@ -9,6 +9,7 @@ import { coursesFor } from "@/lib/data/loop";
 import { MILESTONE_STATUS, PROJECT_TYPES, ROLE_LABEL, TEAM_KINDS, getTeam, getWorkspace, isEnded, publishedView, type Team, type Workspace } from "@/lib/data/campus-teams";
 import { addLink, addMilestone, addTask, decideRequest, deleteLink, deleteMilestone, deletePost, deleteTask, leaveTeam, postMessage, publishTeam, removeMember, requestToJoin, setMilestone, setTeamStatus, toggleTask, updateTeam } from "@/app/(app)/highway/teams/actions";
 import { MembersPanel, SettingsPanel } from "./panels";
+import "@/app/(app)/highway/campus.css";
 import "@/app/(app)/highway/teams/teams.css";
 
 export const metadata = { title: "Project" };

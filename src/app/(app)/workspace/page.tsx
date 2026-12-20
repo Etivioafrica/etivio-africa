@@ -7,6 +7,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { PLAN_LIMITS, PROJECT_TYPES, ROLE_LABEL, myTeams, type TeamCard } from "@/lib/data/campus-teams";
 import { getPlan, myInvites, ownedProjectCount, type PlanInfo } from "@/lib/data/workspaces";
 import { answerInvite, requestStudent } from "./actions";
+import "@/app/(app)/highway/campus.css";
 import "@/app/(app)/highway/teams/teams.css";
 
 export const metadata = { title: "Projects" };
