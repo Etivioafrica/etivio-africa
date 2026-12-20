@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Settings, UserPlus, Check, ExternalLink, Flag, Link2, ListChecks, MessagesSquare, Rocket, Trash2, UserMinus, Users, X } from "lucide-react";
+import { ArrowLeft, FileText, KeyRound, Settings, StickyNote, UserPlus, Check, ExternalLink, Flag, Link2, ListChecks, MessagesSquare, Rocket, Trash2, UserMinus, Users, X } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/dash/ActionForm";
 import { Avatar } from "@/components/dash/Avatar";
 import { getCurrentUser } from "@/lib/auth";
@@ -25,6 +25,12 @@ import {
 } from "@/app/(app)/highway/teams/actions";
 import { MembersPanel, SettingsPanel } from "./panels";
 import { ChatTab } from "./chat/ChatTab";
+import { AboutTab } from "./extras/AboutTab";
+import { NotesTab } from "./extras/NotesTab";
+import { VaultTab } from "./extras/VaultTab";
+import { listNotes, listVault } from "@/lib/data/project-extras";
+import { vaultReady } from "@/lib/vault-crypto";
+import "./extras/extras.css";
 import "@/app/(app)/highway/campus.css";
 import "@/app/(app)/highway/teams/teams.css";
 
@@ -57,7 +63,17 @@ async function TeamView({ params, searchParams }: Props) {
   const team = await getTeam(id, user.id);
   if (!team) notFound();
   const ws = team.isMember ? await getWorkspace(team.id, user.id, team.canManage) : null;
-  const tab = ws && rawTab === "members" ? "members" : ws && team.canManage && rawTab === "settings" ? "settings" : ws && rawTab !== "overview" ? "chat" : "overview";
+  const insider = !!ws && team.role !== "guest";
+  const wanted = rawTab === "members" ? "team" : rawTab;
+  const tab = !ws
+    ? "overview"
+    : wanted === "team" || wanted === "about" || wanted === "notes" || wanted === "overview"
+      ? wanted
+      : wanted === "vault" && insider
+        ? "vault"
+        : wanted === "settings" && team.canManage
+          ? "settings"
+          : "chat";
   const [pub, courses] = await Promise.all([
     team.status === "published" ? publishedView(team.id) : Promise.resolve(null),
     coursesFor({
@@ -144,12 +160,23 @@ async function TeamView({ params, searchParams }: Props) {
           <Link href={`/workspace/${team.id}`} className={tab === "chat" ? "is-on" : undefined}>
             <MessagesSquare size={14} /> Chat
           </Link>
+          <Link href={`/workspace/${team.id}?tab=about`} className={tab === "about" ? "is-on" : undefined}>
+            <FileText size={14} /> About
+          </Link>
           <Link href={`/workspace/${team.id}?tab=overview`} className={tab === "overview" ? "is-on" : undefined}>
             <ListChecks size={14} /> Overview
           </Link>
-          <Link href={`/workspace/${team.id}?tab=members`} className={tab === "members" ? "is-on" : undefined}>
-            <Users size={14} /> Members <small>{team.members}</small>
+          <Link href={`/workspace/${team.id}?tab=team`} className={tab === "team" ? "is-on" : undefined}>
+            <Users size={14} /> Team <small>{team.members}</small>
           </Link>
+          <Link href={`/workspace/${team.id}?tab=notes`} className={tab === "notes" ? "is-on" : undefined}>
+            <StickyNote size={14} /> Notes
+          </Link>
+          {insider && (
+            <Link href={`/workspace/${team.id}?tab=vault`} className={tab === "vault" ? "is-on" : undefined}>
+              <KeyRound size={14} /> Vault
+            </Link>
+          )}
           {team.canManage && (
             <Link href={`/workspace/${team.id}?tab=settings`} className={tab === "settings" ? "is-on" : undefined}>
               <Settings size={14} /> Settings
@@ -160,7 +187,20 @@ async function TeamView({ params, searchParams }: Props) {
 
       {ws && tab === "chat" ? (
         <ChatTab team={team} ws={ws} userId={user.id} />
-      ) : ws && tab === "members" ? (
+      ) : ws && tab === "about" ? (
+        <AboutTab team={team} />
+      ) : ws && tab === "notes" ? (
+        <NotesTab
+          teamId={team.id}
+          notes={await listNotes(team.id, user.id)}
+          milestones={ws.milestones.map((m) => ({ id: m.id, title: m.title }))}
+          viewerId={user.id}
+          canManage={team.canManage}
+          canWrite={insider}
+        />
+      ) : ws && tab === "vault" ? (
+        <VaultTab teamId={team.id} viewerId={user.id} canManage={team.canManage} ready={vaultReady()} {...await listVault(team.id, team.canManage)} />
+      ) : ws && tab === "team" ? (
         <MembersPanel team={team} ws={ws} userId={user.id}>
           <Members team={team} ws={ws} userId={user.id} />
         </MembersPanel>
@@ -175,48 +215,50 @@ async function TeamView({ params, searchParams }: Props) {
         <div className="et-tm-layout">
           <div className="et-tm-col">
             {pub && <Published team={team} pub={pub} />}
-            <section className="et-card et-tm-sec">
-              <h2>About this project</h2>
-              <p style={{ whiteSpace: "pre-wrap", margin: 0 }}>{team.goal}</p>
-              {team.lookingFor && (
-                <p style={{ margin: 0 }}>
-                  <b>Looking for:</b> {team.lookingFor}
-                </p>
-              )}
-              {team.skills.length > 0 && (
-                <span className="et-tm-skills">
-                  {team.skills.map((s) => (
-                    <Link key={s} href={`/search?type=course&q=${encodeURIComponent(s)}`} title={`Courses on ${s}`}>
-                      <i>{s}</i>
-                    </Link>
-                  ))}
-                </span>
-              )}
-              {(team.deliverable || team.commitment || team.rules) && (
-                <dl className="et-tm-brief">
-                  {team.deliverable && (
-                    <>
-                      <dt>What we will deliver</dt>
-                      <dd>{team.deliverable}</dd>
-                    </>
-                  )}
-                  {team.commitment && (
-                    <>
-                      <dt>Time asked of each person</dt>
-                      <dd>{team.commitment}</dd>
-                    </>
-                  )}
-                  {team.rules && (
-                    <>
-                      <dt>How we work</dt>
-                      <dd>{team.rules}</dd>
-                    </>
-                  )}
-                  <dt>Joining</dt>
-                  <dd>{team.joinMode === "open" ? "Anyone can join straight away" : "The owner approves each person"}</dd>
-                </dl>
-              )}
-            </section>
+            {(!ws || team.visibility === "public") && (
+              <section className="et-card et-tm-sec">
+                <h2>About this project</h2>
+                <p style={{ whiteSpace: "pre-wrap", margin: 0 }}>{team.goal}</p>
+                {team.lookingFor && (
+                  <p style={{ margin: 0 }}>
+                    <b>Looking for:</b> {team.lookingFor}
+                  </p>
+                )}
+                {team.skills.length > 0 && (
+                  <span className="et-tm-skills">
+                    {team.skills.map((s) => (
+                      <Link key={s} href={`/search?type=course&q=${encodeURIComponent(s)}`} title={`Courses on ${s}`}>
+                        <i>{s}</i>
+                      </Link>
+                    ))}
+                  </span>
+                )}
+                {(team.deliverable || team.commitment || team.rules) && (
+                  <dl className="et-tm-brief">
+                    {team.deliverable && (
+                      <>
+                        <dt>What we will deliver</dt>
+                        <dd>{team.deliverable}</dd>
+                      </>
+                    )}
+                    {team.commitment && (
+                      <>
+                        <dt>Time asked of each person</dt>
+                        <dd>{team.commitment}</dd>
+                      </>
+                    )}
+                    {team.rules && (
+                      <>
+                        <dt>How we work</dt>
+                        <dd>{team.rules}</dd>
+                      </>
+                    )}
+                    <dt>Joining</dt>
+                    <dd>{team.joinMode === "open" ? "Anyone can join straight away" : "The owner approves each person"}</dd>
+                  </dl>
+                )}
+              </section>
+            )}
 
             {ws ? (
               <Workspace team={team} ws={ws} userId={user.id} />

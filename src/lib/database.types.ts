@@ -1282,6 +1282,24 @@ export type Database = {
         Update: { id?: string; team_id?: string; author_id?: string | null; body?: string; files?: Json; files_bytes?: number; reactions?: Json; hidden?: boolean; edited_at?: string | null; deleted_at?: string | null; created_at?: string }
         Relationships: []
       }
+      project_notes: {
+        Row: { id: string; team_id: string; author_id: string | null; title: string; body: string; pinned: boolean; private: boolean; milestone_id: string | null; hidden: boolean; updated_by: string | null; created_at: string; updated_at: string }
+        Insert: { id?: string; team_id: string; author_id?: string | null; title?: string; body?: string; pinned?: boolean; private?: boolean; milestone_id?: string | null; hidden?: boolean; updated_by?: string | null; created_at?: string; updated_at?: string }
+        Update: { id?: string; team_id?: string; author_id?: string | null; title?: string; body?: string; pinned?: boolean; private?: boolean; milestone_id?: string | null; hidden?: boolean; updated_by?: string | null; created_at?: string; updated_at?: string }
+        Relationships: []
+      }
+      project_vault_items: {
+        Row: { id: string; team_id: string; kind: string; label: string; url: string; username: string; secret_enc: string; note: string; file_key: string | null; file_name: string | null; file_size: number | null; created_by: string | null; updated_by: string | null; created_at: string; updated_at: string }
+        Insert: { id?: string; team_id: string; kind: string; label: string; url?: string; username?: string; secret_enc?: string; note?: string; file_key?: string | null; file_name?: string | null; file_size?: number | null; created_by?: string | null; updated_by?: string | null; created_at?: string; updated_at?: string }
+        Update: { id?: string; team_id?: string; kind?: string; label?: string; url?: string; username?: string; secret_enc?: string; note?: string; file_key?: string | null; file_name?: string | null; file_size?: number | null; created_by?: string | null; updated_by?: string | null; created_at?: string; updated_at?: string }
+        Relationships: []
+      }
+      project_vault_log: {
+        Row: { id: string; team_id: string; item_id: string | null; item_label: string; user_id: string | null; action: string; created_at: string }
+        Insert: { id?: string; team_id: string; item_id?: string | null; item_label?: string; user_id?: string | null; action: string; created_at?: string }
+        Update: { id?: string; team_id?: string; item_id?: string | null; item_label?: string; user_id?: string | null; action?: string; created_at?: string }
+        Relationships: []
+      }
       campus_team_milestones: {
         Row: { created_at: string; created_by: string | null; done_at: string | null; due_on: string | null; id: string; status: string; team_id: string; title: string }
         Insert: { created_at?: string; created_by?: string | null; done_at?: string | null; due_on?: string | null; id?: string; status?: string; team_id: string; title: string }
@@ -1335,6 +1353,9 @@ export type Database = {
       }
       campus_teams: {
         Row: {
+          about: Json
+          about_updated_at: string | null
+          about_updated_by: string | null
           visibility: string
           project_type: string
           cover_url: string | null
@@ -1369,6 +1390,9 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          about?: Json
+          about_updated_at?: string | null
+          about_updated_by?: string | null
           visibility?: string
           project_type?: string
           cover_url?: string | null
@@ -1403,6 +1427,9 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          about?: Json
+          about_updated_at?: string | null
+          about_updated_by?: string | null
           visibility?: string
           project_type?: string
           cover_url?: string | null

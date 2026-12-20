@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    if (verdict.family === "image" && who.kind !== "product" && who.kind !== "document") {
+    if (verdict.family === "image" && who.kind !== "product" && who.kind !== "document" && who.kind !== "vault") {
       let cleaned: Buffer;
       try {
         cleaned = await cleanImage(original ?? (await readObject(incoming)), verdict.type);
