@@ -26,6 +26,10 @@ export const UPLOAD_KINDS = {
   banner: { folder: "banners", maxMb: 5 },
   // A learner's project work (a design, a document, a zip of code). Any signed-in learner may upload it.
   work: { folder: "work", maxMb: 25 },
+  // Voice notes recorded in project chat (browsers record webm or mp4).
+  voice: { folder: "voice", maxMb: 25 },
+  // Project vault files. Never shown publicly: members get a short-lived signed link from the vault.
+  vault: { folder: "vault", maxMb: 100 },
   blog: { folder: "blog", maxMb: 10 },
   video: { folder: "videos", maxMb: 2048 },
   document: { folder: "documents", maxMb: 200 },
@@ -40,7 +44,7 @@ export function objectKey(kind: UploadKind, fileName: string) {
   const ext = dot > 0 ? fileName.slice(dot + 1).toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 8) : "";
   const base = slugify(dot > 0 ? fileName.slice(0, dot) : fileName) || "file";
   // Product files get a long random segment so their address can't be guessed.
-  const stamp = kind === "product" ? randomUUID() : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const stamp = kind === "product" || kind === "vault" ? randomUUID() : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   return `${UPLOAD_KINDS[kind].folder}/${stamp}-${base}${ext ? `.${ext}` : ""}`;
 }
 

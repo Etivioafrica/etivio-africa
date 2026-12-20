@@ -4,7 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 // Highway teams: students team up to build a project or study together (migration 0064).
 // Read with the service role; every caller checks who is asking first, and only active members get the workspace.
 
-import { isTeamKind, type JoinMode, type MilestoneStatus, type TeamKind, type TeamStatus } from "./campus-teams-shared";
+import { isProjectType, isTeamKind, toRole, type JoinMode, type MilestoneStatus, type ProjectRole, type ProjectType, type TeamKind, type TeamStatus, type Visibility } from "./campus-teams-shared";
 export * from "./campus-teams-shared";
 
 export type TeamCard = {
@@ -34,11 +34,15 @@ export type TeamCard = {
   outcome: string;
   publishedAt: string | null;
   fromPostId: string | null;
+  visibility: Visibility;
+  projectType: ProjectType;
+  coverUrl: string | null;
+  inviteLinkOn: boolean;
   // What the signed-in person is to this team (people who left are not "in" it any more).
-  mine: { role: "owner" | "member"; status: "pending" | "active" } | null;
+  mine: { role: ProjectRole; status: "pending" | "active" } | null;
 };
 
-export type TeamMember = { userId: string; name: string; username: string | null; avatar: string | null; role: "owner" | "member"; status: "pending" | "active" | "left"; message: string; joinedAt: string | null; leftAt: string | null; contribution: string };
+export type TeamMember = { userId: string; name: string; username: string | null; avatar: string | null; role: ProjectRole; status: "pending" | "active" | "left"; message: string; joinedAt: string | null; leftAt: string | null; contribution: string };
 export type TeamMilestone = { id: string; title: string; dueOn: string | null; status: MilestoneStatus; doneAt: string | null };
 export type TeamTask = { id: string; title: string; done: boolean; assigneeId: string | null; assigneeName: string | null; createdAt: string };
 export type TeamLink = { id: string; title: string; url: string; addedBy: string | null; createdAt: string };
@@ -46,6 +50,9 @@ export type TeamPost = { id: string; authorId: string; authorName: string; autho
 
 export type Team = TeamCard & {
   isOwner: boolean;
+  // Active members only: owner, admin, member or guest. Owners and admins manage people and settings.
+  role: ProjectRole | null;
+  canManage: boolean;
   isMember: boolean;
   full: boolean;
 };
@@ -61,9 +68,9 @@ export type Workspace = {
   posts: TeamPost[];
 };
 
-const T_COLS = "id, owner_id, title, goal, looking_for, skills, kind, course_id, max_members, status, hidden, created_at, stage, open_roles, deliverable, commitment, rules, join_mode, terms_ownership, terms_credit, terms_payment, outcome, published_at, from_post_id";
+const T_COLS = "id, owner_id, title, goal, looking_for, skills, kind, course_id, max_members, status, hidden, created_at, stage, open_roles, deliverable, commitment, rules, join_mode, terms_ownership, terms_credit, terms_payment, outcome, published_at, from_post_id, visibility, project_type, cover_url, invite_link_on";
 
-type TRow = { id: string; owner_id: string; title: string; goal: string; looking_for: string; skills: string[]; kind: string; course_id: string | null; max_members: number; status: string; hidden: boolean; created_at: string; stage: string; open_roles: number; deliverable: string; commitment: string; rules: string; join_mode: string; terms_ownership: string; terms_credit: string; terms_payment: string; outcome: string; published_at: string | null; from_post_id: string | null };
+type TRow = { id: string; owner_id: string; title: string; goal: string; looking_for: string; skills: string[]; kind: string; course_id: string | null; max_members: number; status: string; hidden: boolean; created_at: string; stage: string; open_roles: number; deliverable: string; commitment: string; rules: string; join_mode: string; terms_ownership: string; terms_credit: string; terms_payment: string; outcome: string; published_at: string | null; from_post_id: string | null; visibility: string; project_type: string; cover_url: string | null; invite_link_on: boolean };
 
 async function people(ids: string[]) {
   if (!ids.length) return new Map<string, { name: string; username: string | null; avatar: string | null }>();
@@ -86,7 +93,7 @@ async function toCards(rows: TRow[], viewerId: string): Promise<TeamCard[]> {
   const mine = new Map<string, TeamCard["mine"]>();
   for (const m of members ?? []) {
     if (m.status === "active") counts.set(m.team_id, (counts.get(m.team_id) ?? 0) + 1);
-    if (m.user_id === viewerId && m.status !== "left") mine.set(m.team_id, { role: m.role as "owner" | "member", status: m.status as "pending" | "active" });
+    if (m.user_id === viewerId && m.status !== "left") mine.set(m.team_id, { role: toRole(m.role), status: m.status as "pending" | "active" });
   }
   return rows.map((r) => ({
     id: r.id,
@@ -115,6 +122,10 @@ async function toCards(rows: TRow[], viewerId: string): Promise<TeamCard[]> {
     outcome: r.outcome,
     publishedAt: r.published_at,
     fromPostId: r.from_post_id,
+    visibility: r.visibility === "private" ? "private" : "public",
+    projectType: isProjectType(r.project_type) ? r.project_type : "student",
+    coverUrl: r.cover_url,
+    inviteLinkOn: r.invite_link_on,
     mine: mine.get(r.id) ?? null,
   }));
 }
@@ -126,6 +137,8 @@ export async function listTeams(viewerId: string, query: TeamQuery = {}, limit =
   const db = createAdminClient();
   let q = db.from("campus_teams").select(T_COLS).order("created_at", { ascending: false }).limit(limit);
   q = q.or(`hidden.eq.false,owner_id.eq.${viewerId}`);
+  // Private projects never show in browsing; their members find them under My projects.
+  if (!query.mine) q = q.eq("visibility", "public");
   if (query.kind) q = q.eq("kind", query.kind);
   if (query.courseId) q = q.eq("course_id", query.courseId);
   if (query.skill) q = q.contains("skills", [query.skill]);
@@ -163,7 +176,13 @@ export async function getTeam(id: string, viewerId: string): Promise<Team | null
   if (!data || (data.hidden && data.owner_id !== viewerId)) return null;
   const card = (await toCards([data], viewerId))[0];
   const isOwner = card.ownerId === viewerId;
-  return { ...card, isOwner, isMember: card.mine?.status === "active", full: card.members >= card.maxMembers };
+  // A private project is only there for its members and the people invited to it.
+  if (card.visibility === "private" && !isOwner && card.mine?.status !== "active") {
+    const { count } = await createAdminClient().from("campus_team_invites").select("id", { count: "exact", head: true }).eq("team_id", id).eq("user_id", viewerId).eq("status", "pending");
+    if (!count) return null;
+  }
+  const role = card.mine?.status === "active" ? card.mine.role : null;
+  return { ...card, isOwner, role, canManage: role === "owner" || role === "admin", isMember: card.mine?.status === "active", full: card.members >= card.maxMembers };
 }
 
 // The workspace: only for active members. Held thread messages show to their author alone.
@@ -182,7 +201,7 @@ export async function getWorkspace(teamId: string, viewerId: string, isOwner: bo
     name: who.get(m.user_id)?.name ?? "Member",
     username: who.get(m.user_id)?.username ?? null,
     avatar: who.get(m.user_id)?.avatar ?? null,
-    role: m.role as "owner" | "member",
+    role: toRole(m.role),
     status: m.status as TeamMember["status"],
     message: m.message,
     joinedAt: m.joined_at,

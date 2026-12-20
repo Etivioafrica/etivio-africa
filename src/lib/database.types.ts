@@ -14,6 +14,48 @@ export type Database = {
   }
   public: {
     Tables: {
+      project_plans: {
+        Row: {
+          user_id: string
+          plan: string
+          student_status: string
+          school: string
+          school_email: string | null
+          school_token: string | null
+          school_token_expires_at: string | null
+          note: string
+          verified_at: string | null
+          verified_by: string | null
+          updated_at: string
+        }
+        Insert: {
+          user_id: string
+          plan?: string
+          student_status?: string
+          school?: string
+          school_email?: string | null
+          school_token?: string | null
+          school_token_expires_at?: string | null
+          note?: string
+          verified_at?: string | null
+          verified_by?: string | null
+          updated_at?: string
+        }
+        Update: {
+          user_id?: string
+          plan?: string
+          student_status?: string
+          school?: string
+          school_email?: string | null
+          school_token?: string | null
+          school_token_expires_at?: string | null
+          note?: string
+          verified_at?: string | null
+          verified_by?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       search_history: {
         Row: { created_at: string; id: number; query: string; results: number; user_id: string }
         Insert: { created_at?: string; id?: never; query: string; results?: number; user_id: string }
@@ -1228,14 +1270,97 @@ export type Database = {
           },
         ]
       }
+      project_chat_reads: {
+        Row: { team_id: string; user_id: string; last_read_at: string }
+        Insert: { team_id: string; user_id: string; last_read_at?: string }
+        Update: { team_id?: string; user_id?: string; last_read_at?: string }
+        Relationships: []
+      }
+      project_messages: {
+        Row: { id: string; team_id: string; author_id: string | null; body: string; files: Json; files_bytes: number; reactions: Json; hidden: boolean; edited_at: string | null; deleted_at: string | null; created_at: string }
+        Insert: { id?: string; team_id: string; author_id?: string | null; body?: string; files?: Json; files_bytes?: number; reactions?: Json; hidden?: boolean; edited_at?: string | null; deleted_at?: string | null; created_at?: string }
+        Update: { id?: string; team_id?: string; author_id?: string | null; body?: string; files?: Json; files_bytes?: number; reactions?: Json; hidden?: boolean; edited_at?: string | null; deleted_at?: string | null; created_at?: string }
+        Relationships: []
+      }
+      project_notes: {
+        Row: { id: string; team_id: string; author_id: string | null; title: string; body: string; pinned: boolean; private: boolean; milestone_id: string | null; hidden: boolean; updated_by: string | null; created_at: string; updated_at: string }
+        Insert: { id?: string; team_id: string; author_id?: string | null; title?: string; body?: string; pinned?: boolean; private?: boolean; milestone_id?: string | null; hidden?: boolean; updated_by?: string | null; created_at?: string; updated_at?: string }
+        Update: { id?: string; team_id?: string; author_id?: string | null; title?: string; body?: string; pinned?: boolean; private?: boolean; milestone_id?: string | null; hidden?: boolean; updated_by?: string | null; created_at?: string; updated_at?: string }
+        Relationships: []
+      }
+      project_vault_items: {
+        Row: { id: string; team_id: string; kind: string; label: string; url: string; username: string; secret_enc: string; note: string; file_key: string | null; file_name: string | null; file_size: number | null; created_by: string | null; updated_by: string | null; created_at: string; updated_at: string }
+        Insert: { id?: string; team_id: string; kind: string; label: string; url?: string; username?: string; secret_enc?: string; note?: string; file_key?: string | null; file_name?: string | null; file_size?: number | null; created_by?: string | null; updated_by?: string | null; created_at?: string; updated_at?: string }
+        Update: { id?: string; team_id?: string; kind?: string; label?: string; url?: string; username?: string; secret_enc?: string; note?: string; file_key?: string | null; file_name?: string | null; file_size?: number | null; created_by?: string | null; updated_by?: string | null; created_at?: string; updated_at?: string }
+        Relationships: []
+      }
+      project_vault_log: {
+        Row: { id: string; team_id: string; item_id: string | null; item_label: string; user_id: string | null; action: string; created_at: string }
+        Insert: { id?: string; team_id: string; item_id?: string | null; item_label?: string; user_id?: string | null; action: string; created_at?: string }
+        Update: { id?: string; team_id?: string; item_id?: string | null; item_label?: string; user_id?: string | null; action?: string; created_at?: string }
+        Relationships: []
+      }
       campus_team_milestones: {
         Row: { created_at: string; created_by: string | null; done_at: string | null; due_on: string | null; id: string; status: string; team_id: string; title: string }
         Insert: { created_at?: string; created_by?: string | null; done_at?: string | null; due_on?: string | null; id?: string; status?: string; team_id: string; title: string }
         Update: { created_at?: string; created_by?: string | null; done_at?: string | null; due_on?: string | null; id?: string; status?: string; team_id?: string; title?: string }
         Relationships: []
       }
+      campus_team_invites: {
+        Row: {
+          id: string
+          team_id: string
+          email: string | null
+          user_id: string | null
+          role: string
+          token: string
+          invited_by: string | null
+          status: string
+          expires_at: string
+          sent_count: number
+          created_at: string
+          decided_at: string | null
+        }
+        Insert: {
+          id?: string
+          team_id: string
+          email?: string | null
+          user_id?: string | null
+          role?: string
+          token: string
+          invited_by?: string | null
+          status?: string
+          expires_at?: string
+          sent_count?: number
+          created_at?: string
+          decided_at?: string | null
+        }
+        Update: {
+          id?: string
+          team_id?: string
+          email?: string | null
+          user_id?: string | null
+          role?: string
+          token?: string
+          invited_by?: string | null
+          status?: string
+          expires_at?: string
+          sent_count?: number
+          created_at?: string
+          decided_at?: string | null
+        }
+        Relationships: []
+      }
       campus_teams: {
         Row: {
+          about: Json
+          about_updated_at: string | null
+          about_updated_by: string | null
+          visibility: string
+          project_type: string
+          cover_url: string | null
+          invite_token: string | null
+          invite_link_on: boolean
           deliverable: string
           commitment: string
           rules: string
@@ -1265,6 +1390,14 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          about?: Json
+          about_updated_at?: string | null
+          about_updated_by?: string | null
+          visibility?: string
+          project_type?: string
+          cover_url?: string | null
+          invite_token?: string | null
+          invite_link_on?: boolean
           deliverable?: string
           commitment?: string
           rules?: string
@@ -1294,6 +1427,14 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          about?: Json
+          about_updated_at?: string | null
+          about_updated_by?: string | null
+          visibility?: string
+          project_type?: string
+          cover_url?: string | null
+          invite_token?: string | null
+          invite_link_on?: boolean
           deliverable?: string
           commitment?: string
           rules?: string
@@ -5045,6 +5186,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      toggle_project_reaction: { Args: { p_message: string; p_user: string; p_emoji: string }; Returns: undefined }
+      project_storage_used: { Args: { p_owner: string }; Returns: number }
       admin_signups_by_country: {
         Args: { p_since?: string | null }
         Returns: { country: string; signups: number; active_30d: number; paying: number }[]
